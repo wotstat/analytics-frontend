@@ -11,6 +11,8 @@ export type MapFilters = {
   tankLevels: VehicleLevel[]
 }
 
+export const mapTankTagPattern = /^[\w.-]+:[\w.-]+$/
+
 export function createMapFilters(): MapFilters {
   return {
     regions: ['RU'],

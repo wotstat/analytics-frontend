@@ -40,6 +40,8 @@
     { "region": "NA", "tag": "05_prohorovka" },
     { "region": "ASIA", "tag": "05_prohorovka" },
     { "region": "CN", "tag": "05_prohorovka" },
+    { "region": "RU", "tag": "02_malinovka" },
+    { "region": "RU", "tag": "02_malinovka_ny" },
     { "region": "RU", "tag": "42_fixture_RU" },
     { "region": "EU", "tag": "42_fixture_EU" },
     { "region": "NA", "tag": "42_fixture_NA" },

@@ -1,0 +1,159 @@
+{
+  "cases": [
+    {
+      "name": "Пустое сравнение",
+      "compare": "",
+      "sources": [],
+      "colors": []
+    },
+    {
+      "name": "Прохоровка по числовому ID",
+      "compare": "8XE",
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "colors": ["#0a84ff"]
+    },
+    {
+      "name": "Теги с префиксом spaces/ и без него",
+      "compare": "ZFCU",
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": 20, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a"]
+    },
+    {
+      "name": "Одинаковый ID карты в RU и EU и явный регион при мультивыборе",
+      "compare": "EPqhW6j5LqoMzsl9836",
+      "input": [
+        { "arenaTag": "spaces/42_fixture_RU", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/42_fixture_EU", "filters": {"regions": ["EU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true },
+        { "arenaTag": "spaces/42_fixture_EU", "filters": {"regions": ["EU", "RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 2, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 169, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": 169, "filters": {"regions": ["EU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true },
+        { "arenaTag": 2695, "filters": {"regions": ["EU", "RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 2, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a", "#30d158"]
+    },
+    {
+      "name": "Сезонный вариант и неизвестный строковый тег рядом с числовым ID",
+      "compare": "4KfxQW6HXl2FxkznIcEkNHxvq2iPcNtoCRhoZ8BiLOxQvzPTiqn882RJOAHQGfuja5pqa",
+      "input": [
+        { "arenaTag": "spaces/02_malinovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/02_malinovka_ny", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": "#123456", "enabled": true },
+        { "arenaTag": "custom/119_map", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": "#11223380", "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 9, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/02_malinovka_ny", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": "#123456", "enabled": true },
+        { "arenaTag": "custom/119_map", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": "#11223380", "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#123456", "#11223380"]
+    },
+    {
+      "name": "Наследование региона, режима и танка из фильтров страницы",
+      "compare": "2LWwrq",
+      "context": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []},
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/42_fixture_EU", "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": 169, "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a"]
+    },
+    {
+      "name": "Один общий набор режимов, классов и уровней для всех карт",
+      "compare": "BAWl5CDW8n6",
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/02_malinovka", "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 1, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 0, "enabled": true },
+        { "arenaTag": 9, "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 1, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a"]
+    },
+    {
+      "name": "Несколько наборов фильтров, повтор и возврат к контексту",
+      "compare": "OzPtqqPZaKT5cRQ5aDgPNWqEOewHtPI",
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/02_malinovka", "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 1, "enabled": false },
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 2, "enabled": true },
+        { "arenaTag": "spaces/42_fixture_EU", "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 3, "enabled": false },
+        { "arenaTag": "spaces/02_malinovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 4, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": 9, "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 1, "enabled": false },
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["onslaught", "random-domination"], "tankTags": [], "tankTypes": ["HT", "MT"], "tankLevels": [8, 10]}, "color": 2, "enabled": true },
+        { "arenaTag": 169, "filters": {"regions": ["EU"], "battleModes": ["onslaught"], "tankTags": [1990], "tankTypes": [], "tankLevels": []}, "color": 3, "enabled": false },
+        { "arenaTag": 9, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 4, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a", "#30d158", "#bf5af2", "#ff375f"]
+    },
+    {
+      "name": "Одинаковый ID танка с разными тегами в RU и EU",
+      "compare": "34efZi8AWbVZJ6",
+      "context": {"regions": ["RU"], "battleModes": ["random"], "tankTags": ["china:Ch62_ZZT_58"], "tankTypes": [], "tankLevels": []},
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": ["china:Ch62_ZZT_58"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["EU"], "battleModes": ["random"], "tankTags": ["china:Ch62_BZ_75_M"], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": ["china:Ch62_ZZT_58"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": 21, "filters": {"regions": ["EU"], "battleModes": ["random"], "tankTags": [1990], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a"]
+    },
+    {
+      "name": "Явный сброс фильтров при заполненном контексте",
+      "compare": "BAXzssgWHvJ",
+      "context": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": ["HT"], "tankLevels": [10]},
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": [], "battleModes": [], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 323, "filters": {"regions": [], "battleModes": [], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "colors": ["#0a84ff"]
+    },
+    {
+      "name": "Числовой и строковый теги танков и режим за пределами короткой маски",
+      "compare": "6ZlE4syPsvZ8lIaZJ61fdHtp3eeLpVSUGuJ2Ng",
+      "input": [
+        { "arenaTag": "spaces/05_prohorovka", "filters": {"regions": ["RU"], "battleModes": ["onslaught", "waffentrager"], "tankTags": ["usa:Fixture_No_ID", "ussr:R45_IS-7"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "sources": [
+        { "arenaTag": 21, "filters": {"regions": ["RU"], "battleModes": ["onslaught", "waffentrager"], "tankTags": [1440, "usa:Fixture_No_ID"], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true }
+      ],
+      "colors": ["#0a84ff"]
+    },
+    {
+      "name": "DEFLATE для повторяющихся строковых тегов",
+      "compare": "1dkQZkLyi9Zt5evA4WJL1VKMq0RHj5nJXvxqVzFyeN5Ww3LOqrdAnUs1BRpyxKMKDfcOLXqC",
+      "sources": [
+        { "arenaTag": "archive/retired_map_event_sector_0", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 0, "enabled": true },
+        { "arenaTag": "archive/retired_map_event_sector_1", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 1, "enabled": true },
+        { "arenaTag": "archive/retired_map_event_sector_2", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 2, "enabled": true },
+        { "arenaTag": "archive/retired_map_event_sector_3", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 3, "enabled": true },
+        { "arenaTag": "archive/retired_map_event_sector_4", "filters": {"regions": ["RU"], "battleModes": ["random"], "tankTags": [], "tankTypes": [], "tankLevels": []}, "color": 4, "enabled": false }
+      ],
+      "colors": ["#0a84ff", "#ff9f0a", "#30d158", "#bf5af2", "#ff375f"]
+    }
+  ]
+}
