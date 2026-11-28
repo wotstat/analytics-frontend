@@ -17,7 +17,10 @@
 
     <template #toolbar>
       <ToolbarOptions v-if="!compact" v-model="metrics" :options="metricOptions" multiple />
-      <HistoryToolbarOptions v-model:step="step" v-model:average-window="averageWindow" />
+      <HistoryToolbarOptions
+        v-model:step="step"
+        v-model:average-window="averageWindow"
+        :series="chart.series" />
     </template>
 
     <template #actions>

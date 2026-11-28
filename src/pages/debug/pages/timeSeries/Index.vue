@@ -98,6 +98,7 @@
       </FloatingTooltip>
       <EventLog :entries="log.entries.value" @clear="log.clear" />
     </DebugSection>
+    <SmoothingHint />
     <Presentation />
   </DebugPage>
 </template>
@@ -107,6 +108,7 @@ import { computed, markRaw, onScopeDispose, ref, watch } from 'vue'
 import DebugPage from '@/pages/debug/shared/DebugPage.vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
 import Presentation from '../chart/interaction/sections/Presentation.vue'
+import SmoothingHint from './SmoothingHint.vue'
 import EventLog from '@/pages/debug/shared/EventLog.vue'
 import { useEventLog } from '@/pages/debug/shared/useEventLog'
 import UniversalChartComponent from '@/shared/uiKit/chart/universalChart/UniversalChart.vue'

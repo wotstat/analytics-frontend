@@ -113,7 +113,7 @@ const entries = [
   {
     path: 'time-series',
     title: 'Временной график',
-    description: 'Ось UTC, готовые ряды, разрывы, среднее, диапазон и общие аннотации.',
+    description: 'Ось UTC, разрывы, диапазон, аннотации и проверка порога шумности для сглаживания.',
     group: 'uiKit',
     component: () => import('./pages/timeSeries/Index.vue'),
   },

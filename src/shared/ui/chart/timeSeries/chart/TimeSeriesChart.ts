@@ -35,6 +35,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
   readonly tooltipCtx = shallowRef<TooltipCtx<TimeSeriesHit<T>> | null>(null)
   readonly onSeriesClick = new EventEmitter<{ tag: string, event: ClickInteractionEvent }>()
 
+  private readonly seriesData = shallowRef<readonly TimeSeries<T>[]>([])
   private readonly seriesState = new Map<string, {
     plot: AutoLine<T> | AutoLineArea<T>
     className: string
@@ -107,6 +108,8 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
     for (const overlay of this.markerOverlays) overlay.refreshColors()
   }
 
+  get series(): readonly TimeSeries<T>[] { return this.seriesData.value }
+
   setSeries(series: readonly TimeSeries<T>[]) {
     this.tooltipCtx.value = null
 
@@ -150,6 +153,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
     }
 
     if (changed) this.updateInteractions()
+    this.seriesData.value = series
   }
 
   private updateInteractions() {
