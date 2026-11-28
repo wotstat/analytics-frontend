@@ -25,6 +25,9 @@ export const i18n = {
     'winrate': 'Процент побед',
     'winrate-avg': 'Ср. процент побед',
     'winrate-max': 'Макс. процент побед',
+    'draw': 'Ничьи',
+    'draw-avg': 'Ср. ничьих',
+    'draw-max': 'Макс. ничьих',
 
     'battles': 'Боёв',
     'battles-avg': 'Ср. боёв',

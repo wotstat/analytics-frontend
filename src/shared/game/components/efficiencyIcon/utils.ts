@@ -16,6 +16,7 @@ export const shared = [
 export const efficiency = [
   'battles', 'battles-avg', 'battles-max',
   'winrate', 'winrate-avg', 'winrate-max',
+  'draw', 'draw-avg', 'draw-max',
   'ammo-bay-destroyed', 'ammo-bay-destroyed-avg', 'ammo-bay-destroyed-max',
   'ammo-bay-destroyed-dmg', 'ammo-bay-destroyed-dmg-avg', 'ammo-bay-destroyed-dmg-max',
   'ammo-bay-destroyed-dmg-battle', 'ammo-bay-destroyed-dmg-battle-avg', 'ammo-bay-destroyed-dmg-battle-max',
@@ -64,6 +65,7 @@ export const efficiencyWithMods = [
   { value: 'battles', modifications: ['battles', 'battles-avg', 'battles-max'] },
   { value: 'win', modifications: ['win'] },
   { value: 'winrate', modifications: ['winrate', 'winrate-avg', 'winrate-max'] },
+  { value: 'draw', modifications: ['draw', 'draw-avg', 'draw-max'] },
   { value: 'solo', modifications: ['solo'] },
   { value: 'platoon', modifications: ['platoon'] },
   { value: 'dmg', modifications: ['dmg', 'dmg-avg', 'dmg-max'] },
