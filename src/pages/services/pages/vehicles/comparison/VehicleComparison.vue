@@ -214,27 +214,6 @@ watch([annotationOptions.showWotstatOutages, metricHistory], ([visible, history]
 .vehicle-comparison {
   @include comparison-panel;
 
-  :deep(.chart-state)>span {
-    max-width: 520px;
-  }
-
-  .caption,
-  .source-error {
-    margin-top: 12px;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.5);
-  }
-
-  .source-error {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    button {
-      color: var(--blue-thin-color);
-    }
-  }
-
   :deep(.time-series-annotation-area),
   :deep(.time-series-annotations .label),
   :deep(.time-series-annotation-ticks .tick-level) {
