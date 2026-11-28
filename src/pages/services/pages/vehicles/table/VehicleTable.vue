@@ -172,6 +172,7 @@ import TableState from '../../shared/table/TableState.vue'
 import { useTablePreferences } from '../../shared/table/useTablePreferences'
 import { COMPARE_MIN_TABLE_WIDTH, vehicleColumns, vehicleNameColumn } from './utils/columns'
 import { EXPAND_MIN_TABLE_WIDTH } from '../../shared/table/utils/rowColumns'
+import { useColumnSelectionHeight } from '../../shared/table/utils/useColumnSelectionHeight'
 import { useMetricRowExpansion } from '../../shared/table/utils/useMetricRowExpansion'
 
 const props = defineProps<{
@@ -223,12 +224,7 @@ const { height: toolbarHeight } = useElementSize(toolbar)
 const { height: toolbarGroupHeight } = useElementSize(toolbarRight)
 const toolbarWrapped = computed(() => toolbarHeight.value > toolbarGroupHeight.value)
 const columnsOpen = ref(false)
-const columnSelectionHeight = ref(0)
-
-// Перезагрузка данных не должна сдвигать кнопку и закрывать открытый селектор.
-watch(columnsOpen, open => {
-  columnSelectionHeight.value = open ? table.value?.getBoundingClientRect().height ?? 0 : 0
-}, { flush: 'sync' })
+const tableStyle = useColumnSelectionHeight(table, columnsOpen)
 
 const showName = computed(() => grouping.value === 'tanks')
 const showExpand = computed(() => !showName.value || width.value >= EXPAND_MIN_TABLE_WIDTH)
@@ -293,10 +289,6 @@ watch([configuredSlots, maxSelectableSlots], ([slots]) => {
 }, { immediate: true })
 
 const sorting = useVehicleSorting(grouping, configuredSlots, sortOrders)
-
-const tableStyle = computed(() => ({
-  minHeight: columnsOpen.value ? `${columnSelectionHeight.value}px` : undefined,
-}))
 
 type VehicleColumn = ComposableTableColumn<VehicleStatistics, SortKey | 'compare' | 'expand'> & { metric?: Slot }
 const columns = computed<VehicleColumn[]>(() => [
