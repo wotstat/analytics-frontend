@@ -20,7 +20,7 @@
 
 <script setup lang="ts" generic="TItem extends SeriesTooltipItem">
 import { computed } from 'vue'
-import type { SeriesTooltipItem } from './seriesTooltip'
+import { splitTooltipRows, type SeriesTooltipItem } from './seriesTooltip'
 import { resolveMarkerStyle, type MarkerStyle } from '../utils/markerStyle'
 
 const props = defineProps<{
@@ -31,27 +31,14 @@ const props = defineProps<{
 
 const resolvedMarkerStyle = computed(() => resolveMarkerStyle(props.markerStyle, props.items.length))
 
-const MAX_ROWS_PER_COLUMN = 10
-const MAX_COLUMNS = 3
-
-const columns = computed(() => {
-  const count = Math.max(1, Math.min(MAX_COLUMNS, Math.ceil(props.items.length / MAX_ROWS_PER_COLUMN)))
-  const baseSize = Math.floor(props.items.length / count)
-  const remainder = props.items.length % count
-  let offset = 0
-
-  return Array.from({ length: count }, (_, index) => {
-    const size = baseSize + Number(index < remainder)
-    const column = props.items.slice(offset, offset + size)
-    offset += size
-    return column
-  })
-})
+const columns = computed(() => splitTooltipRows(props.items))
 
 const horizontal = computed(() => columns.value.length >= 2)
 </script>
 
 <style scoped lang="scss">
+@use './seriesTooltipMarker.scss' as *;
+
 .series-tooltip {
   box-sizing: border-box;
   max-height: 50vh;
@@ -120,68 +107,7 @@ const horizontal = computed(() => columns.value.length >= 2)
           overflow-wrap: anywhere;
 
           .dot {
-            position: relative;
-            width: 6px;
-            height: 6px;
-            flex-shrink: 0;
-
-            &::before,
-            &::after {
-              content: '';
-              position: absolute;
-              inset: 0;
-              box-sizing: border-box;
-              border-radius: 50%;
-              transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
-            }
-
-            &::before {
-              z-index: 1;
-              background-color: currentColor;
-            }
-
-            &::after {
-              z-index: 0;
-              border: 1px solid currentColor;
-              opacity: 0.6;
-              transform: scale(0.6);
-              filter: blur(1px);
-            }
-
-            &.glow::after {
-              border: 1px solid currentColor;
-              opacity: 0;
-              transform: scale(2);
-              filter: blur(2px);
-            }
-
-            &.highlighted {
-              &::before {
-                transform: scale(1.4);
-              }
-
-              &.outlined {
-                &::before {
-                  transform: scale(0.9);
-                }
-
-                &::after {
-                  opacity: 1;
-                  transform: scale(2.5);
-                  filter: blur(0px);
-                }
-              }
-
-              &.glow {
-                &::before {
-                  transform: scale(1);
-                }
-
-                &::after {
-                  opacity: 1;
-                }
-              }
-            }
+            @include series-tooltip-marker;
           }
         }
       }
