@@ -92,8 +92,8 @@ import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOpt
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
 import LineChartIcon from './assets/line-chart.svg'
 import { useHistoryAnnotationSettings } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
-import { useGameVersionAnnotations } from './annotations/gameVersionAnnotations'
-import { useHistoryEventAnnotations } from './annotations/events/useHistoryEventAnnotations'
+import { useGameVersionAnnotations } from '../../shared/history/annotations/gameVersionAnnotations'
+import { useHistoryEventAnnotations } from '../../shared/history/annotations/events/useHistoryEventAnnotations'
 import { useHistoryEventStyles } from '../../shared/history/annotations/events/useHistoryEventStyles'
 import { applyHistoryFilters, hasHistoryValues } from './historyValues'
 import { historySplitName, historySplitOptions, orderHistorySplitKeys, type VehicleHistorySplit } from './split/historySplit'
@@ -292,11 +292,6 @@ onBeforeUnmount(() => closeContextMenu(splitMenuId))
     }
   }
 
-  :deep(.time-series-annotation-area),
-  :deep(.time-series-annotations .label),
-  :deep(.time-series-annotation-ticks .tick-level) {
-    @include history-annotation-styles;
-    color: var(--history-annotation-color);
-  }
+  @include history-chart-annotation-styles;
 }
 </style>

@@ -1,10 +1,10 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
 import { getHistoryEventRegions, historyEvents } from '@/shared/game/domain/historyEvents'
-import type { VehicleRegion } from '../../../filters/types'
-import type { HistoryEventAnnotation } from '../historyAnnotations'
+import type { QueryRegion } from '@/shared/game/domain/region/regions'
+import type { HistoryEventAnnotation } from '../utils/historyAnnotations'
 import { DAY } from '@/shared/ui/chart/timeSeries/utils/timeSeriesTime'
 
-export function useHistoryEventAnnotations(enabledEvents: Ref<string[]>, regions: ComputedRef<readonly VehicleRegion[]>) {
+export function useHistoryEventAnnotations(enabledEvents: Ref<string[]>, regions: ComputedRef<readonly QueryRegion[]>) {
   return computed<HistoryEventAnnotation[]>(() => historyEvents.flatMap(event => {
     if (!enabledEvents.value.includes(event.id)) return []
     const matchingRegions = getHistoryEventRegions(event, regions.value)

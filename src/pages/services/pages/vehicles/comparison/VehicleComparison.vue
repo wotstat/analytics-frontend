@@ -85,8 +85,8 @@ import type { VehicleThresholds } from '../shared/types'
 import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOptions.vue'
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
 import { useHistoryAnnotationSettings, type HistoryAnnotationState } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
-import { useGameVersionAnnotations } from '../history/annotations/gameVersionAnnotations'
-import { useHistoryEventAnnotations } from '../history/annotations/events/useHistoryEventAnnotations'
+import { useGameVersionAnnotations } from '../../shared/history/annotations/gameVersionAnnotations'
+import { useHistoryEventAnnotations } from '../../shared/history/annotations/events/useHistoryEventAnnotations'
 import { useHistoryEventStyles } from '../../shared/history/annotations/events/useHistoryEventStyles'
 import { applyHistoryFilters, hasHistoryValues } from '../history/historyValues'
 import type { ComparisonSource } from './types'
@@ -214,11 +214,6 @@ watch([annotationOptions.showWotstatOutages, metricHistory], ([visible, history]
 .vehicle-comparison {
   @include comparison-panel;
 
-  :deep(.time-series-annotation-area),
-  :deep(.time-series-annotations .label),
-  :deep(.time-series-annotation-ticks .tick-level) {
-    @include history-annotation-styles;
-    color: var(--history-annotation-color);
-  }
+  @include history-chart-annotation-styles;
 }
 </style>

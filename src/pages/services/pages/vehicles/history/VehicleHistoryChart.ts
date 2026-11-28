@@ -8,8 +8,8 @@ import type { VehicleHistoryPeriod, VehicleHistorySeries } from '../shared/types
 import { availableSlots, type Slot } from '../metrics/catalog/vehicleMetrics'
 import { formatSlotValue } from '../metrics/utils/formatMetricValue'
 import { historyDayStart, historyDayString, historyPeriodWindow, nextHistoryPeriod, type HistoryAverageWindow, type HistoryStep } from '../../shared/history/period/historyStep'
-import type { HistoryAnnotation } from './annotations/historyAnnotations'
-import { historyChartAnnotations } from './annotations/historyChartAnnotations'
+import type { HistoryAnnotation } from '../../shared/history/annotations/utils/historyAnnotations'
+import { historyChartAnnotations } from '../../shared/history/annotations/historyChartAnnotations'
 
 type HistoryPoint = {
   x: number

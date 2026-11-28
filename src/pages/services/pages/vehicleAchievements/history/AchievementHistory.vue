@@ -121,8 +121,8 @@ import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOpt
 import HistoryTooltipHeader from '../../vehicles/history/tooltip/HistoryTooltipHeader.vue'
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
 import { createHistoryAnnotationState, useHistoryAnnotationSettings, type HistoryAnnotationState } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
-import { useGameVersionAnnotations } from '../../vehicles/history/annotations/gameVersionAnnotations'
-import { useHistoryEventAnnotations } from '../../vehicles/history/annotations/events/useHistoryEventAnnotations'
+import { useGameVersionAnnotations } from '../../shared/history/annotations/gameVersionAnnotations'
+import { useHistoryEventAnnotations } from '../../shared/history/annotations/events/useHistoryEventAnnotations'
 import { useHistoryEventStyles } from '../../shared/history/annotations/events/useHistoryEventStyles'
 import { hasHistoryValues } from '../../vehicles/history/historyValues'
 import AchievementCompareTooltip from './AchievementCompareTooltip.vue'
@@ -342,11 +342,6 @@ watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: tru
     }
   }
 
-  :deep(.time-series-annotation-area),
-  :deep(.time-series-annotations .label),
-  :deep(.time-series-annotation-ticks .tick-level) {
-    @include history-annotation-styles;
-    color: var(--history-annotation-color);
-  }
+  @include history-chart-annotation-styles;
 }
 </style>

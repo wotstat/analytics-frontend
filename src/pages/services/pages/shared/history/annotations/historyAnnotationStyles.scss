@@ -24,3 +24,12 @@
     --selection-tile-accent: var(--history-event-accent);
   }
 }
+
+@mixin history-chart-annotation-styles {
+  :deep(.time-series-annotation-area),
+  :deep(.time-series-annotations .label),
+  :deep(.time-series-annotation-ticks .tick-level) {
+    @include history-annotation-styles;
+    color: var(--history-annotation-color);
+  }
+}

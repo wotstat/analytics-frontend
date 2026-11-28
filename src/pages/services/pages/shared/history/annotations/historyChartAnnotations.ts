@@ -1,6 +1,6 @@
 import type { TimeSeriesAnnotation } from '@/shared/ui/chart/timeSeries/annotations/timeSeriesAnnotations'
 import { serverOutages } from '@/shared/wotstat/serverOutages'
-import type { HistoryAnnotation, VersionHistoryAnnotation } from './historyAnnotations'
+import type { HistoryAnnotation, VersionHistoryAnnotation } from './utils/historyAnnotations'
 
 const kindPriority = { version: 3, patch: 2, micropatch: 1 }
 
@@ -14,15 +14,16 @@ export function historyChartAnnotations(annotations: readonly HistoryAnnotation[
     }
   }
 
+  const outages = showOutages ? serverOutages.intervals : []
   const events = annotations.filter(annotation => annotation.kind === 'event')
   return [
-    ...(showOutages ? serverOutages.intervals.map((outage, index) => ({
+    ...outages.map((outage, index) => ({
       id: `outage-${index}`,
       timestamp: Date.parse(outage.start) / 1000,
       endTimestamp: Date.parse(outage.end) / 1000,
       classes: 'annotation-outage',
       areaPadding: -1,
-    })) : []),
+    })),
     ...events.map((event, index) => ({
       id: event.id,
       timestamp: event.timestamp,
