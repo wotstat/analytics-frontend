@@ -12,8 +12,16 @@
     <TableState v-if="state.status === 'empty' || state.status === 'error'" :state />
 
     <div v-else class="table-container mt-font">
-      <ComposableTable :rows="displayedRows" :columns :sort="sorting.sort.value" @sort="sorting.toggle"
-        heading-tooltip-class="comp7-tooltip" :row-key="row => row.key" :loading="state.status === 'loading'" :skeleton-rows="skeletonRows">
+      <ComposableTable
+        heading-tooltip-class="comp7-tooltip"
+        :rows="displayedRows"
+        :columns
+        :row-key="row => row.key"
+        :loading="state.status === 'loading'"
+        :skeleton-rows="skeletonRows"
+        :sort="sorting.sort.value"
+        @sort="sorting.toggle">
+
         <template #header="{ column: { key: col } }">
           <div class="column-title">
             <Icon :icon="headers[col].icon" />
@@ -22,7 +30,7 @@
 
         <template #cell-0="{ row: { index } }">
           <div class="minimap">
-            <TooltipedMinimap :tag="state.data[index].arenaTag" class="image" :game />
+            <MinimapTooltip class="image" :tag="state.data[index].arenaTag" :game :gameplay="'comp7'" />
             <p>{{ getArenaName(state.data[index].arenaTag) }}</p>
           </div>
         </template>
@@ -51,7 +59,7 @@ import type { GameRegion, GameVendor } from '@/shared/game/domain/wot'
 import { getArenaName } from '@/shared/i18n/i18n'
 import { createFixedSpaceProcessor, createLogProcessor, createPercentProcessor } from '@/shared/utils/processors/processors'
 import { sec2minsec } from '@/shared/utils/time'
-import TooltipedMinimap from '../../statistics/mapsTable/TooltipedMinimap.vue'
+import MinimapTooltip from '@/shared/game/components/minimap/MinimapTooltip.vue'
 import Loader from '../../shared/Loader.vue'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import { useTableSorting, statisticsColumns } from '../../shared/useTableSorting'
@@ -188,7 +196,10 @@ const displayedRows = computed(() => sorting.rows.value.slice(0, displayLimit.va
 .table-container {
   padding-bottom: 5px;
 
-  :deep(.composable-table-cell:first-child) { padding: 0; }
+  :deep(.composable-table-cell:first-child) {
+    padding: 0;
+  }
+
   font-size: 14px;
 
 }
@@ -212,7 +223,7 @@ const displayedRows = computed(() => sorting.rows.value.slice(0, displayLimit.va
   font-weight: normal;
 
   .image {
-      flex-shrink: 0;
+    flex-shrink: 0;
     width: 40px;
     height: 40px;
     margin: 5px 10px 5px 5px;

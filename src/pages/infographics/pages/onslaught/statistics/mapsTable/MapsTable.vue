@@ -29,7 +29,11 @@
 
           <template #cell-0="{ row: { index } }">
             <div class="minimap">
-              <TooltipedMinimap :tag="props.mapsStats[index].tag" class="image" :game />
+              <MinimapTooltip
+                :tag="props.mapsStats[index].tag"
+                class="image"
+                :game
+                gameplay="comp7" />
               <p>{{ getArenaName(props.mapsStats[index].tag) }}</p>
             </div>
           </template>
@@ -53,7 +57,7 @@ import { useMapsTable } from './useMapsTable'
 import { getArenaName } from '@/shared/i18n/i18n'
 import { roundProcessor } from '@/shared/utils/processors/processors'
 import { computed, ref } from 'vue'
-import TooltipedMinimap from './TooltipedMinimap.vue'
+import MinimapTooltip from '@/shared/game/components/minimap/MinimapTooltip.vue'
 import { GameVendor } from '@/shared/game/domain/wot'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import { useTableSorting, statisticsColumns } from '../../shared/useTableSorting'

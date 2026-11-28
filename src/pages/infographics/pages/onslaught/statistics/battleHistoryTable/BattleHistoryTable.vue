@@ -33,7 +33,11 @@
             <template v-if="col === 0">{{ (value as number) + 1 }}</template>
             <template v-else-if="col === 1">
               <div class="minimap">
-                <TooltipedMinimap :tag="props.history[index].arena" class="image" :game
+                <MinimapTooltip
+                  :tag="props.history[index].arena"
+                  class="image"
+                  :game
+                  gameplay="comp7"
                   :team="props.history[index].team" />
                 <p>{{ getArenaName(props.history[index].arena) }}</p>
               </div>
@@ -89,7 +93,7 @@ import { computed, ref, watch, useTemplateRef } from 'vue'
 import { GameVendor } from '@/shared/game/domain/wot'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import { useTableSorting, statisticsColumns } from '../../shared/useTableSorting'
-import TooltipedMinimap from '../mapsTable/TooltipedMinimap.vue'
+import MinimapTooltip from '@/shared/game/components/minimap/MinimapTooltip.vue'
 import TipShiftKeyForShowMore from '../tips/TipShiftKeyForShowMore.vue'
 
 const SHOW_MORE_THRESHOLD = 7
