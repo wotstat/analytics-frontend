@@ -1,29 +1,28 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
-import type { VehicleStatisticsRow } from '../../shared/types'
-import type { Slot } from '../../metrics/catalog/vehicleMetrics'
 
 // Apple System Colors (Default dark): red, orange, yellow, green, cyan, purple.
 // https://developer.apple.com/design/human-interface-guidelines/color#Specifications
 const valueBarColors = ['#ff4245', '#ffd600', '#30d158']
 const extendedValueBarColors = ['#ff4245', '#ff9230', '#ffd600', '#30d158', '#3cd3fe', '#db34f2']
 
-export function useVehicleValueBars(
-  vehicles: MaybeRefOrGetter<readonly VehicleStatisticsRow[]>,
-  slots: MaybeRefOrGetter<readonly Slot[]>,
+export function useMetricValueBars<Row, Key>(
+  rows: MaybeRefOrGetter<readonly Row[]>,
+  metrics: MaybeRefOrGetter<readonly Key[]>,
+  metricValue: (row: Row, metric: Key) => number | null | undefined,
   options: { enabled: MaybeRefOrGetter<boolean>, extendedPalette: MaybeRefOrGetter<boolean> },
 ) {
   const metricRanges = computed(() => {
-    const ranges = new Map<Slot, { min: number, max: number }>()
+    const ranges = new Map<Key, { min: number, max: number }>()
     if (!toValue(options.enabled)) return ranges
 
     // Диапазон охватывает все отфильтрованные строки, включая ещё не показанные.
-    const rows = toValue(vehicles)
-    for (const metric of toValue(slots)) {
+    const filteredRows = toValue(rows)
+    for (const metric of toValue(metrics)) {
       let min = Infinity
       let max = -Infinity
 
-      for (const vehicle of rows) {
-        const value = vehicle[metric]
+      for (const row of filteredRows) {
+        const value = metricValue(row, metric)
         if (value == null || !Number.isFinite(value)) continue
         min = Math.min(min, value)
         max = Math.max(max, value)
@@ -35,9 +34,9 @@ export function useVehicleValueBars(
     return ranges
   })
 
-  return (vehicle: VehicleStatisticsRow, metric: Slot) => {
+  return (row: Row, metric: Key) => {
     const range = metricRanges.value.get(metric)
-    const value = vehicle[metric]
+    const value = metricValue(row, metric)
     if (!range || value == null || !Number.isFinite(value)) return
 
     // При одинаковых значениях выделять минимум или максимум не нужно.

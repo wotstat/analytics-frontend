@@ -149,7 +149,7 @@ import CompareButton from '../shared/table/comparison/CompareButton.vue'
 import BulkCompareButton from '../shared/table/comparison/BulkCompareButton.vue'
 import VehicleNameCell from '../vehicles/table/VehicleNameCell.vue'
 import TableSettings from '../shared/table/TableSettings.vue'
-import { useVehicleValueBars } from '../vehicles/table/utils/useVehicleValueBars'
+import { useMetricValueBars } from '../shared/table/utils/useMetricValueBars'
 import TableState from '../shared/table/TableState.vue'
 import { useTablePreferences } from '../shared/table/useTablePreferences'
 import { vehicleColumns, vehicleNameColumn } from '../vehicles/table/utils/columns'
@@ -280,7 +280,8 @@ const emptyMessage = computed(() => {
   if (isErrorStatus(props.status)) return 'Не удалось загрузить планки техники'
   return props.vehicles.length ? 'Танки не найдены' : 'В выбранном регионе пока нет данных'
 })
-const valueBarStyle = useVehicleValueBars(filteredVehicles, slots, { enabled: showValueBars, extendedPalette })
+const valueBarStyle = useMetricValueBars(filteredVehicles, slots, (vehicle, metric) => vehicle[metric],
+  { enabled: showValueBars, extendedPalette })
 const comparisonCandidates = computed<ComparisonCandidate[]>(() => filteredVehicles.value
   .filter(vehicle => !isCompared(vehicle))
   .map(vehicle => ({ vehicle, selection: selectionFor(vehicle) })))
@@ -329,10 +330,10 @@ watch([search, localFilters, () => props.vehicles], () => displayLimit.value = P
 </script>
 
 <style scoped lang="scss">
-@use '../vehicles/table/utils/vehicleValueBars.scss' as *;
+@use '../shared/table/utils/metricValueBars.scss' as *;
 
 .achievement-table {
-  @include vehicle-value-bars;
+  @include metric-value-bars;
 
   min-width: 0;
   font-size: 14px;

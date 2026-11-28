@@ -1,12 +1,10 @@
-@mixin vehicle-value-bars {
+@mixin metric-value-bars($value-padding: 0) {
   .metric-value {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    &.with-bar {
-      padding: 0 8px;
-    }
+    padding-inline: $value-padding;
   }
 
   .value-bar {

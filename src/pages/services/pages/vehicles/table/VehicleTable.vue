@@ -84,7 +84,7 @@
         <span v-if="showValueBars && column.metric && Number.isFinite(row[column.metric])"
           class="value-bar"
           :style="valueBarStyle(row, column.metric)"></span>
-        <span class="metric-value" :class="{ 'with-bar': showValueBars }">{{ value ?? '—' }}</span>
+        <span class="metric-value">{{ value ?? '—' }}</span>
       </template>
 
       <template #expanded="{ row }">
@@ -167,7 +167,7 @@ import type { VehicleFilters } from '../filters/types'
 import type { HistoryAverageWindow, HistoryStep } from '../../shared/history/period/historyStep'
 import type { TableStatisticsPeriod } from '../../shared/table/statisticsPeriods'
 import type { ComparisonCandidate } from '../comparison/types'
-import { useVehicleValueBars } from './utils/useVehicleValueBars'
+import { useMetricValueBars } from '../../shared/table/utils/useMetricValueBars'
 import TableState from '../../shared/table/TableState.vue'
 import { useTablePreferences } from '../../shared/table/useTablePreferences'
 import { vehicleColumns, vehicleNameColumn } from './utils/columns'
@@ -362,7 +362,8 @@ const filteredVehicles = computed(() => {
 
 const displayedVehicles = computed(() => filteredVehicles.value.slice(0, displayLimit.value))
 
-const valueBarStyle = useVehicleValueBars(filteredVehicles, visibleSlots, { enabled: showValueBars, extendedPalette })
+const valueBarStyle = useMetricValueBars(filteredVehicles, visibleSlots, (vehicle, metric) => vehicle[metric],
+  { enabled: showValueBars, extendedPalette })
 
 const comparisonCandidates = computed<ComparisonCandidate[]>(() => {
   return filteredVehicles.value
@@ -383,11 +384,11 @@ watch([visibleSlots, width], ([slots, tableWidth]) => {
 </script>
 
 <style lang="scss" scoped>
-@use './utils/vehicleValueBars.scss' as *;
+@use '../../shared/table/utils/metricValueBars.scss' as *;
 @use '../../shared/table/utils/metricTableRows.scss' as *;
 
 .vehicle-table {
-  @include vehicle-value-bars;
+  @include metric-value-bars(8px);
 
   min-width: 0;
   font-size: 14px;
