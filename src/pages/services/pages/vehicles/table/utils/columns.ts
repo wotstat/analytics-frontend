@@ -1,7 +1,5 @@
 import { rowColumns } from '../../../shared/table/utils/rowColumns'
 
-export const COMPARE_MIN_TABLE_WIDTH = 440
-
 export const vehicleColumns = {
   ...rowColumns,
   tankLevel: { key: 'tankLevel', label: 'Уровень', width: 40, sortable: true, interactive: true },

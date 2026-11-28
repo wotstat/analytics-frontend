@@ -170,8 +170,8 @@ import type { ComparisonCandidate } from '../comparison/types'
 import { useVehicleValueBars } from './utils/useVehicleValueBars'
 import TableState from '../../shared/table/TableState.vue'
 import { useTablePreferences } from '../../shared/table/useTablePreferences'
-import { COMPARE_MIN_TABLE_WIDTH, vehicleColumns, vehicleNameColumn } from './utils/columns'
-import { EXPAND_MIN_TABLE_WIDTH } from '../../shared/table/utils/rowColumns'
+import { vehicleColumns, vehicleNameColumn } from './utils/columns'
+import { COMPARE_MIN_TABLE_WIDTH, EXPAND_MIN_TABLE_WIDTH } from '../../shared/table/utils/rowColumns'
 import { useColumnSelectionHeight } from '../../shared/table/utils/useColumnSelectionHeight'
 import { useMetricRowExpansion } from '../../shared/table/utils/useMetricRowExpansion'
 
@@ -473,25 +473,7 @@ watch([visibleSlots, width], ([slots, tableWidth]) => {
     @include metric-table-rows;
   }
 
-  .history-compare {
-    flex: none;
-    margin: 0;
-    background: rgba(255, 255, 255, 0.05);
-
-    &:not(.added) {
-      color: inherit;
-    }
-
-    &:active:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.1);
-      }
-    }
-  }
+  @include history-compare-button;
 
   .aggregation-label {
     position: absolute;
