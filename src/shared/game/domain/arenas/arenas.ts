@@ -31,6 +31,9 @@ type Arena = {
   control: Array<{ x: number; y: number }>;
 }
 
+export type ArenaTeamSide = 'top' | 'bottom' | 'left' | 'right'
+export type ArenaTeamSides = Readonly<Record<1 | 2, ArenaTeamSide>>
+
 type ArenasLatest = {
   region: string;
   gameVersionFull: string;
@@ -80,6 +83,57 @@ export function relativeMapPosition(position: { x: number, y: number }, meta: Ar
   const x = (position.x - bbox.bottomLeft.x) / (bbox.upperRight.x - bbox.bottomLeft.x)
   const y = 1 - (position.y - bbox.bottomLeft.y) / (bbox.upperRight.y - bbox.bottomLeft.y)
   return { x, y }
+}
+
+const MINIMUM_VERTICAL_SEPARATION = 0.2
+const MINIMUM_HORIZONTAL_SEPARATION = 0.05
+const OPPOSITE_SIDE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const
+const firstTeamSideOverrides = new Map<string, ArenaTeamSide>([
+  // На этих картах команда 1 наступает в направлении +Z, снизу вверх по миникарте.
+  ['epic:208_bf_epic_normandy', 'bottom'],
+  ['epic:209_epic_suburbia', 'bottom'],
+  ['epic:210_bf_epic_desert', 'bottom'],
+])
+
+export function getArenaTeamSides(game: GameVendor, tag: string, gameplay: string): ArenaTeamSides | undefined {
+  const override = firstTeamSideOverrides.get(`${gameplay}:${tag.replace(/^spaces\//, '')}`)
+  if (override) return { 1: override, 2: OPPOSITE_SIDE[override] }
+
+  const arena = getArenaMeta(game, tag, gameplay)
+  if (!arena) return
+
+  const teams = new Set([...arena.spawn, ...arena.bases].map(({ team }) => team).filter(team => team > 0))
+  if (teams.size !== 2 || !teams.has(1) || !teams.has(2)) return
+
+  const side = firstTeamSide(arena, arena.spawn) ?? firstTeamSide(arena, arena.bases)
+  if (side) return { 1: side, 2: OPPOSITE_SIDE[side] }
+}
+
+function teamCenter(groups: Arena['spawn'], team: number) {
+  const positions = groups
+    .filter(group => group.team === team)
+    .flatMap(group => group.positions)
+    .filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))
+
+  if (!positions.length) return
+
+  const sum = positions.reduce(({ x, y }, point) => ({ x: x + point.x, y: y + point.y }), { x: 0, y: 0 })
+  return { x: sum.x / positions.length, y: sum.y / positions.length }
+}
+
+function firstTeamSide(arena: Arena, groups: Arena['spawn']): ArenaTeamSide | undefined {
+  const first = teamCenter(groups, 1)
+  const second = teamCenter(groups, 2)
+  if (!first || !second) return
+
+  const a = relativeMapPosition(first, arena)
+  const b = relativeMapPosition(second, arena)
+  const deltaX = a.x - b.x
+  const deltaY = a.y - b.y
+
+  if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY)) return
+  if (Math.abs(deltaY) >= MINIMUM_VERTICAL_SEPARATION) return deltaY < 0 ? 'top' : 'bottom'
+  if (Math.abs(deltaX) >= MINIMUM_HORIZONTAL_SEPARATION) return deltaX < 0 ? 'left' : 'right'
 }
 
 async function loadArenas() {
