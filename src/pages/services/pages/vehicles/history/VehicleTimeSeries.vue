@@ -26,12 +26,10 @@
     </template>
 
     <template #actions>
-      <ToolbarButton v-if="splitOptions.length"
-        :icon="LineChartIcon"
-        variant="accent"
-        :active="split !== null"
-        v-tooltip="'Разбить историю'"
-        @click="openSplitMenu" />
+      <HistorySplitButton
+        :model-value="split"
+        :options="splitOptions"
+        @update:model-value="requestedSplit = $event" />
       <HistoryAnnotationSettings :settings="annotationOptions" :regions="filters.regions" />
     </template>
 
@@ -46,30 +44,16 @@
     </template>
 
     <template v-if="history.status === loading || isErrorStatus(history.status) || !hasValues" #state>
-      <template v-if="history.status === loading">
-        <Loader class="loader" />
-        <span>Загрузка истории…</span>
-      </template>
-
-      <template v-else-if="isErrorStatus(history.status)">
-        <span>Не удалось загрузить историю</span>
-        <button class="retry" @click="retry('vehicle')">Попробовать ещё раз</button>
-      </template>
-
-      <template v-else>По выбранным фильтрам пока нет данных</template>
+      <HistoryQueryState :status="history.status" :retry="() => retry('vehicle')" />
     </template>
   </TimeSeriesPanel>
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, markRaw, ref, watch } from 'vue'
 import { isErrorStatus, loading, success, type Status } from '@/db'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'
-import Loader from '@/shared/ui/loaders/loader/Loader.vue'
-import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
-import { closeContextMenu, isContextMenuOpen } from '@/shared/uiKit/contextMenu/createContextMenu'
-import { checkboxItem, separator, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
 import type { VehicleFilters } from '../filters/types'
 import type { Slot } from '../metrics/catalog/vehicleMetrics.ts'
 import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
@@ -79,7 +63,7 @@ import type { VehicleHistoryPeriod, VehicleHistorySeries } from '../shared/types
 import type { HistoryAverageWindow, HistoryStep } from '../../shared/history/period/historyStep'
 import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOptions.vue'
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
-import LineChartIcon from './assets/line-chart.svg'
+import HistorySplitButton from '../../shared/history/split/HistorySplitButton.vue'
 import { useHistoryAnnotationSettings } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
 import { useGameVersionAnnotations } from '../../shared/history/annotations/gameVersionAnnotations'
 import { useHistoryEventAnnotations } from '../../shared/history/annotations/events/useHistoryEventAnnotations'
@@ -91,6 +75,7 @@ import VehicleMetricSelector from '../metrics/VehicleMetricSelector.vue'
 import type { VehicleSelection } from '../shared/vehicleGrouping'
 import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
 import HistoryValueTooltip from '../../shared/history/tooltip/HistoryValueTooltip.vue'
+import HistoryQueryState from '../../shared/history/HistoryQueryState.vue'
 import { availableSlots } from '../metrics/catalog/vehicleMetrics'
 
 useHistoryEventStyles()
@@ -175,45 +160,6 @@ watch([series, slot, step, averageWindow], () => {
 
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })
 watch([annotationOptions.showWotstatOutages, metricHistory], ([visible, history]) => chart.setOutagesVisible(visible && history.outages), { immediate: true })
-
-let splitMenuId = -1
-watch(metricHistory, () => closeContextMenu(splitMenuId))
-
-function selectSplit(value: VehicleHistorySplit | null) {
-  requestedSplit.value = value
-  closeContextMenu(splitMenuId)
-}
-
-function openSplitMenu(event: MouseEvent) {
-  if (!splitOptions.value.length) return
-  if (isContextMenuOpen(splitMenuId)) {
-    closeContextMenu(splitMenuId)
-    return
-  }
-
-  const target = event.currentTarget as HTMLElement
-  const { id } = simpleContextMenu({
-    position: target.getBoundingClientRect(),
-    alignX: 'right',
-    alignY: 'bottom',
-    closeOnScroll: true,
-    closeOnAction: false,
-  }, [
-    checkboxItem('Без разбиения', {
-      value: computed(() => split.value === null),
-      toggle: () => selectSplit(null),
-    }),
-    separator,
-    ...splitOptions.value.map(option => checkboxItem(option.label, {
-      value: computed(() => split.value === option.value),
-      toggle: () => selectSplit(option.value),
-    })),
-  ])
-
-  splitMenuId = id
-}
-
-onBeforeUnmount(() => closeContextMenu(splitMenuId))
 </script>
 
 <style lang="scss" scoped>
@@ -230,21 +176,6 @@ onBeforeUnmount(() => closeContextMenu(splitMenuId))
     @container time-series-panel (max-width: 600px) {
       :deep(.metric-trigger) {
         flex: 1;
-      }
-    }
-  }
-
-  .loader {
-    font-size: 3px;
-    margin-bottom: 16px;
-  }
-
-  .retry {
-    color: var(--blue-thin-color);
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        color: white;
       }
     }
   }
