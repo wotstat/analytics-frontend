@@ -4,7 +4,7 @@ import { arenaId } from './utils/entityIds'
 import { arenaCatalog } from '../domain/arenas/catalog'
 import { indexRegionalTags, resolveRegionalTag } from './utils/regionalTagLookup'
 import { packRegionalId, unpackRegionalId } from './utils/regionalIdPacking'
-import type { CompactValue, Expansion } from './utils/types'
+import type { CompactValue, Expansion, TagCompactor } from './utils/types'
 import { gameRegions } from '../domain/region/regions'
 
 const byId = computed(() => indexRegionalTags(arenaCatalog.value.data, arenaId))
@@ -59,4 +59,31 @@ export const arenaCompactor = {
     if (unavailable) return unavailable
     return { status: 'ready', value: expanded.flatMap(value => value.status === 'ready' ? [value.value] : []) }
   }
+}
+
+const arenaPathPrefix = 'spaces/'
+export const arenaPathPattern = /^[\w./-]{1,256}$/
+
+export const arenaPathCompactor: TagCompactor = {
+  compact: (tag, contextRegion) => {
+    const hasPrefix = tag.startsWith(arenaPathPrefix)
+    const name = hasPrefix ? tag.slice(arenaPathPrefix.length) : tag
+    const packed = arenaCompactor.compact(name, contextRegion)
+    if (typeof packed !== 'number') return tag
+
+    // Младший бит сохраняет префикс, который используется в статистике боёв.
+    const pathId = packed * 2 + Number(hasPrefix)
+    return Number.isSafeInteger(pathId) ? pathId : tag
+  },
+  expand: (value, contextRegion) => {
+    if (typeof value === 'string') {
+      if (arenaPathPattern.test(value)) return { status: 'ready', value }
+      return { status: 'unresolved', reason: 'invalid' }
+    }
+    if (!Number.isSafeInteger(value) || value < 0) return { status: 'unresolved', reason: 'invalid' }
+
+    const arena = arenaCompactor.expand(Math.floor(value / 2), contextRegion)
+    if (arena.status !== 'ready' || value % 2 === 0) return arena
+    return { status: 'ready', value: arenaPathPrefix + arena.value }
+  },
 }
