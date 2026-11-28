@@ -1,7 +1,7 @@
 <template>
   <div class="minimap">
-    <MinimapBackground :tag="tag" :size="size" :gameplay="gameplay" :game="game" :format="'webp'" class="background" />
-    <MinimapBases :tag="tag" :gameplay="gameplay" :game="game" :team="props.team" v-if="showBases" />
+    <MinimapBackground class="background" :tag :size :gameplay :game :loading />
+    <MinimapBases v-if="showBases" :tag :gameplay :game :team :show-poi />
     <div class="overlay" ref="overlay" v-if="slots.default">
       <slot v-bind="{ width, height }" />
     </div>
@@ -16,18 +16,21 @@ import MinimapBackground from './minimapBackground/MinimapBackground.vue'
 import MinimapBases from './minimapBases/MinimapBases.vue'
 import { useElementSize } from '@vueuse/core'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   game?: GameVendor;
   gameplay?: string;
   size?: 'small' | 'medium';
   tag: string;
   team?: number;
   showBases?: boolean;
+  showPoi?: boolean;
+  loading?: 'lazy' | 'eager';
 }>(), {
   game: 'mt',
   gameplay: 'ctf',
   team: 1,
-  showBases: true
+  showBases: true,
+  showPoi: true
 })
 
 const overlay = useTemplateRef('overlay')

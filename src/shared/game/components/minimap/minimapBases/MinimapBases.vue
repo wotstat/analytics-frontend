@@ -1,7 +1,12 @@
 <template>
   <div class="overlay" :arenaTag="tag">
-    <img v-for="(point, i) in meta?.poi" class="poi-point" :style="pos(point.position)"
-      :src="images[`Poi_${point.type}`]" :t="point.type">
+    <template v-if="showPoi">
+      <img v-for="point in meta?.poi"
+        class="poi-point"
+        :style="pos(point.position)"
+        :src="images[`Poi_${point.type}`]"
+        :t="point.type">
+    </template>
 
     <img v-for="(base, i) in allyTeamSpawnPoints" class="spawn-point" :style="pos(base)"
       :src="images[`AllyTeamSpawnEntry_green_${i + 1}`]">
@@ -29,10 +34,12 @@ const props = withDefaults(defineProps<{
   game?: GameVendor;
   gameplay?: string;
   team?: number;
+  showPoi?: boolean;
 }>(), {
   game: 'mt',
   gameplay: 'ctf',
-  team: 1
+  team: 1,
+  showPoi: true
 })
 
 const meta = computed(() => getArenaMeta(props.game, props.tag, props.gameplay))
