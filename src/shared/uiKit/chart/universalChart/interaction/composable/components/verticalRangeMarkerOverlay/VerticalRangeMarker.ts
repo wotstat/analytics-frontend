@@ -1,6 +1,6 @@
 import type { Point } from '../../../../utils/Point'
 import type { SectionRange } from '../../../../utils/axisSections'
-import { addClasses } from '../../../../utils/utils'
+import { classNames } from '../../../../utils/utils'
 
 const NAMESPACE = 'http://www.w3.org/2000/svg'
 
@@ -23,11 +23,22 @@ export function verticalRangeContains(x: number, range: SectionRange, width: num
 export class VerticalRangeMarker {
   readonly target: SVGRectElement
   private readonly masks: SVGRectElement[]
+  private classes?: string
 
   constructor(root: Element, targetMasks: readonly Element[], classes: string, width: number, maskWidth: number) {
-    this.target = this.createRect(root, classes, width, 'currentColor')
+    this.target = this.createRect(root, width, 'currentColor')
     const masks = maskWidth > width ? targetMasks : []
-    this.masks = masks.map(mask => this.createRect(mask, classes, maskWidth, 'black'))
+    this.masks = masks.map(mask => this.createRect(mask, maskWidth, 'black'))
+    this.setClasses(classes)
+  }
+
+  setClasses(classes: string) {
+    if (this.classes === classes) return
+    this.classes = classes
+
+    const className = classNames(classes, 'hover-marker-vertical-range').join(' ')
+    this.target.setAttribute('class', className)
+    for (const mask of this.masks) mask.setAttribute('class', className)
   }
 
   setColor(color?: string) {
@@ -47,12 +58,11 @@ export class VerticalRangeMarker {
     for (const mask of this.masks) mask.remove()
   }
 
-  private createRect(parent: Element, classes: string, width: number, fill: string) {
+  private createRect(parent: Element, width: number, fill: string) {
     const rect = document.createElementNS(NAMESPACE, 'rect')
     rect.setAttribute('width', width.toString())
     rect.setAttribute('rx', (width / 2).toString())
     rect.setAttribute('fill', fill)
-    addClasses(rect, classes, 'hover-marker-vertical-range')
 
     parent.appendChild(rect)
     return rect

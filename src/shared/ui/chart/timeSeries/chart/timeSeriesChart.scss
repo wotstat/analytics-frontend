@@ -11,6 +11,17 @@
     }
   }
 
+  path.time-series-area {
+    fill: currentColor;
+    fill-opacity: 0.28;
+    stroke: none;
+    transition: fill-opacity 0.18s ease, opacity 0.18s ease;
+
+    &.highlighted {
+      fill-opacity: 0.55;
+    }
+  }
+
   .interaction {
     &.pan-active .interactive-zone {
       cursor: grabbing;

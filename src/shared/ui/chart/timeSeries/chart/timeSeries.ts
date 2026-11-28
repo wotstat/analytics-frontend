@@ -6,6 +6,7 @@ export type TimeSeries<T extends TimeSeriesPoint = TimeSeriesPoint> = {
   tag: string
   points: readonly (T | null)[]
   enabled?: boolean
+  area?: readonly (TimeSeriesPoint | null)[]
 }
 
 export type TimeSeriesRange = { minX: number, maxX: number }

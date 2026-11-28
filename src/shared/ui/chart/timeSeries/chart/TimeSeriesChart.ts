@@ -4,16 +4,22 @@ import { ChartClip } from '@/shared/uiKit/chart/universalChart/defs/ChartClip'
 import { ChartTooltip, type TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
 import { VerticalLine } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/lines/VerticalLine'
 import { MarkerOverlay } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/markerOverlay/MarkerOverlay'
+import { VerticalRangeMarkerOverlay } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/verticalRangeMarkerOverlay/VerticalRangeMarkerOverlay'
 import { ZoomChartComponent } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/zoomChartComponent/ZoomChartComponent'
 import { Highlight } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/highlight/Highlight'
 import type { HighlightSynchronizer } from '@/shared/uiKit/chart/universalChart/interaction/composable/sync/HighlightSynchronizer'
 import { InteractionController, type InteractionComponent } from '@/shared/uiKit/chart/universalChart/interaction/composable/InteractionController'
 import { CallbackComponent } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/callback/CallbackComponent'
 import { InteractionPresentation, spring } from '@/shared/uiKit/chart/universalChart/interaction/composable/presentation/InteractionPresentation'
+import { createInteractionBinding } from '@/shared/uiKit/chart/universalChart/interaction/core/InteractionBinding'
+import type { InteractionResolver } from '@/shared/uiKit/chart/universalChart/interaction/core/InteractionResolver'
+import type { Selection } from '@/shared/uiKit/chart/universalChart/interaction/core/Selection'
+import { sectionRanges } from '@/shared/uiKit/chart/universalChart/interaction/core/utils/sectionRanges'
 import type { ClickInteractionEvent } from '@/shared/uiKit/chart/universalChart/interaction/baseInteractionController/BaseInteractionController'
 import { AutoLabels, type Options as LabelsOptions } from '@/shared/uiKit/chart/universalChart/labels/autoLabels/AutoLabels'
 import { labelCandidates } from '@/shared/uiKit/chart/universalChart/labels/autoLabels/generators/labelCandidates'
 import { AutoLine } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLine'
+import { AutoLineArea } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLineArea'
 import { AutoLineInteraction, type LinePointHit } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLineInteractionSource'
 import { TicksByLabels } from '@/shared/uiKit/chart/universalChart/ticks/TicksByLabels'
 import { UniversalChart } from '@/shared/uiKit/chart/universalChart/UniversalChart'
@@ -30,16 +36,17 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
   readonly onSeriesClick = new EventEmitter<{ tag: string, event: ClickInteractionEvent }>()
 
   private readonly seriesState = new Map<string, {
-    line: AutoLine<T>
+    plot: AutoLine<T> | AutoLineArea<T>
     className: string
     points: readonly (T | null)[]
+    area?: TimeSeries<T>['area']
     enabled: boolean
   }>()
   private readonly plot = new PlotGroup()
 
   private readonly interaction = new InteractionController()
   private interactionComponents: InteractionComponent[] = []
-  private markers: MarkerOverlay<TimeSeriesHit<T>> | null = null
+  private markerOverlays: (MarkerOverlay<TimeSeriesHit<T>> | VerticalRangeMarkerOverlay<TimeSeriesHit<T>>)[] = []
 
   private readonly mask = new ChartMask('center', { top: -4, bottom: -4 })
   private nextSeriesClass = 0
@@ -96,20 +103,21 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
 
   setSeriesColors(series: readonly { tag: string, color?: string }[]) {
     this.seriesColors = new Map(series.map(item => [item.tag, item.color]))
-    for (const [tag, state] of this.seriesState) state.line.setColor(this.seriesColors.get(tag))
-    this.markers?.refreshColors()
+    for (const [tag, state] of this.seriesState) state.plot.setColor(this.seriesColors.get(tag))
+    for (const overlay of this.markerOverlays) overlay.refreshColors()
   }
 
   setSeries(series: readonly TimeSeries<T>[]) {
     this.tooltipCtx.value = null
 
-    const tags = new Set(series.map(item => item.tag))
+    const seriesByTag = new Map(series.map(item => [item.tag, item]))
     let changed = false
 
     for (const [tag, state] of this.seriesState) {
-      if (tags.has(tag)) continue
+      const item = seriesByTag.get(tag)
+      if (item && (item.area !== undefined) === (state.plot instanceof AutoLineArea)) continue
 
-      this.plot.removePlot(state.line)
+      this.plot.removePlot(state.plot)
       this.seriesState.delete(tag)
       changed = true
     }
@@ -118,18 +126,26 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       let state = this.seriesState.get(item.tag)
       if (!state) {
         const className = `time-series-series-${this.nextSeriesClass++}`
-        const line = new AutoLine<T>({ classes: ['time-series-line', className], interactionTag: item.tag, color: this.seriesColors.get(item.tag) })
-        state = { line, className, points: [], enabled: false }
+        const options = { interactionTag: item.tag, color: this.seriesColors.get(item.tag) }
+        const plot = (() => {
+          if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className] })
+          return new AutoLine<T>({ ...options, classes: ['time-series-line', className] })
+        })()
+
+        state = { plot, className, points: [], enabled: false }
         this.seriesState.set(item.tag, state)
-        this.plot.addPlot(line)
+        this.plot.addPlot(plot)
         changed = true
       }
 
       const enabled = item.enabled !== false
-      if (state.enabled !== enabled || (enabled && state.points !== item.points)) {
-        state.line.setPoints(enabled ? [...item.points] : [])
+      if (state.enabled !== enabled || (enabled && (state.points !== item.points || state.area !== item.area))) {
+        const points = enabled ? [...item.points] : []
+        if (state.plot instanceof AutoLineArea) state.plot.setPoints(points, enabled && item.area ? [...item.area] : [])
+        else state.plot.setPoints(points)
       }
       state.points = item.points
+      state.area = item.area
       state.enabled = enabled
     }
 
@@ -139,52 +155,128 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
   private updateInteractions() {
     for (const component of this.interactionComponents) this.interaction.removeComponent(component)
     this.interactionComponents = []
-    this.markers = null
+    this.markerOverlays = []
 
-    const lines = [...this.seriesState.values()].map(state => state.line)
-    if (!lines.length) return
+    const plots = [...this.seriesState.values()].map(state => state.plot)
+    if (!plots.length) return
 
-    const interactions = AutoLineInteraction.union(...lines)
+    const interactions = AutoLineInteraction.union(...plots)
     const selection = interactions.nearestByAxis('horizontal')
 
     const presentation = new InteractionPresentation({ motion: spring({ response: 0.08 }) })
     const axisBinding = presentation.axis(selection, 'horizontal', { navigation: this.zoom })
 
-    const strokeSelection = interactions.nearStroke({ maxDistance: 8 }).nearest()
+    const areas = plots.filter(plot => plot instanceof AutoLineArea)
+    const lines = AutoLineInteraction.union(...plots.filter(plot => plot instanceof AutoLine))
+    const plotHits = areas.reduce<Selection>(
+      (hits, area) => hits.union(area.interaction.contains()),
+      lines.nearStroke({ maxDistance: 8 }),
+    )
+    const plotSelection = plotHits.nearest((left, right) => {
+      const [leftTop, leftBottom] = left.geometry.yRange
+      const [rightTop, rightBottom] = right.geometry.yRange
+      return (leftBottom - leftTop) - (rightBottom - rightTop)
+    })
+
+    const areaRoots = new Set(areas.map(plot => plot.getRootElement()))
+    const areaSources = areas.map(plot => plot.interaction)
+    const areaSourceIds = new Set(areaSources.map(source => source.id))
+    const markerBinding = axisBinding.along(interactions.alongAxis('horizontal'))
+    const markerOptions = {
+      size: 4,
+      maskSize: 6,
+      markerClasses: 'time-series-hover-marker',
+      classesForHit: ({ interactionTag }: TimeSeriesHit<T>) =>
+        typeof interactionTag === 'string' ? this.seriesState.get(interactionTag)?.className ?? [] : [],
+      colorForHit: ({ interactionTag }: TimeSeriesHit<T>) =>
+        typeof interactionTag === 'string' ? this.seriesColors.get(interactionTag) : undefined,
+      targetMasks: [this.mask.root],
+    }
+
+    const rangeMarkers = (() => {
+      if (!areaSources.length) return null
+      const sections = sectionRanges(markerBinding, areaSources, 'horizontal')
+
+      return new VerticalRangeMarkerOverlay({
+        ...markerOptions,
+        binding: createInteractionBinding(frame => {
+          const { space } = frame
+          const { y, height } = space.layout
+          return sections.read(frame).flatMap(({ range, ...section }) => {
+            const top = Math.max(range[0], y - 4)
+            const bottom = Math.min(range[1], y + height)
+            return top <= bottom ? [{ ...section, range: [top, bottom] as const }] : []
+          })
+        }),
+      })
+    })()
+    if (rangeMarkers) this.markerOverlays.push(rangeMarkers)
+    if (areaRoots.size < plots.length) {
+      const binding = rangeMarkers
+        ? createInteractionBinding(frame => markerBinding.read(frame).filter(({ hit }) => !areaSourceIds.has(hit.sourceId)))
+        : markerBinding
+      this.markerOverlays.push(new MarkerOverlay({ ...markerOptions, binding }))
+    }
+
+    const hoverSelection = ((): InteractionResolver => {
+      if (!rangeMarkers) return plotSelection
+      return {
+        interactionSources: plotSelection.interactionSources,
+        resolve: ({ frame, input }) => {
+          if (!input.pointer) return []
+
+          const hit = rangeMarkers.hitAt(input.pointer.point, frame)
+          const tag = hit?.interactionTag
+          if (hit && typeof tag === 'string') {
+            const targets = this.seriesState.get(tag)?.plot.interaction.getTargets(tag)
+            if (targets?.length) return [{ ...hit, targets }]
+          }
+
+          return frame.resolve(plotSelection, input)
+        },
+      }
+    })()
+
     const callbacks = new CallbackComponent()
     callbacks.on('click', event => {
       if (!this.onSeriesClick.hasListeners) return
-      const [hit] = event.frame.resolve(strokeSelection)
+      const selectedMarker = rangeMarkers?.hitAt(event.point)
+      const hit = selectedMarker ?? event.frame.resolve(plotSelection)[0]
       if (typeof hit?.interactionTag === 'string') this.onSeriesClick.emit({ tag: hit.interactionTag, event })
     })
 
     let highlight: Highlight | null = null
 
-    if (lines.length > 1) {
+    if (plots.length > 1) {
       highlight = new Highlight({
-        selection: strokeSelection,
+        selection: hoverSelection,
         class: 'highlighted',
+        onHighlight: target => {
+          const root = target.parentElement
+          if (root && areaRoots.has(root) && root !== this.plot.root.lastElementChild) this.plot.root.append(root)
+        },
+        onDehighlight: target => {
+          const root = target.parentElement
+          if (!root || !areaRoots.has(root)) return
+
+          // Восстанавливаем порядок добавления серий, включая добавленные во время подсветки.
+          const order = [...this.seriesState.values()].map(({ plot }) => plot.getRootElement())
+          const index = order.indexOf(root)
+          if (index === -1) return
+          const next = order[index + 1] ?? null
+          if (root.nextElementSibling !== next) this.plot.root.insertBefore(root, next)
+        },
       })
 
       if (this.highlightSync) highlight.syncWith(this.highlightSync)
     }
-
-    this.markers = new MarkerOverlay({
-      binding: axisBinding.along(interactions.alongAxis('horizontal')),
-      size: 4,
-      maskSize: 6,
-      markerClasses: 'time-series-hover-marker',
-      classesForHit: hit => typeof hit.interactionTag === 'string' ? this.seriesState.get(hit.interactionTag)?.className ?? [] : [],
-      colorForHit: hit => typeof hit.interactionTag === 'string' ? this.seriesColors.get(hit.interactionTag) : undefined,
-      targetMasks: [this.mask.root],
-    })
 
     this.interactionComponents = [
       callbacks,
       presentation,
       ...(highlight ? [highlight] : []),
       new VerticalLine({ binding: axisBinding, offset: { start: -4, end: 0 } }),
-      this.markers,
+      ...this.markerOverlays,
       new ChartTooltip({
         selection,
         binding: axisBinding.pivot('nearest'),

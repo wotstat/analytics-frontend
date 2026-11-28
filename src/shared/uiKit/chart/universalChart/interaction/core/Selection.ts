@@ -72,8 +72,8 @@ export abstract class Selection<THit extends InteractionHit = InteractionHit> im
     return new WithinSelection(this, options)
   }
 
-  nearest(): Selection<THit> {
-    return new NearestSelection(this)
+  nearest(compareTies?: (left: THit, right: THit) => number): Selection<THit> {
+    return new NearestSelection(this, compareTies)
   }
 
   topmost(): Selection<THit> {
@@ -179,7 +179,10 @@ class WithinSelection<THit extends InteractionHit> extends Selection<THit> {
 
 class NearestSelection<THit extends InteractionHit> extends Selection<THit> {
 
-  constructor(private readonly parent: InteractionResolver<THit>) {
+  constructor(
+    private readonly parent: InteractionResolver<THit>,
+    private readonly compareTies?: (left: THit, right: THit) => number
+  ) {
     super(sourcesOf(parent))
   }
 
@@ -189,7 +192,11 @@ class NearestSelection<THit extends InteractionHit> extends Selection<THit> {
     if (hits.length === 0) return hits
 
     let best = hits[0]
-    for (let i = 1; i < hits.length; i++) if (hits[i].distance <= best.distance) best = hits[i]
+    for (let i = 1; i < hits.length; i++) {
+      const hit = hits[i]
+      if (hit.distance < best.distance ||
+        hit.distance === best.distance && (this.compareTies?.(hit, best) ?? 0) <= 0) best = hit
+    }
 
     return [best]
   }

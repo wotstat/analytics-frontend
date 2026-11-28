@@ -19,14 +19,13 @@ type Options<THit extends InteractionHit> = {
 }
 
 type PlannedRange<THit> = { hit: THit, x: number, range: SectionRange, span: number, classes: string }
-type PlacedMarker = { marker: VerticalRangeMarker, classes: string }
 
 export class VerticalRangeMarkerOverlay<THit extends InteractionHit = InteractionHit> implements InteractionComponent {
   private readonly root = document.createElementNS('http://www.w3.org/2000/svg', 'g')
   private readonly rangePlan = createInteractionBinding(frame => this.planRanges(frame))
   private readonly size: number
   private readonly maskSize: number
-  private markers: PlacedMarker[] = []
+  private markers: VerticalRangeMarker[] = []
   private rendered: PlannedRange<THit>[] = []
 
   constructor(private readonly options: Options<THit>) {
@@ -42,7 +41,7 @@ export class VerticalRangeMarkerOverlay<THit extends InteractionHit = Interactio
   }
 
   detach(): void {
-    for (const { marker } of this.markers) marker.dispose()
+    for (const marker of this.markers) marker.dispose()
     this.markers = []
     this.rendered = []
     this.root.remove()
@@ -56,27 +55,24 @@ export class VerticalRangeMarkerOverlay<THit extends InteractionHit = Interactio
 
   refreshColors(): void {
     for (const [index, { hit }] of this.rendered.entries()) {
-      this.markers[index].marker.setColor(this.options.colorForHit?.(hit))
+      this.markers[index].setColor(this.options.colorForHit?.(hit))
     }
   }
 
   renderInteraction(frame: InteractionFrame): void {
     if (!this.root.parentNode) return
     const ranges = this.rangePlan.read(frame)
-    while (this.markers.length > ranges.length) this.markers.pop()!.marker.dispose()
+    while (this.markers.length > ranges.length) this.markers.pop()!.dispose()
 
     for (const [index, { hit, x, range, classes }] of ranges.entries()) {
-      let placed = this.markers[index]
-      if (!placed || placed.classes !== classes) {
-        const marker = new VerticalRangeMarker(this.root, this.options.targetMasks ?? [], classes, this.size, this.maskSize)
-        if (placed) {
-          this.root.insertBefore(marker.target, placed.marker.target)
-          placed.marker.dispose()
-        }
-        placed = this.markers[index] = { marker, classes }
+      let marker = this.markers[index]
+      if (!marker) {
+        marker = new VerticalRangeMarker(this.root, this.options.targetMasks ?? [], classes, this.size, this.maskSize)
+        this.markers[index] = marker
       }
-      placed.marker.setColor(this.options.colorForHit?.(hit))
-      placed.marker.renderLayout(x, range)
+      marker.setClasses(classes)
+      marker.setColor(this.options.colorForHit?.(hit))
+      marker.renderLayout(x, range)
     }
 
     this.rendered = ranges
