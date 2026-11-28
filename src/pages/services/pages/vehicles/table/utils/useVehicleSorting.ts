@@ -1,5 +1,6 @@
 import { watch, type Ref } from 'vue'
 import { vehicleTypes } from '@/shared/game/domain/vehicles/types'
+import { compareNullableNumbers, toggleTableSort } from '../../../shared/table/utils/tableSorting'
 import type { Slot } from '../../metrics/catalog/vehicleMetrics'
 import type { VehicleStatisticsRow } from '../../shared/types'
 import type { VehicleGrouping } from '../../shared/vehicleGrouping'
@@ -9,12 +10,6 @@ export type SortKey = Slot | 'name' | 'tankLevel' | 'tankType'
 export type SortOrder = { key: SortKey, ascending: boolean }
 
 const typeOrder = new Map<string, number>(vehicleTypes.map((type, index) => [type, vehicleTypes.length - index]))
-
-function compareDescending(left: number | null, right: number | null) {
-  if (left === null) return right === null ? 0 : 1
-  if (right === null) return -1
-  return right - left
-}
 
 export function useVehicleSorting<Row extends VehicleStatisticsRow = VehicleStatisticsRow>(
   grouping: Ref<VehicleGrouping>, slots: Ref<Slot[]>, sortOrders: Ref<SortOrder[]>,
@@ -34,58 +29,20 @@ export function useVehicleSorting<Row extends VehicleStatisticsRow = VehicleStat
         continue
       }
 
-      const left = sortValue(a, key)
-      const right = sortValue(b, key)
-
-      // Отсутствующие значения всегда идут последними, в том числе при сортировке по возрастанию.
-      if (left === null && right !== null) return 1
-      if (right === null && left !== null) return -1
-
-      const comparison = (left ?? 0) - (right ?? 0)
-      if (comparison) return ascending ? comparison : -comparison
+      const comparison = compareNullableNumbers(sortValue(a, key), sortValue(b, key), ascending)
+      if (comparison) return comparison
     }
 
     if (sortOrders.value.some(({ key }) => key !== 'name' && key !== 'tankLevel' && key !== 'tankType')) {
-      const secondary = compareDescending(a.battles ?? null, b.battles ?? null)
+      const secondary = compareNullableNumbers(a.battles ?? null, b.battles ?? null, false)
       if (secondary) return secondary
     }
 
     return a.rowKey.localeCompare(b.rowKey)
   }
 
-  function defaultAscending(key: SortKey) {
-    return key === 'name'
-  }
-
-  function sortPosition(key: SortKey) {
-    return sortOrders.value.findIndex(order => order.key === key) + 1
-  }
-
   function toggle(key: SortKey, multiple = false) {
-    const index = sortPosition(key) - 1
-
-    if (!multiple) {
-      let ascending = defaultAscending(key)
-      if (sortOrders.value.length === 1 && index === 0) ascending = !sortOrders.value[0].ascending
-
-      sortOrders.value = [{ key, ascending }]
-      return
-    }
-
-    if (index < 0) {
-      sortOrders.value = [...sortOrders.value, { key, ascending: defaultAscending(key) }]
-      return
-    }
-
-    if (sortOrders.value[index].ascending === defaultAscending(key)) {
-      sortOrders.value = sortOrders.value.map((order, position) => {
-        if (position !== index) return order
-        return { key, ascending: !defaultAscending(key) }
-      })
-      return
-    }
-
-    sortOrders.value = sortOrders.value.filter((_, position) => position !== index)
+    sortOrders.value = toggleTableSort(sortOrders.value, key, key === 'name', multiple)
   }
 
   watch([grouping, slots, sortOrders], ([group, selected, orders]) => {
