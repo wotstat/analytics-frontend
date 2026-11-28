@@ -88,7 +88,7 @@ const props = withDefaults(defineProps<{
   chart: TimeSeriesChart<TPoint>
   legend: LegendModel<TItem>
   hasValues: boolean
-  formatValue: (value: number, ctx: TooltipCtx<TimeSeriesHit<TPoint>>) => string
+  formatValue: (value: number, ctx: TooltipCtx<TimeSeriesHit<TPoint>>, point?: TPoint) => string
   density?: 'standard' | 'compact'
   tooltip?: 'header' | 'floating'
   showLegend?: boolean
