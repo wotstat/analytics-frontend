@@ -1,17 +1,7 @@
-import { describe, expect, mock, test } from 'bun:test'
-import { shallowRef } from 'vue'
+import { describe, expect, test } from 'bun:test'
 import { comparisonColor } from '../../../../shared/comparison/palette'
+import '../../../../shared/comparison/codec/fixtures/mockCatalogs'
 import fixtures from './codec.fixtures.json'
-
-// Только граница с БД: каталоги готовы и не обращаются к сети.
-// Кодек, компактеры, словари, палитра, Base62 и DEFLATE остаются настоящими.
-mock.module('@/db', () => ({ loading: Symbol('loading'), isErrorStatus: () => false }))
-mock.module('@/shared/game/domain/vehicles/catalog', () => ({
-  vehicleCatalog: shallowRef({ status: Symbol('success'), data: fixtures.catalogs.vehicles }),
-}))
-mock.module('@/shared/game/domain/arenas/catalog', () => ({
-  arenaCatalog: shallowRef({ status: Symbol('success'), data: fixtures.catalogs.arenas }),
-}))
 
 const { deserializeComparison } = await import('./codec')
 const { serializeComparison } = await import('./serialize')

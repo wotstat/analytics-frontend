@@ -5,15 +5,11 @@ import { unpackRegionalId } from '@/shared/game/encoding/utils/regionalIdPacking
 import { vehicleCategoryCompactor, type VehicleCategory } from '@/shared/game/encoding/vehicleCategories'
 import { nationMask, vehicleLevelMask, vehicleTypeMask } from '@/shared/game/encoding/masks'
 import { singleRegion } from '@/shared/game/domain/region/regions'
-import type { ComparisonTarget, SavedComparisonSource } from '../../state'
+import type { ComparisonTarget, SavedComparisonFilters, SavedComparisonSource } from '../../state'
 import { comparisonFiltersKey, snapshotComparisonFilters } from '../../../utils/comparisonFilters'
-import type { FilterTable } from './filters'
-import { compactColor, writeColor, readColor } from './colors'
-import { MAX_SOURCES } from './limits'
-
-// Первые три выключенные линии: биты 2, 3 и 0 заголовка.
-const INLINE_DISABLED_FLAGS = [4, 8, 1] as const
-const DISABLED_MASK_FLAG = 16
+import { compactColor, writeColor, readColor } from '../../../../../shared/comparison/codec/colors'
+import { MAX_SOURCES } from '../../../../../shared/comparison/codec/limits'
+import { readSourceVisibility, writeSourceVisibility } from '../../../../../shared/comparison/codec/sourceVisibility'
 
 // До 152 — категории техники, 152/153 — строка/категория с дополнительными полями.
 // Начиная со 154 идут танки: (компактный ID + 77) * 2 + признак дополнительных полей.
@@ -69,15 +65,7 @@ function readTarget(input: Reader): { target: ComparisonTarget, extras: boolean 
 }
 
 export function writeSources(output: Writer, sources: readonly SavedComparisonSource[], references: readonly number[], vehicleCompactor: TagCompactor): number {
-  let flags = 0
-  sources.slice(0, INLINE_DISABLED_FLAGS.length).forEach((source, index) => {
-    if (!source.enabled) flags |= INLINE_DISABLED_FLAGS[index]
-  })
-  const disabled = sources.slice(INLINE_DISABLED_FLAGS.length).map(source => !source.enabled)
-  if (disabled.some(Boolean)) {
-    flags |= DISABLED_MASK_FLAG
-    output.bitset(disabled)
-  }
+  const flags = writeSourceVisibility(output, sources)
 
   sources.forEach((source, index) => {
     const filter = references[index]
@@ -101,13 +89,9 @@ export function writeSources(output: Writer, sources: readonly SavedComparisonSo
   return flags
 }
 
-export function readSources(input: Reader, filters: FilterTable, flags: number): SavedComparisonSource[] {
+export function readSources(input: Reader, filters: readonly SavedComparisonFilters[], flags: number): SavedComparisonSource[] {
   const sources: SavedComparisonSource[] = []
-  let disabled: boolean[] = []
-  if (flags & DISABLED_MASK_FLAG) {
-    disabled = input.bitset(MAX_SOURCES - INLINE_DISABLED_FLAGS.length)
-    if (!disabled.some(Boolean)) return invalid()
-  }
+  const visibility = readSourceVisibility(input, flags)
 
   while (!input.done) {
     if (sources.length === MAX_SOURCES) return invalid()
@@ -130,16 +114,12 @@ export function readSources(input: Reader, filters: FilterTable, flags: number):
       }
     }
 
-    const isDisabled = index < INLINE_DISABLED_FLAGS.length
-      ? !!(flags & INLINE_DISABLED_FLAGS[index]) : !!disabled[index - INLINE_DISABLED_FLAGS.length]
     const sourceFilters = snapshotComparisonFilters(filters[filter])
     if ('tank' in target && typeof target.tank === 'number' && !unpackRegionalId(target.tank)) return invalid()
-    sources.push({ target, color, filters: sourceFilters, enabled: !isDisabled })
+    sources.push({ target, color, filters: sourceFilters, enabled: visibility.isEnabled(index) })
   }
 
-  if (INLINE_DISABLED_FLAGS.slice(sources.length).some(flag => flags & flag)) return invalid()
-  const tailSources = Math.max(0, sources.length - INLINE_DISABLED_FLAGS.length)
-  if (disabled.slice(tailSources).some(Boolean)) return invalid()
+  visibility.validateCount(sources.length)
 
   const keys = sources.map(({ target, filters }) => {
     const filterKey = comparisonFiltersKey(filters)
