@@ -7,7 +7,7 @@ import type { VehicleRegion } from '../../vehicles/filters/types'
 import type { SavedComparisonSource } from '../../vehicles/comparison/query/state'
 import { serializeComparison } from '../../vehicles/comparison/query/codec/serialize'
 import { useComparisonSources } from '../../vehicles/comparison/utils/useComparisonSources'
-import { comparisonAnnotationKeys, comparisonAnnotationState } from '../../vehicles/comparison/query/annotations'
+import { comparisonAnnotationKeys, comparisonAnnotationState } from '../../shared/comparison/annotations'
 import { achievements, type AchievementKind } from '../utils/achievements'
 import { achievementFilters, createAchievementQueryParams } from '../utils/achievementQueryParams'
 

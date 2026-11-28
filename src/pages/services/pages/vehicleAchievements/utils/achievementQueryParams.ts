@@ -9,7 +9,7 @@ import { slotSerializer } from '../../vehicles/metrics/utils/slotSerializer'
 import { unrestrictedComparisonFilters, type SavedComparisonSource } from '../../vehicles/comparison/query/state'
 import { deserializeComparison } from '../../vehicles/comparison/query/codec/codec'
 import { comparisonSettingsParams } from '../../vehicles/comparison/query/settings'
-import { comparisonAnnotationsParam } from '../../vehicles/comparison/query/annotations'
+import { comparisonAnnotationsParam } from '../../shared/comparison/annotations'
 import { achievementDeltaPeriods, achievements, type AchievementKind } from './achievements'
 
 const deltaPeriodParam = oneOfParam(['none', ...achievementDeltaPeriods], 'none', { label: 'delta', key: 'achievements.delta' })

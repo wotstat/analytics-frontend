@@ -1,12 +1,11 @@
 import { setOfParam } from '@/shared/uiKit/queryStorage/params'
 import { historyEvents } from '@/shared/game/domain/historyEvents'
-import type { HistoryAnnotationState } from '../../../shared/history/annotations/settings/useHistoryAnnotationSettings'
+import type { HistoryAnnotationState } from '../history/annotations/settings/useHistoryAnnotationSettings'
 
 const visibilityKeys = ['versions', 'patches', 'micropatches', 'wotstat-outages'] as const
 const eventIds = historyEvents.map(event => event.id)
 
 export const comparisonAnnotationsParam = setOfParam([...visibilityKeys, ...eventIds], [], {
-  key: 'vehicles.compare.annotations',
   priority: -4,
   history: 'replace',
   debounce: 150,

@@ -86,7 +86,7 @@ import { battleModeCompactor } from '@/shared/game/encoding/battleModes/battleMo
 import type { SavedComparisonSource } from '@/pages/services/pages/vehicles/comparison/query/state'
 import { deserializeComparison } from '@/pages/services/pages/vehicles/comparison/query/codec/codec'
 import { serializeComparison } from '@/pages/services/pages/vehicles/comparison/query/codec/serialize'
-import { comparisonAnnotationsParam, comparisonAnnotationState } from '@/pages/services/pages/vehicles/comparison/query/annotations'
+import { comparisonAnnotationsParam, comparisonAnnotationState } from '@/pages/services/pages/shared/comparison/annotations'
 import { comparisonSettingsParams, type ComparisonSettings } from '@/pages/services/pages/vehicles/comparison/query/settings'
 import { createVehicleFilters } from '@/pages/services/pages/vehicles/filters/types'
 import { decodeBase62 } from '@/shared/utils/encoding/base62'

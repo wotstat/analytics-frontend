@@ -6,7 +6,7 @@ import type { SavedComparisonSource } from './query/state'
 import { comparisonSettingsParams, type ComparisonSettings } from './query/settings'
 import { deserializeComparison } from './query/codec/codec'
 import { serializeComparison } from './query/codec/serialize'
-import { comparisonAnnotationsParam, comparisonAnnotationState, comparisonAnnotationKeys } from './query/annotations'
+import { comparisonAnnotationsParam, comparisonAnnotationState, comparisonAnnotationKeys } from '../../shared/comparison/annotations'
 import { useComparisonSources } from './utils/useComparisonSources'
 
 type ComparisonContext = Pick<QueryValues<typeof vehicleQueryParams>, keyof VehicleFilters>
@@ -45,7 +45,7 @@ export function useVehicleComparison(filters: Ref<VehicleFilters>) {
     slot: { ...comparisonSettingsParams.slot, ...comparisonSettingsAvailability },
     step: { ...comparisonSettingsParams.step, ...comparisonSettingsAvailability },
     averageWindow: { ...comparisonSettingsParams.averageWindow, ...comparisonSettingsAvailability },
-    annotations: { ...comparisonAnnotationsParam, ...comparisonSettingsAvailability },
+    annotations: { ...comparisonAnnotationsParam, key: 'vehicles.compare.annotations', ...comparisonSettingsAvailability },
     compare: compareParam,
   }, { history: 'replace', debounce: 150 })
   const { compare: savedSources, annotations: annotationKeys, slot, step, averageWindow } = storage.params
