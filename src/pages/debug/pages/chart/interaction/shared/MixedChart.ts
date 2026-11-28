@@ -7,11 +7,15 @@ import { Highlight } from '@/shared/uiKit/chart/universalChart/interaction/compo
 import { HorizontalLine } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/lines/HorizontalLine'
 import { VerticalLine } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/lines/VerticalLine'
 import { MarkerOverlay } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/markerOverlay/MarkerOverlay'
+import { VerticalRangeMarkerOverlay } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/verticalRangeMarkerOverlay/VerticalRangeMarkerOverlay'
+import { createInteractionBinding } from '@/shared/uiKit/chart/universalChart/interaction/core/InteractionBinding'
+import { sectionRanges } from '@/shared/uiKit/chart/universalChart/interaction/core/utils/sectionRanges'
 import { PolygonArea } from '@/shared/uiKit/chart/universalChart/plot/area/PolygonArea'
 import { PolygonHit } from '@/shared/uiKit/chart/universalChart/plot/area/PolygonAreaInteractionSource'
 import { Bar, BarDataset } from '@/shared/uiKit/chart/universalChart/plot/bar/Bar'
 import { BarItemHit } from '@/shared/uiKit/chart/universalChart/plot/bar/BarInteractionSource'
 import { AutoLine } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLine'
+import { AutoLineArea } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLineArea'
 import { LinePointHit, LineStrokeHit } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLineInteractionSource'
 import { AutoMarkerDatum, AutoMarkers } from '@/shared/uiKit/chart/universalChart/plot/markers/autoMarkers/AutoMarkers'
 import { AutoMarkerHit } from '@/shared/uiKit/chart/universalChart/plot/markers/autoMarkers/AutoMarkersInteractionSource'
@@ -32,6 +36,7 @@ export type MixedPolygonHit = PolygonHit
 export type MixedHit = MixedLineHit | MixedBarHit | MixedScatterHit | MixedPolygonHit
 
 const CATEGORY_COUNT = 6
+const AREA_COLOR = '#c58cff'
 
 function barDatasets(variant: 'a' | 'b'): BarDataset[] {
   if (variant === 'b') return [
@@ -71,21 +76,25 @@ function scatterPoints(variant: 'a' | 'b'): MixedScatterPoint[] {
   ]
 }
 
-function polygonPoints(variant: 'a' | 'b'): Point[] {
+function polygonPoints(variant: 'a' | 'b'): Point[][] {
   const dx = variant === 'b' ? 1.2 : 0
   return [
-    { x: 1.2 + dx, y: 160 },
-    { x: 3.0 + dx, y: 165 },
-    { x: 3.2 + dx, y: 195 },
-    { x: 1.6 + dx, y: 205 },
-    { x: 0.8 + dx, y: 185 },
+    [
+      { x: 1.2 + dx, y: 160 },
+      { x: 3.0 + dx, y: 165 },
+      { x: 3.2 + dx, y: 195 },
+      { x: 1.6 + dx, y: 205 },
+      { x: 0.8 + dx, y: 185 },
+    ],
+    [
+      { x: 1.8 + dx, y: 174 },
+      { x: 2.7 + dx, y: 174 },
+      { x: 2.7 + dx, y: 181 },
+      { x: 1.8 + dx, y: 181 },
+    ],
   ]
 }
 
-// Приёмочный стенд: Bar, две линии, scatter и PolygonArea одновременно, все relevant
-// highlights, вертикальные/горизонтальные линии и области, MarkerOverlay и ChartTooltip с isHighlighted().
-// Это не изолированный тест одного механизма, а демонстрация того, что все они работают вместе
-// на одном контроллере без взаимных допущений
 export class MixedChart extends UniversalChart {
 
   readonly controller: InteractionController
@@ -116,13 +125,15 @@ export class MixedChart extends UniversalChart {
     const { clip, mask, maskRoot } = clipAndMask()
 
     this.bar = new Bar({ interactionTag: 'bar', strategy: { type: 'grouped', padding: 0.35, radius: 3, innerPadding: 3 } })
-    this.polygon = new PolygonArea(['polygon-demo'], { interactionTag: 'polygon' })
+    this.polygon = new PolygonArea(['polygon-demo', 'evenodd'], { interactionTag: 'polygon' })
     this.lineA = new AutoLine<MixedLinePoint>({ interactionTag: 'line-a', classes: ['main-line', 's0'], smoothingMethod: 'monotone' })
     this.lineB = new AutoLine<MixedLinePoint>({ interactionTag: 'line-b', classes: ['main-line', 's1'], smoothingMethod: 'monotone' })
     this.scatter = new AutoMarkers<MixedScatterPoint>({ interactionTag: 'scatter', classes: 'scatter-markers', targetMasks: [maskRoot] })
+    const area = new AutoLineArea({ classes: 'mixed-area', color: AREA_COLOR, smoothingMethod: 'monotone' })
 
     const plotRoot = new PlotGroup()
       .addPlot(this.bar)
+      .addPlot(area)
       .addPlot(this.polygon)
       .addPlot(this.lineA)
       .addPlot(this.lineB)
@@ -134,6 +145,11 @@ export class MixedChart extends UniversalChart {
     this.lineB.setPoints(pointsB)
     this.scatter.setMarkers(scatterPoints(this.scatterVariant))
     this.polygon.setPoints(polygonPoints(this.polygonVariant))
+    const bands = [[132, 160], [145, 176], [152, 190], [146, 186], [130, 168], [126, 155]]
+    area.setPoints(
+      bands.map(([, top], i) => ({ x: i + 0.5, y: top })),
+      bands.map(([bottom], i) => ({ x: i + 0.5, y: bottom })),
+    )
 
     // Source union только между совместимыми line sources — до запроса
     const lines = this.lineA.interaction.union(this.lineB.interaction)
@@ -147,6 +163,13 @@ export class MixedChart extends UniversalChart {
     const scatterPoint = this.scatter.interaction.nearestPoint({ maxDistance: 8 })
 
     const hoveredPolygon = this.polygon.interaction.contains().topmost()
+    const hoveredShapes = hoveredPolygon.union(area.interaction.contains())
+    const sectionAnchors = createInteractionBinding(frame => {
+      const anchor = frame.input.pointer?.point
+      if (!anchor) return []
+      return frame.resolve(hoveredShapes).map(hit => ({ key: hit.sourceId, hit, anchor }))
+    })
+    const sections = sectionRanges(sectionAnchors, [this.polygon.interaction, area.interaction], 'horizontal')
 
     // Heterogeneous union — после создания selections, не source union
     const tooltipSelection = linePointsByX
@@ -190,6 +213,11 @@ export class MixedChart extends UniversalChart {
       .addComponent(new VerticalLine({ selection: scatterPoint, classes: 'scatter-guide' }))
       .addComponent(new HorizontalLine({ selection: scatterPoint, classes: 'scatter-guide' }))
 
+      .addComponent(new VerticalRangeMarkerOverlay({
+        binding: sections,
+        colorForHit: hit => hit.kind === 'polygon' ? '#ffb057' : AREA_COLOR,
+        targetMasks: [maskRoot],
+      }))
       .addComponent(this.tooltip)
 
     buildChartScaffold({ chart: this, plotRoot, controller: this.controller, clip, mask })
@@ -233,7 +261,8 @@ export class MixedChart extends UniversalChart {
     return {
       // Одна недекорированная line.hover-line — VerticalLine на linePointsByX; scatter guides помечены отдельно
       verticalLine: this.svg.querySelectorAll('line.hover-line:not(.scatter-guide)').length,
-      lineMarker: this.svg.querySelectorAll('.hover-markers .hover-marker').length,
+      lineMarker: this.svg.querySelectorAll('.hover-markers .hover-marker:not(.hover-marker-vertical-range)').length,
+      sectionMarker: this.svg.querySelectorAll('.hover-markers .hover-marker-vertical-range').length,
       lineHighlighted: this.svg.querySelectorAll('.line-highlighted').length,
       barGroupArea: this.svg.querySelectorAll('rect.bar-group-area').length,
       polygonArea: this.svg.querySelectorAll('rect.polygon-area').length,

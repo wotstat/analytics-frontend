@@ -49,7 +49,8 @@
               SVGPathElement.isPointInFill(), без собственной point-in-polygon математики</td>
             <td><a href="#line-points">точки линии</a>, <a href="#line-point-edges">крайние случаи</a>,
               <a href="#near-stroke">stroke</a>, <a href="#grouped-bar">grouped</a>,
-              <a href="#stacked-bar">stacked</a>, <a href="#scatter">scatter</a>, <a href="#polygon">polygon</a></td>
+              <a href="#stacked-bar">stacked</a>, <a href="#scatter">scatter</a>, <a href="#polygon">polygon</a>,
+              <a href="#sections-at">сечения</a></td>
           </tr>
           <tr>
             <th>операции selections</th>
@@ -121,6 +122,7 @@
     <StackedBar />
     <Scatter />
     <Polygon />
+    <AxisSections />
     <Highlight />
     <TooltipLines />
     <Presentation />
@@ -146,6 +148,7 @@ import GroupedBar from './sections/bars/GroupedBar.vue'
 import StackedBar from './sections/bars/StackedBar.vue'
 import Scatter from './sections/Scatter.vue'
 import Polygon from './sections/Polygon.vue'
+import AxisSections from './sections/AxisSections.vue'
 import Highlight from './sections/Highlight.vue'
 import TooltipLines from './sections/TooltipLines.vue'
 import Presentation from './sections/Presentation.vue'

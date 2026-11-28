@@ -1,5 +1,6 @@
 import { Point } from '../../../../utils/Point'
 import { axisCoordinate, type Axis } from '../../../../utils/Axis'
+import { collectSegmentIntersections, type SectionRange } from '../../../../utils/axisSections'
 
 export type StrokeSubpath = {
   readonly start: Point
@@ -18,6 +19,7 @@ export type StrokeProjection = {
 
 const AXIS_EPSILON_PX = 0.01
 const TARGET_EPSILON_PX = 0.1
+const CUBIC_EPSILON_PX = 1e-7
 
 // Packed endpoints and cubic controls are shared with linePath.zig; no SVG text is involved.
 export function strokeSubpathFromNodes(nodes: Float64Array): StrokeSubpath | null {
@@ -47,6 +49,30 @@ export function strokeSubpathFromNodes(nodes: Float64Array): StrokeSubpath | nul
 // Sample where the spring is now; the selected point disambiguates overlapping subpaths.
 export function pointOnSubpathsAtAxis(subpaths: readonly StrokeSubpath[], axis: Axis, value: number, target: Point): Point | null {
   return sampleOrNearestAtAxis(subpaths, axis, value, target, 0)
+}
+
+export function collectSubpathIntersections(subpath: StrokeSubpath, axis: Axis, value: number, intersections: SectionRange[]) {
+  const fixed = axisCoordinate(axis)
+  const other = fixed === 'x' ? 'y' : 'x'
+  const { start, curves, directions } = subpath
+
+  if (curves.length === 0) {
+    if (start[fixed] === value) intersections.push([start[other], start[other]])
+    return
+  }
+
+  const direction = directions[fixed]
+  if (direction === 1 || direction === -1) {
+    const first = start[fixed]
+    const last = curves[curves.length - 1].to[fixed]
+    if (value < Math.min(first, last) || value > Math.max(first, last)) return
+
+    const point = pointOnSubpathAtCoordinate(subpath, fixed, value)
+    if (point) intersections.push([point[other], point[other]])
+    return
+  }
+
+  for (const curve of curves) collectCurveIntersections(curve, axis, value, intersections)
 }
 
 export function sampleOrNearestAtAxis(subpaths: readonly StrokeSubpath[], axis: Axis, value: number, target: Point, maxAxisDistance = Infinity): Point | null {
@@ -150,17 +176,82 @@ function pointOnSubpathAtCoordinate(subpath: StrokeSubpath, coordinateKey: keyof
   }
 
   const [c1, c2] = curve.controls
-  let from = 0
-  let to = 1
-  let t = 0.5
+  const coordinates = [curve.from[coordinateKey], c1[coordinateKey], c2[coordinateKey], curve.to[coordinateKey]] as const
+  const t = cubicParameterAtCoordinate(coordinates, value, 0, 1, direction)
+  return { ...cubicPointAt(curve.from, c1, c2, curve.to, t), [coordinateKey]: value }
+}
+
+type CubicCoordinates = readonly [number, number, number, number]
+
+function collectCurveIntersections(curve: StrokeCurve, axis: Axis, value: number, intersections: SectionRange[]) {
+  if (!curve.controls) {
+    collectSegmentIntersections(curve.from, curve.to, axis, value, intersections)
+    return
+  }
+
+  const fixed = axisCoordinate(axis)
+  const other = fixed === 'x' ? 'y' : 'x'
+  const [first, second] = curve.controls
+  const fixedCoordinates = [curve.from[fixed], first[fixed], second[fixed], curve.to[fixed]] as const
+  if (value < Math.min(...fixedCoordinates) || value > Math.max(...fixedCoordinates)) return
+
+  const otherCoordinates = [curve.from[other], first[other], second[other], curve.to[other]] as const
+  if (fixedCoordinates.every(coordinate => coordinate === value)) {
+    const extrema = cubicExtrema(otherCoordinates).map(t => cubicCoordinateAt(...otherCoordinates, t))
+    const coordinates = [otherCoordinates[0], ...extrema, otherCoordinates[3]]
+    intersections.push([Math.min(...coordinates), Math.max(...coordinates)])
+    return
+  }
+
+  // Extrema split the curve into spans with a single crossing along this axis.
+  const parameters = [0, ...cubicExtrema(fixedCoordinates), 1]
+  for (let i = 1; i < parameters.length; i++) {
+    const from = parameters[i - 1]
+    const to = parameters[i]
+    const start = cubicCoordinateAt(...fixedCoordinates, from)
+    const end = cubicCoordinateAt(...fixedCoordinates, to)
+
+    const min = Math.min(start, end) - CUBIC_EPSILON_PX
+    const max = Math.max(start, end) + CUBIC_EPSILON_PX
+    if (value < min || value > max) continue
+
+    const t = cubicParameterAtCoordinate(fixedCoordinates, value, from, to, Math.sign(end - start))
+    const crossing = cubicCoordinateAt(...otherCoordinates, t)
+    intersections.push([crossing, crossing])
+  }
+}
+
+function cubicExtrema([p0, p1, p2, p3]: CubicCoordinates): number[] {
+  const a = p3 - 3 * p2 + 3 * p1 - p0
+  const b = 2 * (p2 - 2 * p1 + p0)
+  const c = p1 - p0
+
+  if (Math.abs(a) < 1e-12) {
+    const t = -c / b
+    return t > 0 && t < 1 ? [t] : []
+  }
+
+  const discriminant = b * b - 4 * a * c
+  if (discriminant < 0) return []
+  const root = Math.sqrt(discriminant)
+  return [(-b - root) / (2 * a), (-b + root) / (2 * a)]
+    .filter(t => t > 0 && t < 1)
+    .sort((left, right) => left - right)
+}
+
+function cubicParameterAtCoordinate(coordinates: CubicCoordinates, value: number, from: number, to: number, direction: number): number {
+  if (Math.abs(cubicCoordinateAt(...coordinates, from) - value) < CUBIC_EPSILON_PX) return from
+  if (Math.abs(cubicCoordinateAt(...coordinates, to) - value) < CUBIC_EPSILON_PX) return to
+
+  let t = 0
   for (let i = 0; i < 40; i++) {
     t = (from + to) / 2
-    const coordinate = cubicCoordinateAt(curve.from[coordinateKey], c1[coordinateKey], c2[coordinateKey], curve.to[coordinateKey], t)
-    if (Math.abs(coordinate - value) < 1e-7) break
+    const coordinate = cubicCoordinateAt(...coordinates, t)
+    if (Math.abs(coordinate - value) < CUBIC_EPSILON_PX) break
     if ((coordinate - value) * direction < 0) from = t
     else to = t
   }
-  return { ...cubicPointAt(curve.from, c1, c2, curve.to, t), [coordinateKey]: value }
+  return t
 }
 
 function cubicCoordinateAt(from: number, c1: number, c2: number, to: number, t: number): number {

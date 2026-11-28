@@ -1,16 +1,19 @@
 import { ChartGradient } from '../../../defs/ChartGradient'
+import type { InteractionTag } from '../../../interaction/core/InteractionSource'
 import { Overflow } from '../../../UniversalChart'
 import { Bounds, BoundsConstraint } from '../../../utils/Bounds'
 import { ChartSpace } from '../../../utils/ChartSpace'
 import { addClasses, Classes } from '../../../utils/utils'
 import { BasePlotRenderer } from '../../BasePlotRenderer'
+import { AutoLineAreaInteractionSource } from './AutoLineAreaInteractionSource'
 import { LinePath, linePathWasmReady } from './linePath/LinePath'
-
 
 const NAMESPACE = 'http://www.w3.org/2000/svg'
 
 type Options = {
   classes?: Classes
+  color?: string
+  interactionTag?: InteractionTag
   lines?: boolean
   fill?: ChartGradient
   precision?: number
@@ -21,25 +24,47 @@ type Options = {
 
 type Point = { x: number, y: number }
 
-export class AutoLineArea extends BasePlotRenderer {
+export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
   protected bounds: Bounds | null = null
   protected constrainedBounds: { key: string, bounds: Bounds } | null = null
   protected topLine: SVGPathElement | null = null
   protected bottomLine: SVGPathElement | null = null
   protected area: SVGPathElement | null = null
 
-  protected topPoints: (Point | null)[] = []
+  protected topPoints: (T | null)[] = []
   protected bottomPoints: (Point | null)[] = []
   protected topSegments: Point[][] = []
   protected bottomSegments: Point[][] = []
   protected topPathSegments: LinePath[] = []
   protected bottomPathSegments: LinePath[] = []
+  readonly interaction: AutoLineAreaInteractionSource<T>
 
   constructor(readonly options: Options) {
     super(options.classes, { affectsBounds: options.affectsBounds ?? true })
+    this.setColor(options.color)
+    this.interaction = new AutoLineAreaInteractionSource({
+      points: () => this.topPoints,
+      subpaths: () => this.topPathSegments.flatMap(path => path.getSubpath() ?? []),
+      target: () => this.area,
+      edges: () => this.renderedEdges(),
+    }, options.interactionTag)
+
     linePathWasmReady().then(status => {
       if (status === 'ready') this.requestRender()
     })
+  }
+
+  setColor(color?: string) {
+    this.root.style.color = color ?? ''
+  }
+
+  private *renderedEdges() {
+    const pairsCount = Math.min(this.topPathSegments.length, this.bottomPathSegments.length)
+    for (let i = 0; i < pairsCount; i++) {
+      const top = this.topPathSegments[i].getSubpath()
+      const bottom = this.bottomPathSegments[i].getSubpath()
+      if (top && bottom) yield [top, bottom] as const
+    }
   }
 
   protected pointsDidChange() {
@@ -60,7 +85,7 @@ export class AutoLineArea extends BasePlotRenderer {
     this.area = null
   }
 
-  setPoints(top: (Point | null)[], bottom: (Point | null)[]) {
+  setPoints(top: (T | null)[], bottom: (Point | null)[]) {
     this.topPoints = top
     this.bottomPoints = bottom
     this.pointsDidChange()

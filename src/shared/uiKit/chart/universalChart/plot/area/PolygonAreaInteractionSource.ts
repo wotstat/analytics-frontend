@@ -5,6 +5,8 @@ import { Selection } from '../../interaction/core/Selection'
 import { InteractionSource, InteractionTag } from '../../interaction/core/InteractionSource'
 import { ChartSpace } from '../../utils/ChartSpace'
 import { Point } from '../../utils/Point'
+import type { Axis } from '../../utils/Axis'
+import { collectSegmentIntersections, sectionRangesFromIntersections, type SectionRange } from '../../utils/axisSections'
 
 const ITEM_KEY = 'polygon'
 
@@ -12,6 +14,7 @@ export type PolygonHit = InteractionHit<readonly Point[][], 'polygon'>
 
 export type PolygonPlotAccess = {
   contours(): readonly Point[][]
+  projectedContours(space: ChartSpace): readonly Point[][]
   target(): SVGPathElement
   bounds(space: ChartSpace): InteractionBounds | null
 }
@@ -31,6 +34,21 @@ export class PolygonAreaInteractionSource implements InteractionSource {
 
   contains(): Selection<PolygonHit> {
     return new PolygonContainsSelection(this)
+  }
+
+  sectionsAt(axis: Axis, coordinate: number, space: ChartSpace): readonly SectionRange[] {
+    const target = this.plot.target()
+    if (!Number.isFinite(coordinate) || !target.getAttribute('d')) return []
+
+    const intersections: SectionRange[] = []
+    for (const contour of this.plot.projectedContours(space)) {
+      for (let index = 0; index < contour.length; index++) {
+        const next = contour[(index + 1) % contour.length]
+        collectSegmentIntersections(contour[index], next, axis, coordinate, intersections)
+      }
+    }
+
+    return sectionRangesFromIntersections(target, axis, coordinate, intersections)
   }
 
   hitAt(pointer: Point, space: ChartSpace): PolygonHit | null {

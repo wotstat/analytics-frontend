@@ -1,15 +1,14 @@
 import type { Point } from '../../../../utils/Point'
+import type { SectionRange } from '../../../../utils/axisSections'
 import { addClasses } from '../../../../utils/utils'
 
 const NAMESPACE = 'http://www.w3.org/2000/svg'
 
-export type VerticalRange = readonly [startY: number, endY: number]
-
-function rangeHeight([start, end]: VerticalRange) {
+function rangeHeight([start, end]: SectionRange) {
   return Math.max(1, Math.abs(end - start))
 }
 
-export function verticalRangeContains(x: number, range: VerticalRange, width: number, point: Point) {
+export function verticalRangeContains(x: number, range: SectionRange, width: number, point: Point) {
   const halfWidth = width / 2
   const halfHeight = rangeHeight(range) / 2
   const dx = Math.abs(point.x - x)
@@ -35,7 +34,7 @@ export class VerticalRangeMarker {
     this.target.style.color = color ?? ''
   }
 
-  renderLayout(x: number, range: VerticalRange) {
+  renderLayout(x: number, range: SectionRange) {
     const [start, end] = range
     const height = rangeHeight(range)
     const top = (start + end - height) / 2

@@ -201,7 +201,7 @@ defineProps<{
         }
       }
 
-      .hover-marker {
+      .hover-marker:not(.hover-marker-vertical-range) {
         fill: #02afff;
 
         &.flagged {

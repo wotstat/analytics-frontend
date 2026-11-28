@@ -1,6 +1,6 @@
 <template>
   <DebugSection title="Финальный сборный график" id="mixed-chart"
-    description="Bar, две линии, scatter и PolygonArea на одном контроллере: все relevant highlights, VerticalLine/HorizontalLine, VerticalArea/HorizontalArea, MarkerOverlay и ChartTooltip с isHighlighted(). Это не изолированный тест одного механизма, а приёмка того, что вся архитектура работает вместе."
+    description="Bar, две линии, Scatter, PolygonArea и AutoLineArea на одном контроллере. Здесь вместе работают подсветка, тултип, направляющие, точечные маркеры и сечения."
     source="src/pages/debug/pages/chart/interaction/shared/MixedChart.ts">
 
     <div class="debug-row">
@@ -44,6 +44,9 @@
 
       <span class="debug-label">line markers</span>
       <span class="debug-value count">{{ counts.lineMarker }}</span>
+
+      <span class="debug-label">маркеры сечений</span>
+      <span class="debug-value count">{{ counts.sectionMarker }}</span>
 
       <span class="debug-label">line-highlighted</span>
       <span class="debug-value count">{{ counts.lineHighlighted }}</span>
@@ -121,6 +124,11 @@
           <td>«polygon area rects» выше — 2 при наведении на полигон (Vertical + Horizontal)</td>
         </tr>
         <tr>
+          <td>Сечения PolygonArea и AutoLineArea по X курсора</td>
+          <td>Наведи чуть выше отверстия, в пересечении фигур. Отверстие даёт два отрезка полигона, AutoLineArea — один.
+            Короткие отрезки видны поверх длинных.</td>
+        </tr>
+        <tr>
           <td>Tooltip публикует mixed hits в composition order</td>
           <td>Порядок строк выше: line-point → bar-item → scatter-point → polygon, как в коде selection</td>
         </tr>
@@ -182,7 +190,7 @@ onUnmounted(() => {
 })
 
 function emptyCounts() {
-  return { verticalLine: 0, lineMarker: 0, lineHighlighted: 0, barGroupArea: 0, polygonArea: 0, scatterGuide: 0 }
+  return { verticalLine: 0, lineMarker: 0, sectionMarker: 0, lineHighlighted: 0, barGroupArea: 0, polygonArea: 0, scatterGuide: 0 }
 }
 
 type Row = { kind: string, what: string, distance: number, contains: boolean, highlighted: string }
@@ -228,6 +236,11 @@ const neighborBarClasses = computed(() => {
 
 <style scoped lang="scss">
 @use '../shared/statusStyles.scss' as *;
+
+:deep(.mixed-area .area) {
+  fill: currentColor;
+  fill-opacity: 0.24;
+}
 
 .checklist td:first-child {
   text-align: left;

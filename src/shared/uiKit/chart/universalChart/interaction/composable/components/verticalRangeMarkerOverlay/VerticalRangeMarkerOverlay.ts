@@ -1,14 +1,15 @@
 import type { Point } from '../../../../utils/Point'
+import type { SectionRange } from '../../../../utils/axisSections'
 import { classNames, type Classes } from '../../../../utils/utils'
-import { createInteractionBinding, type InteractionBinding, type PresentedHit } from '../../../core/InteractionBinding'
+import { createInteractionBinding, type InteractionBinding } from '../../../core/InteractionBinding'
 import type { InteractionFrame } from '../../../core/InteractionFrame'
 import type { InteractionHit } from '../../../core/InteractionHit'
+import type { PresentedSection } from '../../../core/utils/sectionRanges'
 import type { InteractionComponent } from '../../InteractionController'
-import { VerticalRangeMarker, verticalRangeContains, type VerticalRange } from './VerticalRangeMarker'
+import { VerticalRangeMarker, verticalRangeContains } from './VerticalRangeMarker'
 
 type Options<THit extends InteractionHit> = {
-  binding: InteractionBinding<readonly PresentedHit<THit>[]>
-  rangeForHit: (hit: THit, anchor: Point, frame: InteractionFrame) => VerticalRange | null
+  binding: InteractionBinding<readonly PresentedSection<THit>[]>
   markerClasses?: Classes
   classesForHit?: (hit: THit) => Classes
   colorForHit?: (hit: THit) => string | undefined
@@ -17,7 +18,7 @@ type Options<THit extends InteractionHit> = {
   maskSize?: number
 }
 
-type PlannedRange<THit> = { hit: THit, x: number, range: VerticalRange, span: number, classes: string }
+type PlannedRange<THit> = { hit: THit, x: number, range: SectionRange, span: number, classes: string }
 type PlacedMarker = { marker: VerticalRangeMarker, classes: string }
 
 export class VerticalRangeMarkerOverlay<THit extends InteractionHit = InteractionHit> implements InteractionComponent {
@@ -82,16 +83,15 @@ export class VerticalRangeMarkerOverlay<THit extends InteractionHit = Interactio
   }
 
   private planRanges(frame: InteractionFrame) {
+    const { binding, markerClasses, classesForHit } = this.options
     const ranges: PlannedRange<THit>[] = []
-    const { binding, rangeForHit, markerClasses, classesForHit } = this.options
-    for (const { hit, anchor } of binding.read(frame)) {
-      if (!anchor) continue
-      const range = rangeForHit(hit, anchor, frame)
-      if (!range || !range.every(Number.isFinite)) continue
+
+    for (const { hit, coordinate, range } of binding.read(frame)) {
+      if (!Number.isFinite(coordinate) || !range.every(Number.isFinite)) continue
 
       ranges.push({
         hit,
-        x: anchor.x,
+        x: coordinate,
         range,
         span: Math.abs(range[1] - range[0]),
         classes: classNames('hover-marker', markerClasses, classesForHit?.(hit)).join(' '),

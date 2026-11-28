@@ -17,8 +17,11 @@ export type NearestByAxisOptions = {
   maxAxisDistance?: number
 }
 
-export type StrokeGeometry = {
+type LineGeometry = {
   readonly getSubpaths: () => readonly StrokeSubpath[]
+}
+
+export type StrokeGeometry = LineGeometry & {
   readonly nearestPoint: (point: Point, margin: number) => StrokeProjection | null
   readonly target: SVGPathElement | null
   readonly halfWidth: number
@@ -39,8 +42,6 @@ export type LineStrokeMeta = {
 export type LineStrokeHit<T extends Point = Point> = InteractionHit<LineStrokeDatum<T>, 'line-stroke'> & {
   readonly meta: LineStrokeMeta
 }
-
-const SERIES_KEY = 'series'
 
 export abstract class AutoLineInteraction<T extends Point = Point> {
 
@@ -101,10 +102,11 @@ export class AutoLineInteractionSource<T extends Point = Point> extends AutoLine
 
   readonly sources: readonly AutoLineInteractionSource<T>[] = [this]
   readonly id = Symbol('AutoLineInteractionSource')
+  protected readonly seriesIdentity = { sourceId: this.id, kind: 'series', key: 'series' }
 
   constructor(
     private readonly getPoints: () => readonly (T | null)[],
-    private readonly getStroke: () => StrokeGeometry,
+    private readonly getGeometry: () => LineGeometry | StrokeGeometry,
     private readonly targets: () => readonly SVGElement[],
     readonly tag?: InteractionTag
   ) {
@@ -120,15 +122,17 @@ export class AutoLineInteractionSource<T extends Point = Point> extends AutoLine
   }
 
   pointAtAxis(axis: Axis, value: number, target: Point): Point | null {
-    return pointOnSubpathsAtAxis(this.getStroke().getSubpaths(), axis, value, target)
+    return pointOnSubpathsAtAxis(this.getGeometry().getSubpaths(), axis, value, target)
   }
 
   sampleOrNearest(axis: Axis, value: number, target: Point, options: NearestByAxisOptions = {}): Point | null {
-    return sampleOrNearestAtAxis(this.getStroke().getSubpaths(), axis, value, target, options.maxAxisDistance)
+    return sampleOrNearestAtAxis(this.getGeometry().getSubpaths(), axis, value, target, options.maxAxisDistance)
   }
 
   nearStrokeHit(point: Point, maxDistance: number): LineStrokeHit<T> | null {
-    const { nearestPoint, target, halfWidth } = this.getStroke()
+    const geometry = this.getGeometry()
+    if (!('nearestPoint' in geometry)) return null
+    const { nearestPoint, target, halfWidth } = geometry
     if (!target) return null
 
     const projection = nearestPoint(point, Math.max(maxDistance, halfWidth))
@@ -142,7 +146,7 @@ export class AutoLineInteractionSource<T extends Point = Point> extends AutoLine
       sourceId: this.id,
       interactionTag: this.tag,
       datum: { points: this.points },
-      identity: { sourceId: this.id, kind: 'series', key: SERIES_KEY },
+      identity: this.seriesIdentity,
       memberships: [],
       geometry: geometryFromPoint(projection.anchor),
       geometryFor: () => null,
@@ -163,7 +167,7 @@ export class AutoLineInteractionSource<T extends Point = Point> extends AutoLine
       interactionTag: this.tag,
       datum: point,
       identity: { sourceId: this.id, kind: 'item', key: index },
-      memberships: [{ sourceId: this.id, kind: 'series', key: SERIES_KEY }],
+      memberships: [this.seriesIdentity],
       geometry: geometryFromPoint(anchor),
       geometryFor: () => null,
       distance: Math.hypot(anchor.x - pointer.x, anchor.y - pointer.y),
