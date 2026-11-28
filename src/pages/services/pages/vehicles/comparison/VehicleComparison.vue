@@ -11,7 +11,7 @@
       removable
       @color-change="(source, color) => emit('colorChange', source.tag, color)"
       @remove="source => emit('remove', source.tag)"
-      @series-click="onSeriesClick">
+      @series-click="handleComparisonSeriesClick(legend, $event)">
 
       <template #header>
         <h2>Сравнение <span v-if="sources.length">{{ sources.length }}</span></h2>
@@ -72,7 +72,7 @@ import { isErrorStatus, loading, success } from '@/db'
 import ResetIcon from '@/assets/icons/reset.svg'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
-import type { ClickInteractionEvent } from '@/shared/uiKit/chart/universalChart/interaction/baseInteractionController/BaseInteractionController'
+import { handleComparisonSeriesClick } from '../../shared/comparison/comparisonSeriesClick'
 import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'
 import VehicleMetricSelector from '../metrics/VehicleMetricSelector.vue'
@@ -167,17 +167,6 @@ const disabledTags = computed<ReadonlySet<InteractionTag>>({
 
 const legend = useLegend(legendItems, { disabledTags })
 const chart = markRaw(new VehicleHistoryChart(legend.highlightSync))
-
-function onSeriesClick({ tag, event }: { tag: string, event: ClickInteractionEvent }) {
-  if (event.isTouch) return
-
-  const source = legend.items.value.find(item => item.tag === tag)
-  if (!source || !legend.isEnabled(source)) return
-
-  event.preventPanInertion()
-  const targets = event.altKey ? legend.items.value.filter(item => item.tag !== tag) : [source]
-  legend.setEnabled(targets, false)
-}
 
 const histories = computed(() => props.sources.map(source => ({
   tag: source.tag,
