@@ -36,18 +36,9 @@
     </template>
 
     <template v-if="split === null" #tooltip="{ ctx }">
-      <div class="history-tooltip">
-        <div class="tooltip-value"><b>{{ formatSlotValue(ctx.hit.datum.slot, ctx.hit.datum.y) }}</b></div>
-        <div class="tooltip-date">
-          <template v-if="ctx.hit.datum.step === 'day'">
-            {{ formatStatisticsDay(ctx.hit.datum.periodStart) }} ·
-            <span class="weekday">{{ formatHistoryWeekday(ctx.hit.datum.periodStart) }}</span>
-          </template>
-          <template v-else>
-            {{ formatHistoryPeriod(ctx.hit.datum.periodStart, ctx.hit.datum.periodEnd, ctx.hit.datum.step) }}
-          </template>
-        </div>
-      </div>
+      <HistoryValueTooltip
+        :point="ctx.hit.datum"
+        :value="formatSlotValue(ctx.hit.datum.slot, ctx.hit.datum.y)" />
     </template>
 
     <template #tooltip-header="{ ctx, horizontal }">
@@ -82,8 +73,6 @@ import { checkboxItem, separator, simpleContextMenu } from '@/shared/uiKit/conte
 import type { VehicleFilters } from '../filters/types'
 import type { Slot } from '../metrics/catalog/vehicleMetrics.ts'
 import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
-import { formatHistoryPeriod, formatHistoryWeekday } from './tooltip/formatHistoryPeriod'
-import { formatStatisticsDay } from '../shared/formatStatisticsDay'
 import { useVehicleHistories } from './useVehicleHistories'
 import { VehicleHistoryChart } from './VehicleHistoryChart'
 import type { VehicleHistoryPeriod, VehicleHistorySeries } from '../shared/types'
@@ -100,7 +89,8 @@ import { historySplitName, historySplitOptions, orderHistorySplitKeys, type Vehi
 import { historySplitSeriesColor } from './split/seriesColors'
 import VehicleMetricSelector from '../metrics/VehicleMetricSelector.vue'
 import type { VehicleSelection } from '../shared/vehicleGrouping'
-import HistoryTooltipHeader from './tooltip/HistoryTooltipHeader.vue'
+import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
+import HistoryValueTooltip from '../../shared/history/tooltip/HistoryValueTooltip.vue'
 import { availableSlots } from '../metrics/catalog/vehicleMetrics'
 
 useHistoryEventStyles()
@@ -240,39 +230,6 @@ onBeforeUnmount(() => closeContextMenu(splitMenuId))
     @container time-series-panel (max-width: 600px) {
       :deep(.metric-trigger) {
         flex: 1;
-      }
-    }
-  }
-
-  .history-tooltip {
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    pointer-events: none;
-    padding-bottom: 3px;
-
-    .tooltip-value {
-      display: flex;
-      align-items: baseline;
-      justify-content: center;
-      gap: 8px;
-
-      b {
-        color: white;
-        font-size: 20px;
-        line-height: 20px;
-      }
-    }
-
-    .tooltip-date {
-      color: rgba(255, 255, 255, 0.5);
-      font-size: 11px;
-      line-height: 1;
-      margin-top: 3px;
-
-      .weekday {
-        display: inline-block;
-        width: 2ch;
       }
     }
   }

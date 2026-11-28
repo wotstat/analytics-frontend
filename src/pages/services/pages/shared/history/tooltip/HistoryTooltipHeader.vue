@@ -6,11 +6,10 @@
 </template>
 
 <script setup lang="ts">
-import { formatHistoryPeriod } from './formatHistoryPeriod'
-import type { VehicleHistoryHit } from '../VehicleHistoryChart'
+import { formatHistoryPeriod, type HistoryTooltipPeriod } from './utils/formatHistoryPeriod'
 
 defineProps<{
-  point: VehicleHistoryHit['datum']
+  point: HistoryTooltipPeriod
   horizontal: boolean
   gameVersion?: string | null
 }>()

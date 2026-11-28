@@ -93,7 +93,7 @@ import type { ComparisonSource } from './types'
 import { differentComparisonFilters } from './utils/comparisonFilters'
 import { comparisonName } from './utils/comparisonName'
 import { useVehicleHistories } from '../history/useVehicleHistories'
-import HistoryTooltipHeader from '../history/tooltip/HistoryTooltipHeader.vue'
+import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
 import { availableSlots } from '../metrics/catalog/vehicleMetrics'
 
 useHistoryEventStyles()

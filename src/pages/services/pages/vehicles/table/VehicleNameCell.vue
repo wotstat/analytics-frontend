@@ -23,7 +23,7 @@ import VehicleImage from '@/shared/game/components/vehicles/vehicleImage/Vehicle
 import { regionToGame } from '@/shared/game/domain/wot'
 import { getHighlightedTextParts, highlight } from '@/shared/uiKit/highlightString/highlightUtils'
 import type { VehicleStatisticsRow } from '../shared/types'
-import { formatStatisticsDay } from '../shared/formatStatisticsDay'
+import { formatStatisticsDay } from '../../shared/history/tooltip/utils/formatHistoryPeriod'
 import { vehicleName } from '../shared/vehicleName'
 
 const props = defineProps<{
