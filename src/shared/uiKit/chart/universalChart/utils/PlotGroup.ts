@@ -1,4 +1,5 @@
-import { UniversalChart, Overflow, PlotRenderer } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
+import { Overflow, PlotRenderer } from '../UniversalChart'
 import { Bounds, BoundsConstraint } from './Bounds'
 import { ChartSpace } from './ChartSpace'
 import { ChartClip } from '../defs/ChartClip'
@@ -6,20 +7,12 @@ import { ChartMask } from '../defs/ChartMask'
 
 
 const NAMESPACE = 'http://www.w3.org/2000/svg'
-export class PlotGroup implements PlotRenderer {
-
-  public root: SVGGElement = document.createElementNS(NAMESPACE, 'g')
-
+export class PlotGroup extends BaseChartRenderer implements PlotRenderer {
   protected plots = new Map<PlotRenderer, SVGGElement>()
   protected hierarchyCache = new Map<string, SVGGElement>()
-  protected chart: UniversalChart | null = null
-
   constructor(readonly classes: string[] = []) {
+    super(document.createElementNS(NAMESPACE, 'g'))
     this.root.classList.add('plot-group', ...classes)
-  }
-
-  getRootElement(): Element {
-    return this.root
   }
 
   clipBy(clip: ChartClip) {
@@ -38,8 +31,8 @@ export class PlotGroup implements PlotRenderer {
     const element = plot.getRootElement?.()
     if (element) root.appendChild(element)
 
-    if (this.chart) plot.attach?.(root, this.chart)
     this.plots.set(plot, root)
+    this.attachChild(plot, root)
     this.chart?.dataDidChange()
     return this
   }
@@ -56,26 +49,19 @@ export class PlotGroup implements PlotRenderer {
   getBounds?(constraint?: BoundsConstraint): Bounds {
     const bounds = new Bounds()
     for (const plot of this.plots.keys()) {
-      if (plot.getBounds) bounds.extend(plot.getBounds(constraint))
+      if (plot.isEnabled !== false && plot.getBounds) bounds.extend(plot.getBounds(constraint))
     }
     return bounds
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    root.appendChild(this.root)
-    if (!this.chart) {
-      this.chart = chart
-      for (const [plot, plotRoot] of this.plots) plot.attach?.(plotRoot, chart)
-    }
-  }
-
-  detach(): void {
-    for (const plot of this.plots.keys()) plot.detach?.()
-    this.chart = null
+  protected get childRenderers() {
+    return this.plots
   }
 
   render(space: ChartSpace, overflow: Overflow, full: { width: number, height: number }): void {
-    for (const plot of this.plots.keys()) plot.render?.(space, overflow, full)
+    for (const plot of this.plots.keys()) {
+      if (plot.isEnabled !== false) plot.render?.(space, overflow, full)
+    }
   }
 
   private getRootFor(path: string[]) {

@@ -74,6 +74,10 @@ export class AutoMarker<T extends AutoMarkerDatum = AutoMarkerDatum> implements 
     this.circle.style.color = color ?? ''
   }
 
+  setMaskEnabled(enabled: boolean) {
+    for (const mask of this.maskCircles) mask.toggleAttribute('data-chart-renderer-disabled', !enabled)
+  }
+
   render(data: T, space: ChartSpace): void {
     const resolved = resolveMarkerData(data, this.defaultData)
     const point = space.chartToLayout(resolved)
@@ -111,6 +115,7 @@ export class AutoMarker<T extends AutoMarkerDatum = AutoMarkerDatum> implements 
 }
 
 export class AutoMarkers<T extends AutoMarkerDatum = AutoMarkerDatum> extends BaseMarkers<T> {
+  protected declare markerInstances: AutoMarker<T>[]
 
   readonly targetMasks: Element[]
   readonly defaultData: DefaultOptions
@@ -136,17 +141,26 @@ export class AutoMarkers<T extends AutoMarkerDatum = AutoMarkerDatum> extends Ba
     else this.targetMasks = []
 
     this.interaction = new AutoMarkersInteractionSource<T>({
+      isActive: () => this.isActive,
       markers: () => this.markers,
       renderMeta: index => {
         const datum = this.markers[index]
         return datum ? resolveMarkerData(datum, this.defaultData) : null
       },
-      target: index => (this.markerInstances[index] as AutoMarker<T> | undefined)?.target ?? null,
+      target: index => this.markerInstances[index]?.target ?? null,
     }, options.interactionTag)
   }
 
   createMarker(data: T) {
     return new AutoMarker(this.root, this.targetMasks, this.defaultData, resolveMarkerData(data, this.defaultData))
+  }
+
+  protected onEnable() {
+    for (const marker of this.markerInstances) marker.setMaskEnabled(true)
+  }
+
+  protected onDisable() {
+    for (const marker of this.markerInstances) marker.setMaskEnabled(false)
   }
 
   protected calculateBounds(constraint?: BoundsConstraint): Bounds {

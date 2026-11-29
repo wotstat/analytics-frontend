@@ -1,5 +1,6 @@
 import { Axis, BaseLabels } from '../labels/BaseLabels'
-import { Overflow, PlotRenderer, Size, UniversalChart } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
+import { Overflow, PlotRenderer, Size } from '../UniversalChart'
 import { ChartSpace } from '../utils/ChartSpace'
 import { addClasses, Classes, classNames, removeClasses } from '../utils/utils'
 import { BaseOffsetTicks } from './BaseOffsetTicks'
@@ -73,35 +74,24 @@ class TickLevelRenderer extends BaseOffsetTicks {
   }
 }
 
-export class TicksByLabels implements PlotRenderer {
-
-  private root = document.createElementNS(NAMESPACE, 'g')
-  private chart: UniversalChart | null = null
+export class TicksByLabels extends BaseChartRenderer implements PlotRenderer {
   private levels: TickLevelRenderer[] = []
   private rootClasses: Classes | undefined
 
   constructor(private labels: BaseLabels, private options: TicksByLabelsOptions = {}) {
+    super(document.createElementNS(NAMESPACE, 'g'))
     this.root.classList.add(labels.axis === 'horizontal' ? 'x-ticks' : 'y-ticks')
     this.rootClasses = options.classes
     addClasses(this.root, this.rootClasses)
   }
 
-  getRootElement(): Element {
-    return this.root
+  protected get childRenderers() {
+    return this.levels.map(level => [level, this.root] as const)
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    this.chart = chart
-    for (const level of this.levels) level.attach(this.root, chart)
-  }
-
-  detach(): void {
-    for (const level of this.levels) {
-      level.getRootElement().remove()
-      level.detach()
-    }
+  protected onDetach(): void {
+    for (const level of this.levels) level.root.remove()
     this.levels = []
-    this.chart = null
   }
 
   updateOptions(options: TicksByLabelsOptions) {
@@ -117,7 +107,7 @@ export class TicksByLabels implements PlotRenderer {
   }
 
   render(space: ChartSpace, overflow: Overflow, full: Size): void {
-    const levels = this.labels.getTickLevels()
+    const levels = this.labels.isEnabled ? this.labels.getTickLevels() : []
     this.syncLevels(levels.length)
 
     for (let index = 0; index < levels.length; index++) {
@@ -160,7 +150,7 @@ export class TicksByLabels implements PlotRenderer {
     while (this.levels.length < count) {
       const level = new TickLevelRenderer(this.labels.axis, this.levels.length)
       this.levels.push(level)
-      if (this.chart) level.attach(this.root, this.chart)
+      this.attachChild(level, this.root)
     }
 
     for (let index = this.levels.length - 1; index >= 0; index--) this.root.appendChild(this.levels[index].getRootElement())

@@ -27,6 +27,7 @@ export class PolygonArea extends BasePlotRenderer {
   constructor(classes: Classes, options: { affectsBounds?: boolean, interactionTag?: InteractionTag } = {}) {
     super(classes, { affectsBounds: options.affectsBounds ?? true })
     this.interaction = new PolygonAreaInteractionSource({
+      isActive: () => this.isActive,
       contours: () => this.data,
       projectedContours: space => this.getProjectedContours(space).contours,
       target: () => this.path,

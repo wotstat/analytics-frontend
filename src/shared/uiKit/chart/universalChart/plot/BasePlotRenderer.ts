@@ -1,4 +1,5 @@
 import { UniversalChart, Overflow, PlotRenderer, Size } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
 import { ChartClip } from '../defs/ChartClip'
 import { ChartMask } from '../defs/ChartMask'
 import { ChartShadowFilter } from '../defs/ChartShadowFilter'
@@ -6,31 +7,20 @@ import { Bounds, BoundsConstraint } from '../utils/Bounds'
 import { ChartSpace } from '../utils/ChartSpace'
 import { addClasses, Classes } from '../utils/utils'
 
-export class BasePlotRenderer implements PlotRenderer {
-  protected root = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-  protected chart: UniversalChart | null = null
-
+export class BasePlotRenderer extends BaseChartRenderer implements PlotRenderer {
   readonly affectsBounds: boolean
 
   private isDirty = true
   private spaceCache = ''
 
   constructor(classes: Classes = [], options: { affectsBounds?: boolean } = {}) {
+    super(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
     addClasses(this.root, classes)
     this.affectsBounds = options.affectsBounds ?? false
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    this.chart = chart
+  protected onAttach(root: SVGGElement, chart: UniversalChart): void {
     this.isDirty = true
-  }
-
-  detach(): void {
-    this.chart = null
-  }
-
-  getRootElement(): Element {
-    return this.root
   }
 
   getBounds(constraint?: BoundsConstraint): Bounds {
@@ -55,17 +45,7 @@ export class BasePlotRenderer implements PlotRenderer {
 
   protected requestRender() {
     this.isDirty = true
-    this.chart?.dataDidChange()
-  }
-
-  didLayout(space: ChartSpace, full: Size): void { }
-
-  beforeLayout(space: ChartSpace, full: Size): void {
-    this.beforeLayoutImpl(space, full)
-  }
-
-  afterLayout(space: ChartSpace, overflow: Overflow, full: Size): void {
-    this.afterLayoutImpl(space, overflow, full)
+    if (this.isActive) this.chart?.dataDidChange()
   }
 
   render(space: ChartSpace, overflow: Overflow, full: Size): void {
@@ -77,8 +57,6 @@ export class BasePlotRenderer implements PlotRenderer {
     this.renderImpl(space, overflow, full)
   }
 
-  protected beforeLayoutImpl(space: ChartSpace, full: Size): void { }
-  protected afterLayoutImpl(space: ChartSpace, overflow: Overflow, full: Size): void { }
   protected renderImpl(space: ChartSpace, overflow: Overflow, full: Size): void { }
   protected calculateBounds(constraint?: BoundsConstraint): Bounds { return new Bounds() }
 }

@@ -129,6 +129,7 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     super(options.classes, { affectsBounds: options.affectsBounds ?? true })
     this.strategy = options.strategy
     this.interaction = new BarInteractionSource({
+      isActive: () => this.isActive,
       categories: () => this.categories,
       datasets: () => this.datasets,
       categoryCount: () => this.getCategoryCount(),

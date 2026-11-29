@@ -21,6 +21,7 @@ export type AutoMarkerHit<T extends Point = Point> = InteractionHit<T, 'scatter-
 }
 
 export type AutoMarkersPlotAccess<T extends Point> = {
+  isActive(): boolean
   markers(): readonly T[]
   renderMeta(index: number): AutoMarkerRenderMeta | null
   target(index: number): SVGElement | null
@@ -36,7 +37,7 @@ export class AutoMarkersInteractionSource<T extends Point = Point> implements In
   ) { }
 
   getTargets(tag: InteractionTag): readonly SVGElement[] {
-    if (this.tag !== tag) return []
+    if (!this.plot.isActive() || this.tag !== tag) return []
 
     const targets: SVGElement[] = []
     for (let index = 0; index < this.plot.markers().length; index++) {
@@ -51,6 +52,7 @@ export class AutoMarkersInteractionSource<T extends Point = Point> implements In
   }
 
   allHits(pointer: Point, space: ChartSpace): readonly AutoMarkerHit<T>[] {
+    if (!this.plot.isActive()) return []
     const markers = this.plot.markers()
 
     const hits: AutoMarkerHit<T>[] = []

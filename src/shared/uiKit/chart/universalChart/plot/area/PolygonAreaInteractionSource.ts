@@ -13,6 +13,7 @@ const ITEM_KEY = 'polygon'
 export type PolygonHit = InteractionHit<readonly Point[][], 'polygon'>
 
 export type PolygonPlotAccess = {
+  isActive(): boolean
   contours(): readonly Point[][]
   projectedContours(space: ChartSpace): readonly Point[][]
   target(): SVGPathElement
@@ -29,7 +30,7 @@ export class PolygonAreaInteractionSource implements InteractionSource {
   ) { }
 
   getTargets(tag: InteractionTag): readonly SVGElement[] {
-    return this.tag === tag ? [this.plot.target()] : []
+    return this.plot.isActive() && this.tag === tag ? [this.plot.target()] : []
   }
 
   contains(): Selection<PolygonHit> {
@@ -37,6 +38,7 @@ export class PolygonAreaInteractionSource implements InteractionSource {
   }
 
   sectionsAt(axis: Axis, coordinate: number, space: ChartSpace): readonly SectionRange[] {
+    if (!this.plot.isActive()) return []
     const target = this.plot.target()
     if (!Number.isFinite(coordinate) || !target.getAttribute('d')) return []
 
@@ -52,6 +54,7 @@ export class PolygonAreaInteractionSource implements InteractionSource {
   }
 
   hitAt(pointer: Point, space: ChartSpace): PolygonHit | null {
+    if (!this.plot.isActive()) return null
     const target = this.plot.target()
 
     if (!target.getAttribute('d')) return null

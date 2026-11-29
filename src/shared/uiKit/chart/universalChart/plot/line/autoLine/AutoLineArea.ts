@@ -43,6 +43,7 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
     super(options.classes, { affectsBounds: options.affectsBounds ?? true })
     this.setColor(options.color)
     this.interaction = new AutoLineAreaInteractionSource({
+      isActive: () => this.isActive,
       points: () => this.topPoints,
       subpaths: () => this.topPathSegments.flatMap(path => path.getSubpath() ?? []),
       target: () => this.area,
@@ -73,8 +74,7 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
     this.requestRender()
   }
 
-  detach() {
-    super.detach()
+  protected onDetach() {
     for (const path of this.topPathSegments) path.release()
     for (const path of this.bottomPathSegments) path.release()
     this.topLine?.remove()

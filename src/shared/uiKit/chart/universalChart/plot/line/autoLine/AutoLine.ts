@@ -48,7 +48,8 @@ export class AutoLine<T extends Point = Point> extends BasePlotRenderer {
       () => this.points,
       () => this.getStrokeGeometry(),
       () => this.line ? [this.line] : [],
-      options.interactionTag
+      options.interactionTag,
+      () => this.isActive,
     )
 
     this.awaitWasmReady()
@@ -66,8 +67,8 @@ export class AutoLine<T extends Point = Point> extends BasePlotRenderer {
     this.requestRender()
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    super.attach(root, chart)
+  protected onAttach(root: SVGGElement, chart: UniversalChart): void {
+    super.onAttach(root, chart)
 
     if (this.options.area && !this.area) {
       this.area = document.createElementNS(NAMESPACE, 'path')
@@ -85,8 +86,7 @@ export class AutoLine<T extends Point = Point> extends BasePlotRenderer {
     }
   }
 
-  detach() {
-    super.detach()
+  protected onDetach() {
     for (const path of this.pathSegments) path.release()
     this.renderedPaths = []
     this.strokeSubpaths = null
@@ -121,7 +121,7 @@ export class AutoLine<T extends Point = Point> extends BasePlotRenderer {
     return best
   }
 
-  protected beforeLayoutImpl(): void {
+  beforeLayout(): void {
     // Read the animated CSS width before any chart mutates its SVG in this frame.
     const width = this.line ? parseFloat(getComputedStyle(this.line).strokeWidth) : 0
     this.strokeHalfWidth = (Number.isFinite(width) ? width : 0) / 2

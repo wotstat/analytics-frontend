@@ -56,7 +56,7 @@
             <th>PlotGroup</th>
             <td>ничего — держит других под общим клипом или маской</td>
             <td><span class="debug-value">addPlot</span></td>
-            <td><a href="#plot-group">группы</a></td>
+            <td><a href="#plot-group">группы</a>, <a href="#renderer-enabled">видимость</a></td>
           </tr>
           <tr>
             <th>defs/*</th>
@@ -101,6 +101,7 @@
     <GradientsPatterns />
     <ClipsMasks />
     <PlotGroups />
+    <RendererEnabled />
     <EdgeCases />
   </DebugPage>
 </template>
@@ -120,6 +121,7 @@ import Polygons from './sections/Polygons.vue'
 import GradientsPatterns from './sections/GradientsPatterns.vue'
 import ClipsMasks from './sections/ClipsMasks.vue'
 import PlotGroups from './sections/PlotGroups.vue'
+import RendererEnabled from './sections/RendererEnabled.vue'
 import EdgeCases from './sections/EdgeCases.vue'
 
 </script>

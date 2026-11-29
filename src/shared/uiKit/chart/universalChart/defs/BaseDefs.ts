@@ -1,27 +1,25 @@
-import { DefsRenderer, UniversalChart } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
+import type { DefsRenderer } from '../UniversalChart'
 
 
-export class BaseDefs<T extends Element = Element> implements DefsRenderer {
+export class BaseDefs<T extends Element = Element> extends BaseChartRenderer<T> implements DefsRenderer {
 
   protected id: string
-  protected chart: UniversalChart | null = null
-  public readonly root: T
-
   constructor(root: T, prefix = 'def') {
-    this.root = root
+    super(root)
     this.id = `${prefix}-${Math.random().toString(16).slice(2)}`
+  }
+
+  protected onEnable() {
     this.root.setAttribute('id', this.id)
   }
 
-  getRootElement(): Element {
-    return this.root
+  protected onDisable() {
+    // A hidden SVG definition can still be used through a URL reference.
+    this.root.removeAttribute('id')
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    this.chart = chart
-  }
-
-  detach(): void {
+  protected onDetach() {
     this.root.remove()
   }
 

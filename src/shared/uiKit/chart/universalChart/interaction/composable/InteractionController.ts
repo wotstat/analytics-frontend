@@ -91,19 +91,19 @@ export class InteractionController extends BaseInteractionController {
     return this.chart
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    super.attach(root, chart)
+  protected onEnable(): void {
+    super.onEnable()
     for (const component of this.components) component.attach?.(this.componentsRoot, this)
     this.componentsAttached = true
   }
 
-  detach(): void {
+  protected onDisable(): void {
     if (this.componentsAttached) {
       for (const component of this.components) component.detach?.(this)
       this.componentsAttached = false
     }
     this.localPointer = null
-    super.detach()
+    super.onDisable()
   }
 
   addComponent(component: InteractionComponent) {
@@ -130,18 +130,11 @@ export class InteractionController extends BaseInteractionController {
     return this.components.some(c => c.prepareInteraction || c.renderInteraction)
   }
 
-  render(space: ChartSpace, overflow: Overflow, full: Size): void {
-    this.renderImpl(space, overflow, full)
-  }
-
-  protected onBeforeLayout(space: ChartSpace, full: Size): void {
-    super.onBeforeLayout(space, full)
+  beforeLayout(space: ChartSpace, full: Size): void {
     for (const component of this.components) component.onBeforeLayout?.(space, full)
   }
 
-  protected onRender(space: ChartSpace, overflow: Overflow, full: Size): void {
-    super.onRender(space, overflow, full)
-
+  render(space: ChartSpace, overflow: Overflow, full: Size): void {
     const components = [...this.components]
 
     for (const component of components) component.render?.(space, overflow, full)

@@ -1,4 +1,4 @@
-import { Overflow, Size, UniversalChart } from '../../UniversalChart'
+import { Size } from '../../UniversalChart'
 import { ChartSpace } from '../../utils/ChartSpace'
 import { Point } from '../../utils/Point'
 import type { Axis } from '../../utils/Axis'
@@ -104,9 +104,7 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
     this.interactiveZone.classList.add('interactive-zone')
   }
 
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    super.attach(root, chart)
-
+  protected onEnable(): void {
     this.listenersAbortController.abort()
     this.listenersAbortController = new AbortController()
 
@@ -127,7 +125,7 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
     page.addEventListener('touchmove', this.onPageTouchMove.bind(this), { signal: this.listenerAbortSignal, capture: true, passive: false })
   }
 
-  detach(): void {
+  protected onDisable(): void {
     if (!(this.currentState instanceof StartState)) this.stateMachine.changeState(new StartState())
     this.root.classList.remove('hover-active', 'pan-active', 'zoom-active')
     for (const pointerId of this.capturedPointers) {
@@ -135,7 +133,6 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
     }
     this.capturedPointers.clear()
 
-    super.detach()
     this.listenersAbortController.abort()
   }
 
@@ -187,12 +184,7 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
     this.currentState.onWheel(event)
   }
 
-  protected beforeLayoutImpl(space: ChartSpace, full: Size) {
-    this.onBeforeLayout(space, full)
-  }
-
   didLayout(space: ChartSpace, full: Size): void {
-    super.didLayout(space, full)
     this.interactiveZoneOffsets = { x: space.layout.x, y: space.layout.y }
 
 
@@ -205,12 +197,8 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
     this.interactiveZone.setAttribute('height', space.layout.height.toString())
   }
 
-  protected afterLayoutImpl(space: ChartSpace, overflow: Overflow, full: Size) {
+  afterLayout(): void {
     this.interactiveZoneRect = this.interactiveZone.getBoundingClientRect()
-  }
-
-  protected renderImpl(space: ChartSpace, overflow: Overflow, full: Size): void {
-    this.onRender(space, overflow, full)
   }
 
   protected toggleClass(className: string, enabled: boolean) {
@@ -283,9 +271,6 @@ export abstract class BaseInteractionController extends BasePlotRenderer {
       },
     }
   }
-
-  protected onBeforeLayout(space: ChartSpace, full: Size) { }
-  protected onRender(space: ChartSpace, overflow: Overflow, full: Size) { }
 
   protected onClick(event: ClickInteractionEvent): boolean { return false }
 

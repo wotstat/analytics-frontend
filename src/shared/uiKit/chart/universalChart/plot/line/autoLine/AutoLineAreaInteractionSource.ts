@@ -10,6 +10,7 @@ import { AutoLineInteractionSource } from './AutoLineInteractionSource'
 import { collectSubpathIntersections, type StrokeSubpath } from './utils/LineStrokeSampler'
 
 type AreaPlotAccess<T extends Point> = {
+  isActive: () => boolean
   points: () => readonly (T | null)[]
   subpaths: () => readonly StrokeSubpath[]
   target: () => SVGPathElement | null
@@ -28,6 +29,7 @@ export class AutoLineAreaInteractionSource<T extends Point = Point> extends Auto
         return target ? [target] : []
       },
       tag,
+      plot.isActive,
     )
   }
 
@@ -36,6 +38,7 @@ export class AutoLineAreaInteractionSource<T extends Point = Point> extends Auto
   }
 
   sectionsAt(axis: Axis, coordinate: number): readonly SectionRange[] {
+    if (!this.isActive()) return []
     const target = this.plot.target()
     if (!Number.isFinite(coordinate) || !target?.getAttribute('d')) return []
 
@@ -54,6 +57,7 @@ export class AutoLineAreaInteractionSource<T extends Point = Point> extends Auto
   }
 
   hitAt(pointer: Point): LineAreaHit<T> | null {
+    if (!this.isActive()) return null
     const target = this.plot.target()
     if (!target?.isPointInFill(pointer)) return null
 

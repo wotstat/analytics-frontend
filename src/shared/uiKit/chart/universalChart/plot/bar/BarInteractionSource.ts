@@ -34,6 +34,7 @@ export type BarGroupHit<TCategory = number, TBarDatum extends BarDatum = number>
 }
 
 export type BarPlotAccess<TCategory = number, TBarDatum extends BarDatum = number> = {
+  isActive(): boolean
   categories(): readonly TCategory[]
   datasets(): readonly BarDataset<TBarDatum>[]
   categoryCount(): number
@@ -57,6 +58,7 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
   ) { }
 
   getTargets(tag: InteractionTag): readonly SVGElement[] {
+    if (!this.plot.isActive()) return []
     return this.tag === tag ? this.plot.targets() : this.plot.targetsForTag(tag)
   }
 
@@ -102,14 +104,16 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
   }
 
   private resolveCategory(pointer: Point, space: ChartSpace): number | null {
+    if (!this.plot.isActive()) return null
     return categoryAt(pointer.x, space, this.plot.categoryCount())
   }
 
   groupItems(categoryIndex: number, space: ChartSpace): readonly BarLayoutItem<TBarDatum>[] {
-    return this.plot.categoryLayout(categoryIndex, space)
+    return this.plot.isActive() ? this.plot.categoryLayout(categoryIndex, space) : []
   }
 
   datasetItems(datasetIndex: number, space: ChartSpace): readonly BarLayoutItem<TBarDatum>[] {
+    if (!this.plot.isActive()) return []
     const items: BarLayoutItem<TBarDatum>[] = []
     const count = this.plot.categoryCount()
 

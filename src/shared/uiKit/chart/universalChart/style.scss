@@ -5,6 +5,10 @@
     top: 0;
     left: 0;
 
+    [data-chart-renderer-disabled] {
+      display: none;
+    }
+
     .plot {
       .bar {
         fill: currentColor;

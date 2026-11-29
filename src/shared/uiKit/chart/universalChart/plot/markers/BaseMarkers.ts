@@ -1,6 +1,5 @@
-import { UniversalChart, Overflow, PlotRenderer, Size } from '../../UniversalChart'
+import { Overflow, Size } from '../../UniversalChart'
 import { ChartSpace } from '../../utils/ChartSpace'
-import { addClasses, Classes } from '../../utils/utils'
 import { BasePlotRenderer } from '../BasePlotRenderer'
 
 
@@ -12,21 +11,17 @@ export interface Marker<T> {
 export abstract class BaseMarkers<T> extends BasePlotRenderer {
 
   protected markers: T[] = []
-  protected chart: UniversalChart | null = null
   protected markerInstances: Marker<T>[] = []
-
-  constructor(classes: Classes, options: { affectsBounds?: boolean } = {}) {
-    super(classes, options)
-  }
 
   setMarkers(markers: T[]) {
     this.markers = markers
-    this.dataDidChange()
+    this.requestRender()
     return this
   }
 
-  dataDidChange() {
-    this.requestRender()
+  protected onDetach() {
+    for (const marker of this.markerInstances) marker.dispose()
+    this.markerInstances = []
   }
 
   renderImpl(space: ChartSpace, overflow: Overflow, full: Size): void {

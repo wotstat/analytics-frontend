@@ -1,6 +1,7 @@
 import { ChartClip } from '../defs/ChartClip'
 import type { Axis } from '../utils/Axis'
-import { SlotRenderer, UniversalChart, Overflow, Size } from '../UniversalChart'
+import { SlotRenderer, Overflow, Size } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
 import { ChartSpace } from '../utils/ChartSpace'
 import { addClasses, Classes, classNames, removeClasses } from '../utils/utils'
 
@@ -40,10 +41,7 @@ type LabelLevelRoot = {
   dynamicClasses: string[]
 }
 
-export abstract class BaseLabels implements SlotRenderer {
-
-  protected root = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-  protected chart: UniversalChart | null = null
+export abstract class BaseLabels extends BaseChartRenderer implements SlotRenderer {
   private cachedSizes = new Map<string, number>()
   private cachedMetrics: TextMetrics | null = null
   private ctx = document.createElement('canvas').getContext('2d')
@@ -73,6 +71,7 @@ export abstract class BaseLabels implements SlotRenderer {
     } = {},
     readonly side: LabelsSide = axis === 'horizontal' ? 'bottom' : 'left',
   ) {
+    super(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
     const validSide = axis === 'horizontal'
       ? side === 'top' || side === 'bottom'
       : side === 'left' || side === 'right'
@@ -125,16 +124,7 @@ export abstract class BaseLabels implements SlotRenderer {
     this.chart?.layoutDidChange()
   }
 
-  getRootElement(): Element {
-    return this.root
-  }
-
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    this.chart = chart
-  }
-
-  detach(): void {
-    this.chart = null
+  protected onDetach(): void {
     for (const element of this.elementByKey.values()) element.remove()
     for (const level of this.levelRoots) level.root.remove()
     this.elementByKey.clear()
@@ -146,6 +136,10 @@ export abstract class BaseLabels implements SlotRenderer {
   }
 
   didMount() {
+    this.fontStyleDirty = true
+  }
+
+  protected onEnable() {
     this.fontStyleDirty = true
   }
 

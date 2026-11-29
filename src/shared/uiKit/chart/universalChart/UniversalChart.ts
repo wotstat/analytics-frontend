@@ -24,6 +24,7 @@ export type Size = { width: number, height: number }
 export type Overflow = { top: number, right: number, bottom: number, left: number }
 
 export interface BaseRenderer {
+  readonly isEnabled?: boolean
   attach?(root: SVGGElement, chart: UniversalChart): void
   detach?(): void
   didMount?(): void
@@ -141,8 +142,7 @@ export class UniversalChart extends BaseChart {
         break
     }
     this.allRenderers.add(slot)
-    this.layoutCacheKey = ''
-    this.dataDidChange()
+    this.layoutDidChange()
     return this
   }
 
@@ -156,7 +156,7 @@ export class UniversalChart extends BaseChart {
     if (element && options.placement === 'back') root.prepend(element)
     this.plotRenderers.add(plot)
     this.allRenderers.add(plot)
-    this.dataDidChange()
+    this.layoutDidChange()
     return this
   }
 
@@ -170,7 +170,7 @@ export class UniversalChart extends BaseChart {
       this.allRenderers.add(def)
     }
 
-    this.dataDidChange()
+    this.layoutDidChange()
     return this
   }
 
@@ -200,8 +200,7 @@ export class UniversalChart extends BaseChart {
     this.allRenderers.delete(renderer)
     renderer.getRootElement?.()?.remove()
     renderer.detach?.()
-    this.layoutCacheKey = ''
-    this.dataDidChange()
+    this.layoutDidChange()
   }
 
   dataDidChange() {
@@ -319,7 +318,9 @@ export class UniversalChart extends BaseChart {
   protected renderImpl(step: number): void {
     if (step == 0) {
       for (const target of this.renderTargets) {
-        for (const renderer of target) renderer.beforeLayout?.(this.chartSpace, this.size)
+        for (const renderer of target) {
+          if (renderer.isEnabled !== false) renderer.beforeLayout?.(this.chartSpace, this.size)
+        }
       }
       return
     }
@@ -349,14 +350,18 @@ export class UniversalChart extends BaseChart {
 
     if (step == 2) {
       for (const target of this.renderTargets) {
-        for (const renderer of target) renderer.afterLayout?.(this.chartSpace, overflow, this.size)
+        for (const renderer of target) {
+          if (renderer.isEnabled !== false) renderer.afterLayout?.(this.chartSpace, overflow, this.size)
+        }
       }
     }
 
     if (step == 3) {
       this.mutateViewBox()
       for (const target of this.renderTargets) {
-        for (const renderer of target) renderer.render?.(this.chartSpace, overflow, this.size)
+        for (const renderer of target) {
+          if (renderer.isEnabled !== false) renderer.render?.(this.chartSpace, overflow, this.size)
+        }
       }
 
       if (this.onAfterRender.hasListeners) this.onAfterRender.emit({ space: this.chartSpace, overflow, full: this.size })
@@ -366,8 +371,13 @@ export class UniversalChart extends BaseChart {
   relayout() {
     this.recalculateDataBounds()
     this.chartSpace.bounds = this.calculateRenderBounds()
+    const layoutInvalidated = this.layoutCacheKey === ''
     const layoutChanged = this.layout()
-    if (layoutChanged) for (const renderer of this.allRenderers) renderer.didLayout?.(this.chartSpace, this.size)
+    if (layoutChanged || layoutInvalidated) {
+      for (const renderer of this.allRenderers) {
+        if (renderer.isEnabled !== false) renderer.didLayout?.(this.chartSpace, this.size)
+      }
+    }
     return layoutChanged
   }
 
@@ -396,7 +406,9 @@ export class UniversalChart extends BaseChart {
     const process = (renderers: Set<SlotRenderer>, dir: keyof typeof overflow, minSize: number) => {
       let res = minSize
       const prop = dir === 'top' || dir === 'bottom' ? 'height' : 'width'
-      for (const slot of renderers) res = Math.max(res, slot.getSize(layout, overflow, full)[prop] ?? 0)
+      for (const slot of renderers) {
+        if (slot.isEnabled !== false) res = Math.max(res, slot.getSize(layout, overflow, full)[prop] ?? 0)
+      }
       overflow[dir] = res
       return res
     }
@@ -489,8 +501,8 @@ export class UniversalChart extends BaseChart {
 
   private calculateActualDataBounds(constraint?: BoundsConstraint) {
     const bounds = new Bounds()
-    for (const line of this.plotRenderers) {
-      if (line.getBounds) bounds.extend(line.getBounds(constraint))
+    for (const plot of this.plotRenderers) {
+      if (plot.isEnabled !== false && plot.getBounds) bounds.extend(plot.getBounds(constraint))
     }
 
     if (!bounds.isEmpty()) {

@@ -108,28 +108,32 @@ export class AutoLineInteractionSource<T extends Point = Point> extends AutoLine
     private readonly getPoints: () => readonly (T | null)[],
     private readonly getGeometry: () => LineGeometry | StrokeGeometry,
     private readonly targets: () => readonly SVGElement[],
-    readonly tag?: InteractionTag
+    readonly tag?: InteractionTag,
+    protected readonly isActive: () => boolean = () => true,
   ) {
     super()
   }
 
   get points(): readonly (T | null)[] {
-    return this.getPoints()
+    return this.isActive() ? this.getPoints() : []
   }
 
   getTargets(tag: InteractionTag): readonly SVGElement[] {
-    return this.tag === tag ? this.targets() : []
+    return this.isActive() && this.tag === tag ? this.targets() : []
   }
 
   pointAtAxis(axis: Axis, value: number, target: Point): Point | null {
+    if (!this.isActive()) return null
     return pointOnSubpathsAtAxis(this.getGeometry().getSubpaths(), axis, value, target)
   }
 
   sampleOrNearest(axis: Axis, value: number, target: Point, options: NearestByAxisOptions = {}): Point | null {
+    if (!this.isActive()) return null
     return sampleOrNearestAtAxis(this.getGeometry().getSubpaths(), axis, value, target, options.maxAxisDistance)
   }
 
   nearStrokeHit(point: Point, maxDistance: number): LineStrokeHit<T> | null {
+    if (!this.isActive()) return null
     const geometry = this.getGeometry()
     if (!('nearestPoint' in geometry)) return null
     const { nearestPoint, target, halfWidth } = geometry

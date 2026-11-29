@@ -1,5 +1,6 @@
 import { Axis } from '../labels/BaseLabels'
-import { UniversalChart, Overflow, PlotRenderer, Size } from '../UniversalChart'
+import { BaseChartRenderer } from '../BaseChartRenderer'
+import { Overflow, PlotRenderer, Size } from '../UniversalChart'
 import { ChartSpace } from '../utils/ChartSpace'
 import { addClasses, Classes } from '../utils/utils'
 
@@ -8,29 +9,18 @@ export type TickData = {
   value: number
 }
 
-export abstract class BaseTicks implements PlotRenderer {
-
-  protected root = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-  protected chart: UniversalChart | null = null
+export abstract class BaseTicks extends BaseChartRenderer implements PlotRenderer {
 
   private elementsByKey = new Map<number, SVGLineElement>()
   private elementsXYCache = new Map<SVGLineElement, { x1: number, y1: number, x2: number, y2: number }>()
 
   constructor(protected axis: Axis, classes?: Classes) {
+    super(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
     this.root.classList.add(axis === 'horizontal' ? 'x-ticks' : 'y-ticks')
     addClasses(this.root, classes)
   }
 
-  getRootElement(): Element {
-    return this.root
-  }
-
-  attach(root: SVGGElement, chart: UniversalChart): void {
-    this.chart = chart
-  }
-
-  detach(): void {
-    this.chart = null
+  protected onDetach(): void {
     for (const element of this.elementsByKey.values()) element.remove()
     this.elementsByKey.clear()
     this.elementsXYCache.clear()
@@ -41,11 +31,6 @@ export abstract class BaseTicks implements PlotRenderer {
   }
 
   render(space: ChartSpace, overflow: Overflow, full: Size): void {
-    if (!this.root) {
-      console.warn('Trying to render ticks without root element')
-      return
-    }
-
     const ticks = this.getTicks(space)
 
     const usedKeys = new Set<number>(ticks.map(t => t.value))
