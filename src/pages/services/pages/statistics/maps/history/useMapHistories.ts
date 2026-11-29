@@ -49,6 +49,7 @@ export type MapHistoryPoint = HistoryPoint & { team2WinRate?: number | null }
 type MapHistoryLine = { team?: MapHistoryTeam, points: (MapHistoryPoint | null)[] }
 type MapHistory = { status: Status, lines: MapHistoryLine[] }
 type MapHistoryQueries = ReturnType<typeof mapHistoryQueries>
+type HistoryPreparation = Pick<MapHistoryOptions, 'beforeDay' | 'step' | 'byTeam' | 'minBattles'> & { metric: MapMetricSlot['metric'] }
 const battleCountSlot = { metric: 'battles', aggregation: 'value' } as const satisfies MapMetricSlot
 const teamColors = { 1: '#30d158', 2: '#ff453a' } as const
 const teamSideNames = { top: 'верхний', bottom: 'нижний', left: 'левый', right: 'правый' } satisfies Record<ArenaTeamSide, string>
@@ -90,13 +91,13 @@ function preparePoints(rows: MapHistoryRow[], beforeDay: string, step: HistorySt
 }
 
 function prepareLines(rows: MapHistoryRow[],
-  { beforeDay, step, byTeam, slot }: Pick<MapHistoryOptions, 'beforeDay' | 'step' | 'byTeam' | 'slot'>): MapHistoryLine[] {
-  const fromDay = mapMetrics[slot.metric].historyFromDay
+  { beforeDay, step, byTeam, metric }: HistoryPreparation): MapHistoryLine[] {
+  const fromDay = mapMetrics[metric].historyFromDay
   if (!byTeam) return [{ points: preparePoints(rows, beforeDay, step, fromDay) }]
 
   return ([1, 2] as const).flatMap(team => {
     const selected = (() => {
-      if (slot.metric !== 'spawnBalance') return rows.filter(row => row.team === team)
+      if (metric !== 'spawnBalance') return rows.filter(row => row.team === team)
       return rows.map(({ team2WinRate, ...row }) => ({
         ...row,
         value: team === 1 ? row.value : team2WinRate ?? null,
@@ -137,6 +138,7 @@ export function useMapHistories(options: () => MapHistoryOptions, {
   const beforeDay = computed(() => context.value.beforeDay)
   const step = computed(() => context.value.step)
   const slot = computed(() => context.value.slot)
+  const metric = computed(() => slot.value.metric)
   const minBattles = computed(() => context.value.minBattles)
   const byTeam = computed(() => context.value.byTeam)
   const delta = computed(() => context.value.delta)
@@ -173,19 +175,50 @@ export function useMapHistories(options: () => MapHistoryOptions, {
     () => [...requestsByTag.value.values()].flatMap(({ metric, counts }) => [...metric, ...counts]), 5,
   )
 
-  const histories = computed(() => {
-    const settings = { beforeDay: beforeDay.value, step: step.value, byTeam: byTeam.value, slot: slot.value }
-    const threshold = minBattles.value
-    return new Map<string, MapHistory>([...requestsByTag.value].map(([tag, { metric, counts }]) => {
+  const preparation = computed<HistoryPreparation>(() => ({
+    beforeDay: beforeDay.value,
+    step: step.value,
+    byTeam: byTeam.value,
+    minBattles: minBattles.value,
+    metric: metric.value,
+  }))
+  const preparedInputs = new WeakMap<MapHistory, {
+    settings: HistoryPreparation
+    parts: ReturnType<typeof getResult>[]
+    metricPartCount: number
+  }>()
+  const histories = computed<Map<string, MapHistory>>(previous => {
+    const settings = preparation.value
+    const entries = [...requestsByTag.value].map(([tag, { metric, counts }]): [string, MapHistory] => {
+      const existing = previous?.get(tag)
       const metricParts = metric.map(getResult)
       const countParts = counts.map(getResult)
-      const status = mergeStatuses(...[...metricParts, ...countParts].map(part => part?.status ?? loading))
-      if (status !== success) return [tag, { status, lines: [] }]
+      const parts = [...metricParts, ...countParts]
+      const status = mergeStatuses(...parts.map(part => part?.status ?? loading))
+      if (status !== success) return [tag, existing?.status === status ? existing : { status, lines: [] }]
+
+      // Other maps can finish loading while this map's inputs are already complete.
+      const cached = existing && preparedInputs.get(existing)
+      if (existing && cached?.settings === settings && cached.metricPartCount === metricParts.length &&
+        cached.parts.length === parts.length &&
+        parts.every((part, index) => part === cached.parts[index])) return [tag, existing]
 
       const rows = metricParts.flatMap(part => part?.data ?? [])
-      const battleCounts = settings.slot.metric === 'battles' ? rows : countParts.flatMap(part => part?.data ?? [])
-      return [tag, { status, lines: prepareLines(applyBattleThreshold(rows, battleCounts, threshold), settings) }]
-    }))
+      const battleCounts = settings.metric === 'battles' ? rows : countParts.flatMap(part => part?.data ?? [])
+      const lines = prepareLines(applyBattleThreshold(rows, battleCounts, settings.minBattles), settings)
+      const history: MapHistory = { status, lines }
+      preparedInputs.set(history, { settings, parts, metricPartCount: metricParts.length })
+      return [tag, history]
+    })
+
+    if (previous?.size === entries.length) {
+      const oldEntries = previous.entries()
+      if (entries.every(([tag, history]) => {
+        const old = oldEntries.next().value
+        return old?.[0] === tag && old[1] === history
+      })) return previous
+    }
+    return new Map(entries)
   })
   const status = computed<Status>(() => {
     const statuses = [...histories.value.values()].map(history => history.status)
@@ -233,24 +266,39 @@ export function useMapHistories(options: () => MapHistoryOptions, {
   watch(chartAnnotations, value => annotationLayer.setAnnotations(value), { immediate: true })
   onScopeDispose(() => annotationLayer.dispose())
 
-  const series = computed<TimeSeries<MapHistoryPoint>[]>(() => {
+  const prepareSeries = computed(() => {
     const window = averageWindow.value
-    const metric = slot.value.metric
+    const isSpawnBalance = metric.value === 'spawnBalance'
     const split = byTeam.value
     const isDelta = delta.value
-    return [...histories.value].flatMap(([sourceTag, history]) => history.lines.map(line => {
+    const cache = new WeakMap<MapHistoryLine, TimeSeries<MapHistoryPoint>>()
+
+    return (sourceTag: string, line: MapHistoryLine) => {
+      const existing = cache.get(line)
+      if (existing) return existing
+
       const tag = historyLineTag(sourceTag, line.team)
       const points = window === null ? line.points : averageHistoryPoints(line.points, window)
-      if (split) return { tag, points }
-      if (isDelta) {
-        if (metric === 'spawnBalance') return { tag, points: spawnBalanceDeltaPoints(points) }
-        return { tag, points: points.map(point => point && { ...point, y: Math.abs(point.y) }) }
-      }
-      if (metric !== 'spawnBalance') return { tag, points }
+      const item = (() => {
+        if (split) return { tag, points }
+        if (isDelta) {
+          if (isSpawnBalance) return { tag, points: spawnBalanceDeltaPoints(points) }
+          return { tag, points: points.map(point => point && { ...point, y: Math.abs(point.y) }) }
+        }
+        if (!isSpawnBalance) return { tag, points }
 
-      const area = points.map(point => point?.team2WinRate == null ? null : { x: point.x, y: point.team2WinRate })
-      return { tag, points: points.map((point, index) => area[index] === null ? null : point), area }
-    }))
+        const area = points.map(point => point?.team2WinRate == null ? null : { x: point.x, y: point.team2WinRate })
+        return { tag, points: points.map((point, index) => area[index] === null ? null : point), area }
+      })()
+      cache.set(line, item)
+      return item
+    }
+  })
+  const series = computed<TimeSeries<MapHistoryPoint>[]>(previous => {
+    const prepare = prepareSeries.value
+    const items = [...histories.value].flatMap(([tag, history]) => history.lines.map(line => prepare(tag, line)))
+    if (previous?.length === items.length && items.every((item, index) => item === previous[index])) return previous
+    return items
   })
   const hasValues = computed(() => series.value.some(item => legend.isEnabled(item) && item.points.some(point => point !== null)))
 
