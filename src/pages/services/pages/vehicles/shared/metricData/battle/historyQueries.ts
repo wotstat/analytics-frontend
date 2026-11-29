@@ -3,7 +3,7 @@ import type { MetricHistoryContext, MetricHistoryQuery } from '../utils/types'
 import { DAILY_VIEW_HISTORY_CACHE } from '../utils/historyCache'
 import type { VehicleHistorySplit } from '../../../history/split/historySplit'
 import { vehicleDailyStatisticsTable, vehicleSelectionWhere, vehicleStatisticsWhere } from './filters'
-import { sampleExpressions, selectExpressions, type StatisticExpressions } from './expressions'
+import { sampleExpressions, selectExpressions, type StatisticExpressions } from '../../../../shared/battleMetrics/expressions'
 
 export function battleHistoryQueries({ filters, selection, beforeDay, step, split }: MetricHistoryContext,
   expressions: StatisticExpressions, sampleOnly: boolean): MetricHistoryQuery[] {

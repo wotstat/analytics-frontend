@@ -1,7 +1,6 @@
 import { DAILY_CACHE } from '@/db/cache'
 import type { HistoryRange } from '../../../../shared/history/period/historyRanges'
 import type { MetricDateField } from '../../../metrics/utils/metricTypes'
-import { quote } from '../../utils/sql'
 import { vehicleDailyStatisticsTable, vehicleSelectionWhere, vehicleStatisticsWhere } from '../battle/filters'
 import { vehicleGroupingSql } from '../utils/groupingSql'
 import { DAILY_VIEW_HISTORY_CACHE } from '../utils/historyCache'
@@ -21,7 +20,7 @@ export function weightedSnapshotColumns({ filters, grouping, selection, beforeDa
         ${daily ? 'sum(stats.battles)' : 'count()'} as battles
       from ${daily ?? 'PlayerBattleResults'} as stats
       prewhere ${vehicleStatisticsWhere(filters, beforeDay)}${vehicleSelectionWhere(selection)}
-        and stats.day = toDate(${quote(beforeDay)}) - 1
+        and stats.day = toDate('${beforeDay}') - 1
       group by rowKey, stats.tankTag
     )
     select weights.rowKey as rowKey,
@@ -46,7 +45,7 @@ export function weightedSnapshotHistory({ filters, selection, step }: MetricHist
         ${daily ? 'sum(stats.battles)' : 'count()'} as battles
       from ${daily ?? 'PlayerBattleResults'} as stats
       prewhere ${vehicleStatisticsWhere(filters, range.until)}${vehicleSelectionWhere(selection)}${range.from === null ? '' : `
-        and stats.day >= toDate(${quote(range.from)})`}
+        and stats.day >= toDate('${range.from}')`}
         and stats.day in (select day from snapshots)
       group by stats.tankTag, stats.day
     ),

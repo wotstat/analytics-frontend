@@ -1,5 +1,4 @@
 import type { VehicleRegion } from '../../vehicles/filters/types'
-import { quote } from '../../vehicles/shared/utils/sql'
 import { achievementDeltaPeriods, achievements, type AchievementDeltaPeriod, type AchievementKind } from './achievements'
 
 const deltaIntervals: Record<AchievementDeltaPeriod, string> = {
@@ -23,7 +22,7 @@ export function achievementStatisticsQuery(kind: AchievementKind, region: Vehicl
     with latest as (
       select tag, region, updatedAt, ${columns}
       from ${definition.latestTable} final
-      where region = ${quote(region)} and tag != ''
+      where region = '${region}' and tag != ''
     )
     select latest.tag as rowKey, latest.tag as tankTag, latest.region as region,
       toDate(latest.updatedAt, 'UTC') as day,
@@ -33,7 +32,7 @@ export function achievementStatisticsQuery(kind: AchievementKind, region: Vehicl
     left join (
       select tag, updatedAt, dateTime, ${columns}
       from ${definition.historyTable}
-      where region = ${quote(region)} and tag != ''
+      where region = '${region}' and tag != ''
         and updatedAt in (
           select arrayJoin([${achievementDeltaPeriods.map(period => `updatedAt - interval ${deltaIntervals[period]}`).join(', ')}])
           from latest

@@ -1,7 +1,7 @@
 import type { MetricData } from '../utils/types'
 import { battleColumnQuery } from './tableQueries'
 import { battleHistoryQueries } from './historyQueries'
-import { sampleExpressions, type StatisticExpressions } from './expressions'
+import { sampleExpressions, type StatisticExpressions } from '../../../../shared/battleMetrics/expressions'
 
 export function battleMetricData(key: string, expressions: StatisticExpressions): MetricData {
   const sampleOnly = Object.keys(expressions).every(metric => metric in sampleExpressions)

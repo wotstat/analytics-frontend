@@ -1,7 +1,6 @@
 import { DAILY_CACHE, LONG_CACHE } from '@/db/cache'
 import { historyRanges } from '../../../../shared/history/period/historyRanges'
 import type { MetricDateField } from '../../../metrics/utils/metricTypes'
-import { quote } from '../../utils/sql'
 import type { MetricColumnData, MetricData } from '../utils/types'
 import { weightedSnapshotColumns, weightedSnapshotHistory } from './weightedSnapshots'
 
@@ -23,7 +22,7 @@ export function snapshotMetricData<Key extends string>(key: string, tables: { hi
           ${expressions.join(',\n          ')},
           toDate(updatedAt, 'UTC') as ${updatedDayField}
         from ${tables.latest} final
-        where region = ${quote(filters.regions[0])}
+        where region = '${filters.regions[0]}'
         order by tag
       `
       return {
@@ -46,9 +45,9 @@ export function snapshotMetricData<Key extends string>(key: string, tables: { hi
       const historyUntil = until.toISOString().slice(0, 10)
 
       return historyRanges(historyUntil, step).map(range => {
-        const where = `region = ${quote(filters.regions[0])}
-            and updatedAt < toDateTime(${quote(range.until)}, 'UTC') - toIntervalDay(${historyDayOffset})${range.from === null ? '' : `
-            and updatedAt >= toDateTime(${quote(range.from)}, 'UTC') - toIntervalDay(${historyDayOffset})`}`
+        const where = `region = '${filters.regions[0]}'
+            and updatedAt < toDateTime('${range.until}', 'UTC') - toIntervalDay(${historyDayOffset})${range.from === null ? '' : `
+            and updatedAt >= toDateTime('${range.from}', 'UTC') - toIntervalDay(${historyDayOffset})`}`
 
         if (!selection.tankTag) {
           // Один снимок на танк и день; веса соединяются с ним уже после подсчёта боёв.
@@ -72,7 +71,7 @@ export function snapshotMetricData<Key extends string>(key: string, tables: { hi
               ${metrics.map(metric => `argMax(${metric.column}, tuple(updatedAt, dateTime)) as ${metric.key}`).join(',\n              ')}
             from ${tables.history}
             where ${where}
-              and tag = ${quote(selection.tankTag)}
+              and tag = '${selection.tankTag}'
             group by periodStart
             order by periodStart
           `,

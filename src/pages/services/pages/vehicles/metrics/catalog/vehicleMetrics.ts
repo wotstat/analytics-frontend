@@ -1,7 +1,7 @@
 import { aggregationOrder, type Aggregation } from '../../../shared/columnSelector/utils/aggregations'
 import { statisticMetric } from './statisticMetric'
 import { snapshotMetrics } from './snapshotMetrics'
-import { sampleExpressions } from '../../shared/metricData/battle/expressions'
+import { sampleExpressions } from '../../../shared/battleMetrics/expressions'
 import type { MetricCatalogSection, MetricCategory, MetricDefinition, MetricCatalogEntry, MetricTileDefinition } from '../utils/metricTypes'
 
 const derivedColor = '#cfb6f6'

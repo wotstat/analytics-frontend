@@ -1,5 +1,5 @@
 import { battleMetricData } from '../../shared/metricData/battle/battleMetricData'
-import type { StatisticExpression, StatisticExpressions } from '../../shared/metricData/battle/expressions'
+import type { StatisticExpression, StatisticExpressions } from '../../../shared/battleMetrics/expressions'
 import { aggregations, aggregationSections, quantileLevels, type Aggregation } from '../../../shared/columnSelector/utils/aggregations'
 import type { MetricCatalogEntry, MetricHistory, MetricPresentation, MetricDefinition, MetricTileDefinition } from '../utils/metricTypes'
 

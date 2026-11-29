@@ -1,7 +1,6 @@
 import type { MetricColumnContext, MetricTableContext } from '../utils/types'
-import { quote } from '../../utils/sql'
 import { vehicleDailyStatisticsTable, vehicleSelectionWhere, vehicleStatisticsWhere } from './filters'
-import { sampleExpressions, selectExpressions, type StatisticExpressions } from './expressions'
+import { sampleExpressions, selectExpressions, type StatisticExpressions } from '../../../../shared/battleMetrics/expressions'
 import { vehicleGroupingSql } from '../utils/groupingSql'
 
 function tableLayout({ filters, grouping, selection }: MetricTableContext) {
@@ -112,8 +111,8 @@ export function battleColumnQuery(context: MetricColumnContext, expressions: Sta
     // Обычно у всех актуальных групп один день. Перечисляем только исключения
     // с более свежей датой, сохраняя индивидуальные окна и правило актуальности.
     const overrides = dates.slice(1).map(day => {
-      const keys = groups.filter(row => row.day === day).map(row => quote(row.rowKey)).join(', ')
-      return `${rowKey} in (${keys}), toDate(${quote(day)})`
+      const keys = groups.filter(row => row.day === day).map(row => `'${row.rowKey}'`).join(', ')
+      return `${rowKey} in (${keys}), toDate('${day}')`
     })
     if (overrides.length) {
       const lastDay = `multiIf(${overrides.join(', ')}, firstDay)`
@@ -121,7 +120,7 @@ export function battleColumnQuery(context: MetricColumnContext, expressions: Sta
       and stats.day <= ${lastDay}`
     }
   } else {
-    const latest = groups.map(row => `(${quote(row.rowKey)}, ${quote(row.day)})`).join(', ')
+    const latest = groups.map(row => `('${row.rowKey}', '${row.day}')`).join(', ')
     periodFilter = `\n          and (${rowKey}, stats.day) in (
         select latest.1,
           arrayJoin(arrayMap(offset -> toDate(latest.2) - toIntervalDay(offset), range(${days}))) as day
@@ -130,14 +129,14 @@ export function battleColumnQuery(context: MetricColumnContext, expressions: Sta
   }
 
   return `
-    with toDate(${quote(dates[0])}) as firstDay
+    with toDate('${dates[0]}') as firstDay
     select
       ${rowKey} as rowKey,
       ${metrics}
     from ${table} as stats
     prewhere ${vehicleStatisticsWhere(filters, null) + selectionFilter}
       and stats.day >= firstDay - toIntervalDay(${days - 1})
-      and stats.day <= ${dates.length === 1 ? 'firstDay' : `toDate(${quote(dates[dates.length - 1])})`}${periodFilter}
+      and stats.day <= ${dates.length === 1 ? 'firstDay' : `toDate('${dates[dates.length - 1]}')`}${periodFilter}
     group by ${groupBy}${isActual ? '\n        having max(stats.day) >= firstDay' : ''}
     order by rowKey
   `

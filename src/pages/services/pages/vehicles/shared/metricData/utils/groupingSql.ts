@@ -1,5 +1,4 @@
 import type { VehicleGrouping } from '../../vehicleGrouping'
-import { quote } from '../../utils/sql'
 
 export function vehicleGroupingSql(grouping: VehicleGrouping) {
   const keys = grouping === 'tanks' ? ['tankTag'] : [
@@ -8,6 +7,6 @@ export function vehicleGroupingSql(grouping: VehicleGrouping) {
   ]
   const dimensions = keys.map(key => `stats.${key}`)
   const rowKey = grouping === 'tanks' ? 'stats.tankTag'
-    : `concat(${quote(`${grouping}:`)}, ${dimensions.map(column => `toString(${column})`).join(", ':', ")})`
+    : `concat('${grouping}:', ${dimensions.map(column => `toString(${column})`).join(", ':', ")})`
   return { keys, groupBy: dimensions.join(', '), rowKey }
 }
