@@ -112,28 +112,5 @@ const statistics = useVehicleTableStatistics(queries, statisticsSlots, onlyActua
 </script>
 
 <style scoped lang="scss">
-.data-source {
-  margin: 50px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 14px;
-  line-height: 1.55;
-
-  h5 {
-    margin: 0 0 6px;
-    font-size: 14px;
-    line-height: 1.4;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-
-    &:not(:first-child) {
-      margin-top: 16px;
-    }
-  }
-
-  p+p {
-    margin-top: 8px;
-  }
-}
+@use '../shared/statisticsDataSource.scss';
 </style>
