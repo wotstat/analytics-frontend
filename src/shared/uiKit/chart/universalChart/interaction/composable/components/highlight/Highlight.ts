@@ -4,11 +4,12 @@ import { InteractionHit, isSameIdentity } from '../../../core/InteractionHit'
 import { InteractionResolver } from '../../../core/InteractionResolver'
 import { InteractionTag } from '../../../core/InteractionSource'
 import { InteractionComponent, InteractionController } from '../../InteractionController'
-import { HighlightSyncConnection, HighlightSynchronizer } from '../../sync/HighlightSynchronizer'
+import { HighlightSyncConnection, HighlightSynchronizer, sameTags } from '../../sync/HighlightSynchronizer'
 
 export type HighlightOptions<THit extends InteractionHit = InteractionHit> = {
   selection: InteractionResolver<THit>
   class?: Classes
+  debounce?: number
   onHighlight?: (target: SVGElement) => void
   onDehighlight?: (target: SVGElement) => void
 }
@@ -48,6 +49,8 @@ export class Highlight<THit extends InteractionHit = InteractionHit> implements 
   private hits: readonly THit[] = []
   private tags: readonly InteractionTag[] = []
   private matchByTag = false
+  private hasLocalHover = false
+  private pendingHover: { tags: readonly InteractionTag[], ready: boolean, timer: ReturnType<typeof setTimeout> } | null = null
   private pendingTargets = new Set<SVGElement>()
   private appliedTargets = new Set<SVGElement>()
 
@@ -89,7 +92,7 @@ export class Highlight<THit extends InteractionHit = InteractionHit> implements 
   get snapshot(): HighlightSnapshot<THit> {
     const hits = this.hits
     const tags = this.tags
-    const matchByTag = this.matchByTag
+    const matchByTag = this.matchByTag || (this.options.debounce ?? 0) > 0
     const tagSet = new Set(tags)
 
     return {
@@ -102,14 +105,25 @@ export class Highlight<THit extends InteractionHit = InteractionHit> implements 
     }
   }
 
+  onHoverEnd(): boolean {
+    this.resetHover()
+    return false
+  }
+
   prepareInteraction(frame: InteractionFrame): void {
     const hits = frame.resolve(this.options.selection)
       .filter(hit => hit.interactionTag !== undefined)
 
     const connection = this.syncConnection
-    if (!connection || frame.input.pointer) {
+    const hasPointer = frame.input.pointer !== null
+    if (!hasPointer) this.resetHover()
+    if (!connection || hasPointer) {
       const tags = uniqueTags(hits)
-      if (connection) connection.publish(tags)
+      if (hasPointer && this.shouldKeepHover(tags)) return
+
+      this.cancelPendingHover()
+      this.hasLocalHover = hasPointer
+      connection?.publish(tags)
       this.prepareLocal(hits, tags)
       return
     }
@@ -122,6 +136,43 @@ export class Highlight<THit extends InteractionHit = InteractionHit> implements 
     }
 
     this.prepareSynced(synced.tags)
+  }
+
+  private shouldKeepHover(tags: readonly InteractionTag[]): boolean {
+    const delay = this.options.debounce ?? 0
+    if (!(delay > 0) || !this.hasLocalHover || sameTags(this.tags, tags)) return false
+
+    // A source disabled while selected should release its highlight immediately.
+    if (this.hits.some(({ sourceId, interactionTag, targets }) => {
+      if (interactionTag === undefined || !targets.length) return false
+      const source = this.options.selection.interactionSources?.find(source => source.id === sourceId)
+      return source?.getTargets(interactionTag).length === 0
+    })) return false
+
+    if (this.pendingHover && sameTags(this.pendingHover.tags, tags)) return !this.pendingHover.ready
+
+    this.cancelPendingHover()
+    const pending = {
+      tags,
+      ready: false,
+      timer: setTimeout(() => {
+        pending.ready = true
+        this.controller?.scheduleRender()
+      }, delay),
+    }
+    this.pendingHover = pending
+    return true
+  }
+
+  private cancelPendingHover(): void {
+    if (!this.pendingHover) return
+    clearTimeout(this.pendingHover.timer)
+    this.pendingHover = null
+  }
+
+  private resetHover(): void {
+    this.hasLocalHover = false
+    this.cancelPendingHover()
   }
 
   private prepareLocal(hits: readonly THit[], tags: readonly InteractionTag[]): void {
@@ -173,6 +224,7 @@ export class Highlight<THit extends InteractionHit = InteractionHit> implements 
   }
 
   private clear() {
+    this.resetHover()
     for (const target of this.appliedTargets) {
       removeClasses(target, this.options.class)
       this.options.onDehighlight?.(target)

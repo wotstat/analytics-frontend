@@ -63,7 +63,7 @@
           <span>{{ source.name }}: не удалось восстановить данные сравнения.</span>
         </div>
         <div v-if="emptySources.length" class="caption">
-          Нет данных: {{ emptySources.map(source => source.name).join(', ') }}
+          Нет данных: {{emptySources.map(source => source.name).join(', ')}}
         </div>
       </template>
     </TimeSeriesPanel>
@@ -120,7 +120,7 @@ const { chart, legend, histories, hasValues, status, retrySource, formatValue, a
   delta: metric.value.delta === true,
   step: step.value,
   averageWindow: averageWindow.value,
-}), { annotationSettings, disabledTags, includeTooltipVersion: true })
+}), { annotationSettings, disabledTags, includeTooltipVersion: true, areaHoverDebounce: 10 })
 
 const emptyMessage = computed(() => {
   if (status.value === loading || props.sources.some(source => source.resolution === 'loading')) return 'Загрузка истории…'

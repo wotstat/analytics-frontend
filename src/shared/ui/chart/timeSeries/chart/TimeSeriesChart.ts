@@ -58,7 +58,10 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
   private readonly zoom: ZoomChartComponent
   private timeAxis: TimeSeriesStep | 'auto' = 'auto'
 
-  constructor(private readonly highlightSync?: HighlightSynchronizer) {
+  constructor(
+    private readonly highlightSync?: HighlightSynchronizer,
+    private readonly interactionOptions: { areaHoverDebounce?: number } = {},
+  ) {
     super({
       layoutVariant: 'vertical',
       renderManager: globalChartRenderManagerSteps4,
@@ -271,6 +274,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       highlight = new Highlight({
         selection: hoverSelection,
         class: 'highlighted',
+        debounce: rangeMarkers ? this.interactionOptions.areaHoverDebounce : undefined,
         onHighlight: target => {
           const root = target.parentElement
           if (root && areaRoots.has(root) && root !== this.plot.root.lastElementChild) this.plot.root.append(root)

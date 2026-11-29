@@ -12,7 +12,7 @@ export interface HighlightSyncConnection {
   dispose(): void
 }
 
-function sameTags(left: readonly InteractionTag[], right: readonly InteractionTag[]): boolean {
+export function sameTags(left: readonly InteractionTag[], right: readonly InteractionTag[]): boolean {
   if (left.length !== right.length) return false
   const rightSet = new Set(right)
   return left.every(tag => rightSet.has(tag))

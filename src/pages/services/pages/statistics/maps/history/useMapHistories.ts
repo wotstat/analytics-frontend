@@ -127,11 +127,12 @@ function spawnBalanceDeltaPoints(points: MapHistoryLine['points']) {
 }
 
 export function useMapHistories(options: () => MapHistoryOptions, {
-  annotationSettings, disabledTags, includeTooltipVersion = false,
+  annotationSettings, disabledTags, includeTooltipVersion = false, areaHoverDebounce,
 }: {
   annotationSettings?: Ref<HistoryAnnotationState>
   disabledTags?: Ref<ReadonlySet<InteractionTag>>
   includeTooltipVersion?: boolean
+  areaHoverDebounce?: number
 } = {}) {
   useHistoryEventStyles()
   const context = computed(options)
@@ -250,7 +251,7 @@ export function useMapHistories(options: () => MapHistoryOptions, {
     }))
   }, { disabledTags })
 
-  const chart = markRaw(new TimeSeriesChart<MapHistoryPoint>(legend.highlightSync))
+  const chart = markRaw(new TimeSeriesChart<MapHistoryPoint>(legend.highlightSync, { areaHoverDebounce }))
   const viewport = new TimeSeriesViewport(chart)
   const annotationLayer = new TimeSeriesAnnotationLayer(chart)
 
