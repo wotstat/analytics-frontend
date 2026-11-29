@@ -80,7 +80,7 @@ import type { ComparisonSettings } from './query/settings'
 import type { VehicleSelection } from '../shared/vehicleGrouping'
 import type { InteractionTag } from '@/shared/uiKit/chart/universalChart/interaction/core/InteractionSource'
 import { VehicleHistoryChart } from '../history/VehicleHistoryChart'
-import type { VehicleThresholds } from '../shared/types'
+import type { VehicleHistoryPeriod, VehicleHistorySeries, VehicleThresholds } from '../shared/types'
 import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOptions.vue'
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
 import { useHistoryAnnotationSettings, type HistoryAnnotationState } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
@@ -167,10 +167,30 @@ const disabledTags = computed<ReadonlySet<InteractionTag>>({
 const legend = useLegend(legendItems, { disabledTags })
 const chart = markRaw(new VehicleHistoryChart(legend.highlightSync))
 
-const histories = computed(() => props.sources.map(source => ({
-  tag: source.tag,
-  history: applyHistoryFilters(states.get(source.tag)?.data ?? [], slot.value, props, step.value, props.fromDay),
-})))
+const emptyHistory: VehicleHistoryPeriod[] = []
+const filterHistory = computed(() => {
+  const { fromDay, minBattles, minPlayers } = props
+  const metric = slot.value
+  const period = step.value
+  const filtered = new WeakMap<VehicleHistoryPeriod[], VehicleHistoryPeriod[]>()
+
+  return (rows: VehicleHistoryPeriod[] | undefined) => {
+    if (!rows?.length) return emptyHistory
+    const existing = filtered.get(rows)
+    if (existing) return existing
+
+    const history = applyHistoryFilters(rows, metric, { minBattles, minPlayers }, period, fromDay)
+    filtered.set(rows, history)
+    return history
+  }
+})
+const histories = computed<VehicleHistorySeries[]>(previous => {
+  const filter = filterHistory.value
+  const items = props.sources.map(({ tag }) => ({ tag, history: filter(states.get(tag)?.data) }))
+  if (previous?.length === items.length && items.every(({ tag, history }, index) =>
+    tag === previous[index].tag && history === previous[index].history)) return previous
+  return items
+})
 
 const hasValues = computed(() =>
   histories.value.some(source => legend.isEnabled(source) && hasHistoryValues(source.history, slot.value)))

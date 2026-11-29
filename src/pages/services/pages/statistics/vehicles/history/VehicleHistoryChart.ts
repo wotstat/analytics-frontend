@@ -13,12 +13,21 @@ import { prepareHistoryPoints, type HistoryPoint } from '../../shared/history/pe
 
 type VehicleHistoryPoint = HistoryPoint & { battles: number | null, slot: Slot }
 
+type PreparedHistory = {
+  history: VehicleHistoryPeriod[]
+  slot: Slot
+  until: number
+  step: HistoryStep
+  raw: TimeSeries<VehicleHistoryPoint>
+  averaged?: { window: number, series: TimeSeries<VehicleHistoryPoint> }
+}
+
 export type VehicleHistoryHit = TimeSeriesHit<VehicleHistoryPoint>
 
 export class VehicleHistoryChart extends TimeSeriesChart<VehicleHistoryPoint> {
   private readonly viewport = new TimeSeriesViewport(this)
   private readonly annotationLayer = new TimeSeriesAnnotationLayer(this)
-  private rawSeries: readonly TimeSeries<VehicleHistoryPoint>[] = []
+  private preparedHistories = new Map<string, PreparedHistory>()
   private averageWindow: HistoryAverageWindow = null
   private labelSlot: Slot | null = null
   private historyAnnotations: readonly HistoryAnnotation[] = []
@@ -46,9 +55,15 @@ export class VehicleHistoryChart extends TimeSeriesChart<VehicleHistoryPoint> {
       const last = item.history.at(-1)
       return last ? [nextHistoryPeriod(historyDayStart(last.periodStart), step)] : []
     }))
-    this.rawSeries = series.map(item => ({
-      tag: item.tag,
-      points: this.preparePoints(item.history, item.slot ?? slot, until, step),
+    this.preparedHistories = new Map(series.map(({ tag, history, slot: itemSlot }) => {
+      const metric = itemSlot ?? slot
+      const cached = this.preparedHistories.get(tag)
+      if (cached?.history === history && cached.slot === metric && cached.until === until && cached.step === step) {
+        return [tag, cached]
+      }
+
+      const points = history.length ? this.preparePoints(history, metric, until, step) : []
+      return [tag, { history, slot: metric, until, step, raw: { tag, points } }]
     }))
 
     this.setTimeAxis(step)
@@ -94,14 +109,16 @@ export class VehicleHistoryChart extends TimeSeriesChart<VehicleHistoryPoint> {
 
   private updateSeries() {
     const window = this.averageWindow
-    if (window === null) {
-      this.setSeries(this.rawSeries)
-      return
-    }
-    this.setSeries(this.rawSeries.map(({ tag, points }) => ({
-      tag,
-      points: movingAveragePoints(points, window),
-    })))
+    const series = [...this.preparedHistories.values()].map(history => {
+      const { raw, averaged } = history
+      if (window === null || !raw.points.length) return raw
+      if (averaged?.window === window) return averaged.series
+
+      const item = { tag: raw.tag, points: movingAveragePoints(raw.points, window) }
+      history.averaged = { window, series: item }
+      return item
+    })
+    this.setSeries(series)
   }
 
   private preparePoints(history: VehicleHistoryPeriod[], slot: Slot, until: number, step: HistoryStep) {
