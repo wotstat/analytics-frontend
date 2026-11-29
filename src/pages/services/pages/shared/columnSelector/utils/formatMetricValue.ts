@@ -1,5 +1,6 @@
 import { createNumberFormatter } from '@/shared/utils/processors/createNumberFormatter'
-import { availableSlots, type Slot } from '../catalog/vehicleMetrics'
+
+export type MetricFormat = 'integer' | 'decimal' | 'percent' | 'time' | 'distance'
 
 const integer = createNumberFormatter({ maximumFractionDigits: 0 })
 const decimal = createNumberFormatter({ useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -25,9 +26,7 @@ function formatInteger(value: number, step: number | null) {
     if (step !== null && Number.isFinite(step) && step > 0) {
       return Math.max(0, Math.min(12, Math.ceil(Math.log10(unit / step))))
     }
-
     if (index === 0) return 1 // 123.4k
-
     const magnitude = Math.floor(Math.log10(Math.abs(value) / unit))
     return Math.max(0, 2 - magnitude) // 1.23M, 12.3M, 123M
   }
@@ -45,11 +44,10 @@ function formatInteger(value: number, step: number | null) {
   return `${compactFormatters[digits](value / unit.value)}${unit.suffix}`
 }
 
-export function formatSlotValue(slot: Slot, value: number | null | undefined, step: number | null = null) {
+export function formatMetricValue(format: MetricFormat | undefined, value: number | null | undefined, step: number | null = null) {
   if (value == null || !Number.isFinite(value)) return '—'
 
-  const definition = availableSlots[slot]
-  switch (definition.format) {
+  switch (format) {
     case 'percent': return `${decimal(value)}%`
     case 'decimal': return decimal(value)
     case 'distance': return `${integer(value)} м`

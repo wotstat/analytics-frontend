@@ -42,8 +42,7 @@ import type { TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction
 import type { VehicleHistoryHit } from '../../vehicles/history/VehicleHistoryChart'
 import type { ComparisonSource } from '../../vehicles/comparison/types'
 import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
-import { availableSlots, type Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
-import { formatSlotValue } from '../../vehicles/metrics/utils/formatMetricValue'
+import { availableSlots, formatSlotValue, type Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
 import { achievementSeriesTag } from '../utils/achievementSeries'
 
 const props = defineProps<{

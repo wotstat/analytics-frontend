@@ -1,5 +1,6 @@
 import { snapshotMetricData } from '../../shared/metricData/snapshotMetricData/snapshotMetricData'
-import type { MetricDateField, MetricDefinition, MetricCatalogEntry, MetricHistory, MetricPresentation, MetricTileDefinition } from '../utils/metricTypes'
+import type { MetricDateField, MetricDefinition, MetricCatalogEntry, MetricHistory } from '../utils/metricTypes'
+import type { MetricPresentation, MetricTileDefinition } from '../../../shared/columnSelector/utils/metricPresentation'
 
 const history: MetricHistory = {
   splits: [],

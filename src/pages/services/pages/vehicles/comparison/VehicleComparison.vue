@@ -73,7 +73,6 @@ import ResetIcon from '@/assets/icons/reset.svg'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import { handleComparisonSeriesClick } from '../../shared/comparison/comparisonSeriesClick'
-import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'
 import VehicleMetricSelector from '../metrics/VehicleMetricSelector.vue'
 import type { VehicleFilters } from '../filters/types'
@@ -94,7 +93,7 @@ import { differentComparisonFilters } from './utils/comparisonFilters'
 import { comparisonName } from './utils/comparisonName'
 import { useVehicleHistories } from '../history/useVehicleHistories'
 import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
-import { availableSlots } from '../metrics/catalog/vehicleMetrics'
+import { availableSlots, formatSlotValue } from '../metrics/catalog/vehicleMetrics'
 
 useHistoryEventStyles()
 

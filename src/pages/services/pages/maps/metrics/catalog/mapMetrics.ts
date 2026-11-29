@@ -1,6 +1,6 @@
-import { aggregations, aggregationOrder, type Aggregation } from '../../../shared/columnSelector/utils/aggregations'
-import type { MetricTileDefinition } from '../../../vehicles/metrics/utils/metricTypes'
-import { battleMetricCategories, type BattleMetric, type Slot } from '../../../vehicles/metrics/catalog/vehicleMetrics'
+import { aggregations, type Aggregation } from '../../../shared/columnSelector/utils/aggregations'
+import type { MetricTileDefinition } from '../../../shared/columnSelector/utils/metricPresentation'
+import { battleMetricCatalog, type BattleMetricDefinition } from '../../../shared/battleMetrics/battleMetricCatalog'
 
 type MapMetricPresentation = Pick<MetricTileDefinition, 'label' | 'icon' | 'subtitle' | 'color' | 'badgeTextColor'> & {
   aggregations?: readonly Aggregation[]
@@ -13,25 +13,24 @@ const mapOnlyMetrics = [
   { id: 'captureRate', label: 'Победы захватом базы', icon: 'base-capture', delta: true },
 ] as const satisfies readonly (MapMetricPresentation & { id: string })[]
 
-export type MapMetric = BattleMetric | typeof mapOnlyMetrics[number]['id']
+export type MapMetric = BattleMetricDefinition['id'] | typeof mapOnlyMetrics[number]['id']
 export type MapAggregation = 'value' | Aggregation
 export type MapMetricSlot = { metric: MapMetric, aggregation: MapAggregation }
 type MapMetricDefinition = MapMetricPresentation & { id: MapMetric }
 
 const mapOverviewMetrics: readonly MapMetric[] = ['battles', 'playerCount', 'spawnBalance', 'duration', 'drawRate', 'captureRate']
 
-function toMapMetric({ defaultValue, label, icon, subtitle, color, badgeTextColor, values }: MetricTileDefinition<Slot>): MapMetricDefinition {
-  const id = defaultValue as BattleMetric
-  const variants = aggregationOrder.filter(aggregation => values.includes(`${id}_${aggregation}` as Slot))
+function toMapMetric({ id, presentation, aggregations }: BattleMetricDefinition): MapMetricDefinition {
+  const { label, icon, subtitle, color, badgeTextColor } = presentation
   return {
     id, label, icon, subtitle, color, badgeTextColor,
-    aggregations: variants.length ? variants : undefined,
+    aggregations: aggregations.length ? aggregations : undefined,
     delta: !mapOverviewMetrics.includes(id),
   }
 }
 
-const battleCategories = battleMetricCategories.map(({ title, color, tiles }) => ({
-  title, color, metrics: tiles.map(toMapMetric),
+const battleCategories = battleMetricCatalog.map(({ entries, ...section }) => ({
+  ...section, metrics: entries.map(toMapMetric),
 }))
 const metrics = [...battleCategories.flatMap(category => category.metrics), ...mapOnlyMetrics]
 export const mapMetrics = Object.fromEntries(metrics.map(metric => [metric.id, metric])) as Record<MapMetric, MapMetricDefinition>

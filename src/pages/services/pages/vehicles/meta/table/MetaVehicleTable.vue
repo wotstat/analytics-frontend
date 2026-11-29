@@ -44,19 +44,16 @@ import { regionToGame } from '@/shared/game/domain/wot'
 import type { VehicleStatisticsRow } from '../../shared/types'
 import MetaVehicleName from './MetaVehicleName.vue'
 import { formatMetaSlotValue } from '../utils/format'
-import { availableSlots, slotHeadingLabel, type Slot } from '../../metrics/catalog/vehicleMetrics'
+import { availableSlots, type Slot } from '../../metrics/catalog/vehicleMetrics'
 import type { SortOrder } from '../../table/utils/useVehicleSorting'
 
 const props = defineProps<{ rows: VehicleStatisticsRow[], slots: readonly Slot[], sort: readonly SortOrder[] }>()
 
 const primarySort = computed(() => props.sort[0])
-const columns = computed(() => props.slots.map(slot => ({
-  slot,
-  icon: availableSlots[slot].icon,
-  label: slotHeadingLabel(slot),
-  headingColor: availableSlots[slot].headingColor,
-  sort: primarySort.value?.key === slot ? primarySort.value : undefined,
-})))
+const columns = computed(() => props.slots.map(slot => {
+  const { icon, headingLabel, headingColor } = availableSlots[slot]
+  return { slot, icon, label: headingLabel, headingColor, sort: primarySort.value?.key === slot ? primarySort.value : undefined }
+}))
 const vehicleSort = computed(() => {
   const order = primarySort.value
   if (order?.key === 'name' || order?.key === 'tankLevel' || order?.key === 'tankType') return order

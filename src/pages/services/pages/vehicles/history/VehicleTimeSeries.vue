@@ -55,8 +55,6 @@ import { isErrorStatus, loading, success, type Status } from '@/db'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'
 import type { VehicleFilters } from '../filters/types'
-import type { Slot } from '../metrics/catalog/vehicleMetrics.ts'
-import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
 import { useVehicleHistories } from './useVehicleHistories'
 import { VehicleHistoryChart } from './VehicleHistoryChart'
 import type { VehicleHistoryPeriod, VehicleHistorySeries } from '../shared/types'
@@ -76,7 +74,7 @@ import type { VehicleSelection } from '../shared/vehicleGrouping'
 import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
 import HistoryValueTooltip from '../../shared/history/tooltip/HistoryValueTooltip.vue'
 import HistoryQueryState from '../../shared/history/HistoryQueryState.vue'
-import { availableSlots } from '../metrics/catalog/vehicleMetrics'
+import { availableSlots, formatSlotValue, type Slot } from '../metrics/catalog/vehicleMetrics'
 
 useHistoryEventStyles()
 

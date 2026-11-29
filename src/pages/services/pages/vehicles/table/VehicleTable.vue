@@ -49,10 +49,10 @@
       <template #header="{ column }">
         <template v-if="column.metric">
           <Icon :icon="availableSlots[column.metric].icon" class="icon" />
-          <span v-if="slotHeadingLabel(column.metric)"
+          <span v-if="availableSlots[column.metric].headingLabel"
             class="aggregation-label"
             :style="{ color: availableSlots[column.metric].headingColor }">
-            {{ slotHeadingLabel(column.metric) }}
+            {{ availableSlots[column.metric].headingLabel }}
           </span>
         </template>
       </template>
@@ -142,7 +142,9 @@ import { mtNations, wotNations, type Nation } from '@/shared/game/domain/vehicle
 import { regionToGame } from '@/shared/game/domain/wot'
 import { createVehicleNameFilter } from '@/shared/game/components/vehicles/vehicleSearch'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
-import { availableSlots, metricTileFor, defaultSlots, defaultSlotsForLimit, orderSlots, slotHeadingLabel, type Slot } from '../metrics/catalog/vehicleMetrics.ts'
+import {
+  availableSlots, metricTileFor, defaultSlots, defaultSlotsForLimit, orderSlots, formatSlotValue, type Slot
+} from '../metrics/catalog/vehicleMetrics.ts'
 import type { VehicleStatistics } from '../shared/types'
 import { DEFAULT_MIN_BATTLES, DEFAULT_MIN_PLAYERS, DEFAULT_ONLY_ACTUAL, type LocalVehicleFilters } from './filters/localFilters'
 import { comparisonRowKey } from '../comparison/utils/comparisonRowKey'
@@ -161,7 +163,6 @@ import VehicleTimeSeries from '../history/VehicleTimeSeries.vue'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
 import { isVehicleType } from '@/shared/game/components/vehicles/vehicleType/vehicleTypeToImage'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
-import { formatSlotValue } from '../metrics/utils/formatMetricValue.ts'
 import { useVehicleSorting, type SortKey, type SortOrder } from './utils/useVehicleSorting'
 import type { VehicleFilters } from '../filters/types'
 import type { HistoryAverageWindow, HistoryStep } from '../../shared/history/period/historyStep'

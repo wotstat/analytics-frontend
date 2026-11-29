@@ -1,5 +1,4 @@
-import { formatSlotValue } from '../../metrics/utils/formatMetricValue'
-import { availableSlots, type Slot } from '../../metrics/catalog/vehicleMetrics'
+import { availableSlots, formatSlotValue, type Slot } from '../../metrics/catalog/vehicleMetrics'
 
 export function formatMetaSlotValue(slot: Slot, value: number | null | undefined, step: number | null = null) {
   if (value == null || !Number.isFinite(value)) return '—'

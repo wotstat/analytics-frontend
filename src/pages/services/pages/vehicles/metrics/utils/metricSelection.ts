@@ -1,5 +1,5 @@
 import type { Slot } from '../catalog/vehicleMetrics'
-import type { MetricTileDefinition } from './metricTypes'
+import type { MetricTileDefinition } from '../../../shared/columnSelector/utils/metricPresentation'
 
 export type MetricTile = MetricTileDefinition<Slot>
 
