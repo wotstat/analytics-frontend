@@ -29,39 +29,23 @@
           </h3>
 
           <div class="tiles">
-            <SelectionTile v-for="tile in category.tiles"
+            <MetricSelectionTile v-for="tile in category.tiles"
               :key="tile.id"
-              class="tile-option"
-              v-tooltip="{ text: tile.label, disabled: !open || !overflowingTiles[tile.id], placement: ['top-float', 'bottom-float'] }"
-              :class="{ 'with-subtitle': !!tile.subtitle }"
+              :metric="tile"
+              :is-modal
+              :show-tooltips="open"
               :selected="selectedTileValues(tile, selected).length > 0"
               :disabled="isTileDisabled(tile)"
-              report-disabled-click
-              :accent-color="tile.color"
               :action="!!tile.sections?.length"
               :action-active="selectedTileValues(tile, selected).some(value => value !== tile.defaultValue)"
               :action-open="optionsOpen && optionsTile?.id === tile.id"
+              :selection-count="multiple ? selectedTileValues(tile, selected).length : undefined"
+              :variant="selectionLabel(tile)"
               @pointerenter="hoverTile(tile, $event)"
               @pointerleave="columnSelector?.setLimitHovered(false)"
               @select="selectTile(tile)"
               @action="openOptions(tile, $event)"
-              @disabled-click="columnSelector?.showLimitFeedback()">
-              <Icon :icon="tile.icon" class="tile-icon" :style="{ color: tile.color }" />
-              <span class="tile-text">
-                <MetricLabel :text="tile.label" @overflow="overflowingTiles[tile.id] = $event" />
-                <span v-if="tile.subtitle" class="tile-subtitle">{{ tile.subtitle }}</span>
-              </span>
-              <span v-if="selectionLabel(tile)" class="selection-value">{{ selectionLabel(tile) }}</span>
-
-              <template #action>
-                <EllipsisIcon width="18" height="18" />
-                <span v-if="multiple && selectedTileValues(tile, selected).length > 1"
-                  class="selection-badge"
-                  :style="{ color: tile.badgeTextColor }">
-                  {{ selectedTileValues(tile, selected).length }}
-                </span>
-              </template>
-            </SelectionTile>
+              @disabled-click="columnSelector?.showLimitFeedback()" />
           </div>
         </section>
       </div>
@@ -82,13 +66,10 @@
 </template>
 
 <script setup lang="ts">
-import EllipsisIcon from '@/assets/icons/ellipsis.svg'
-import Icon from '@/shared/game/components/efficiencyIcon/Icon.vue'
 import { ref, shallowRef, useTemplateRef } from 'vue'
-import SelectionTile from '@/shared/ui/selectionTile/SelectionTile.vue'
 import type { PlacementParam, PopoverTarget } from '@/shared/uiKit/popover/utils'
 import ColumnSelector from '../../shared/columnSelector/ColumnSelector.vue'
-import MetricLabel from '../../shared/columnSelector/MetricLabel.vue'
+import MetricSelectionTile from '../../shared/columnSelector/MetricSelectionTile.vue'
 import MetricOptionsPopover from '../../shared/columnSelector/MetricOptionsPopover.vue'
 import { availableSlots, metricCategories, type Slot } from './catalog/vehicleMetrics'
 import { canSelectMetric, selectedTileValues, type MetricTile } from './utils/metricSelection'
@@ -113,7 +94,6 @@ const emit = defineEmits<{
 const optionsOpen = ref(false)
 const optionsTile = shallowRef<MetricTile | null>(null)
 const optionsTrigger = shallowRef<HTMLButtonElement | null>(null)
-const overflowingTiles = ref<Record<string, boolean>>({})
 const columnSelector = useTemplateRef('columnSelector')
 
 function closeOptions() {
@@ -200,102 +180,11 @@ function selectSlot(slot: Slot) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
       gap: 6px;
-
-      .tile-option {
-        --selection-tile-main-padding: 2px 6px;
-        --selection-tile-gap: 8px;
-
-        &.with-subtitle {
-          --selection-tile-main-padding: 7px 6px;
-        }
-      }
-
-      .tile-option {
-
-        .tile-text {
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-          min-width: 0;
-        }
-
-        .tile-subtitle {
-          color: rgba(255, 255, 255, 0.45);
-          font-size: 11px;
-          line-height: 1.3;
-        }
-
-        .selection-value {
-          flex: none;
-          margin-left: auto;
-          color: rgba(255, 255, 255, 0.55);
-          font-size: 11px;
-          white-space: nowrap;
-        }
-
-        .tile-icon {
-          flex: none;
-          width: 34px;
-          height: 34px;
-          margin: -2px;
-        }
-      }
     }
   }
 
-  &.modal-mode {
-    .category {
-
-      --selection-tile-action-width: 35px;
-
-      .category-heading {
-        font-size: 16px;
-      }
-
-      .tiles {
-
-        .tile-option {
-          --selection-tile-main-padding: 4px 10px;
-
-          .tile-text {
-            font-size: 16px;
-            line-height: 1.2;
-          }
-
-          .tile-icon {
-            width: 40px;
-            height: 40px;
-            margin: -3px;
-          }
-
-          .tile-subtitle {
-            font-size: 13px;
-          }
-
-          .selection-value {
-            font-size: 13px;
-          }
-
-        }
-      }
-    }
+  &.modal-mode .category-heading {
+    font-size: 16px;
   }
-}
-
-.selection-badge {
-  position: absolute;
-  top: calc(50% - 14px);
-  right: 1px;
-  display: grid;
-  place-items: center;
-  min-width: 12px;
-  height: 12px;
-  padding: 0 2px;
-  box-sizing: border-box;
-  border-radius: 6px;
-  background: var(--selection-tile-accent, var(--blue-thin-color));
-  color: #fff;
-  font-size: 9px;
-  line-height: 1;
 }
 </style>
