@@ -2,7 +2,7 @@
   <DebugPage
     title="Компактеры и кодек"
     description="Региональные ID, реактивное разрешение и бинарный формат compare."
-    source="src/shared/game/encoding/ · src/shared/utils/encoding/ · src/pages/services/pages/vehicles/comparison/query/codec/">
+    source="src/shared/game/encoding/ · src/shared/utils/encoding/ · src/pages/services/pages/statistics/vehicles/comparison/query/codec/">
     <DebugSection title="Игровые значения" id="compact">
       <div class="debug-row">
         <label class="debug-control">Сущность
@@ -83,12 +83,12 @@ import { vehicleCatalog } from '@/shared/game/domain/vehicles/catalog'
 import { arenaCompactor } from '@/shared/game/encoding/arenas'
 import { arenaCatalog } from '@/shared/game/domain/arenas/catalog'
 import { battleModeCompactor } from '@/shared/game/encoding/battleModes/battleModes'
-import type { SavedComparisonSource } from '@/pages/services/pages/vehicles/comparison/query/state'
-import { deserializeComparison } from '@/pages/services/pages/vehicles/comparison/query/codec/codec'
-import { serializeComparison } from '@/pages/services/pages/vehicles/comparison/query/codec/serialize'
-import { comparisonAnnotationsParam, comparisonAnnotationState } from '@/pages/services/pages/shared/comparison/annotations'
-import { comparisonSettingsParams, type ComparisonSettings } from '@/pages/services/pages/vehicles/comparison/query/settings'
-import { createVehicleFilters } from '@/pages/services/pages/vehicles/filters/types'
+import type { SavedComparisonSource } from '@/pages/services/pages/statistics/vehicles/comparison/query/state'
+import { deserializeComparison } from '@/pages/services/pages/statistics/vehicles/comparison/query/codec/codec'
+import { serializeComparison } from '@/pages/services/pages/statistics/vehicles/comparison/query/codec/serialize'
+import { comparisonAnnotationsParam, comparisonAnnotationState } from '@/pages/services/pages/statistics/shared/comparison/annotations'
+import { comparisonSettingsParams, type ComparisonSettings } from '@/pages/services/pages/statistics/vehicles/comparison/query/settings'
+import { createVehicleFilters } from '@/pages/services/pages/statistics/vehicles/filters/types'
 import { decodeBase62 } from '@/shared/utils/encoding/base62'
 
 const compactors = { vehicle: vehicleCompactor, arena: arenaCompactor, battleMode: battleModeCompactor }

@@ -65,8 +65,8 @@
 <script setup lang="ts">
 import { computed, markRaw, ref, watch } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
-import HistoryAverageOptions from '@/pages/services/pages/shared/history/period/HistoryAverageOptions.vue'
-import type { HistoryAverageWindow } from '@/pages/services/pages/shared/history/period/historyStep'
+import HistoryAverageOptions from '@/pages/services/pages/statistics/shared/history/period/HistoryAverageOptions.vue'
+import type { HistoryAverageWindow } from '@/pages/services/pages/statistics/shared/history/period/historyStep'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import { TimeSeriesChart } from '@/shared/ui/chart/timeSeries/chart/TimeSeriesChart'
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'

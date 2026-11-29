@@ -22,8 +22,9 @@ src/
   pages/            — страницы по разделам сайта; внутри — компоненты и логика раздела
     infographics/   — сессионная статистика, Натиск
     services/       — сервисы
-      pages/        — статистика техники и карт, мастера и отметки
-        shared/     — общие компоненты страниц сервисов
+      pages/        — страницы сервисов
+        statistics/ — статистика техники и карт, знаки классности и отметки
+          shared/   — общий код страниц статистики
         archive/    — архивные страницы сервисов
       legacy/       — старые сервисы
     shared/         — общий каркас страниц: шапка, боковая панель и прочее
@@ -47,7 +48,7 @@ src/
 
 Код конкретной страницы хранится рядом с ней; общий для раздела — внутри этого раздела. Переиспользуемый между разделами код находится в `shared/`. Переносимые UI-примитивы относятся к `uiKit/`, их настройка под сайт — к `ui/`. Компоненты называются `PascalCase.vue`, composable — `useXxx.ts`.
 
-[Карты](../src/pages/services/pages/maps/) и [техника](../src/pages/services/pages/vehicles/) организованы по папкам `filters/`, `table/`, `metrics/`, `history/` и `comparison/`. Общие элементы находятся в [services/pages/shared](../src/pages/services/pages/shared/).
+[Карты](../src/pages/services/pages/statistics/maps/) и [техника](../src/pages/services/pages/statistics/vehicles/) организованы по папкам `filters/`, `table/`, `metrics/`, `history/` и `comparison/`. Отметки и знаки классности используют [один модуль](../src/pages/services/pages/statistics/vehicleAchievements/). Общий код этих страниц находится в [statistics/shared](../src/pages/services/pages/statistics/shared/).
 
 ## Точки входа
 
@@ -59,7 +60,7 @@ src/
 | Привязки и анимация линий, маркеров и тултипа | [InteractionBinding](../src/shared/uiKit/chart/universalChart/interaction/core/InteractionBinding.ts), [InteractionPresentation](../src/shared/uiKit/chart/universalChart/interaction/composable/presentation/InteractionPresentation.ts), настройки `/debug/time-series#interaction-presentation` и `/debug/chart/interaction#interaction-presentation` |
 | Работать с URL-параметрами | [useQueryStorage.ts](../src/shared/uiKit/queryStorage/useQueryStorage.ts), готовые определения в [params.ts](../src/shared/uiKit/queryStorage/params.ts); параметры страницы объявляются рядом с ней |
 | Загрузить данные | [db/index.ts](../src/db/index.ts): `queryComputed`, `queryAsync`, `query`; SQL и типы результатов — у потребителей, актуальная схема таблиц — в самой БД |
-| Изменить формат ссылок сравнения | Кодеки [техники](../src/pages/services/pages/vehicles/comparison/query/codec/) и [карт](../src/pages/services/pages/maps/comparison/codec/), [общая упаковка сравнения](../src/pages/services/pages/shared/comparison/codec/), [бинарные примитивы](../src/shared/utils/encoding/) и [игровые компактеры](../src/shared/game/encoding/) |
+| Изменить формат ссылок сравнения | Кодеки [техники](../src/pages/services/pages/statistics/vehicles/comparison/query/codec/) и [карт](../src/pages/services/pages/statistics/maps/comparison/codec/), [общая упаковка сравнения](../src/pages/services/pages/statistics/shared/comparison/codec/), [бинарные примитивы](../src/shared/utils/encoding/) и [игровые компактеры](../src/shared/game/encoding/) |
 | Работать с Open Graph | Механизм — [meta/](../src/meta/), общий дизайн — [shared/ui/meta/](../src/shared/ui/meta/), карточки страниц — рядом со страницами, студия — [pages/metaStudio/](../src/pages/metaStudio/) |
 | Изменить сборку или окружение | [vite.config.ts](../vite.config.ts), [vite-env.d.ts](../src/vite-env.d.ts), [build-meta.sh](../build-meta.sh), [workflows/](../.github/workflows/) |
 
