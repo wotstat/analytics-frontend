@@ -41,8 +41,8 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
     className: string
     points: readonly (T | null)[]
     area?: TimeSeries<T>['area']
-    enabled: boolean
   }>()
+  private enabledSeriesTags: ReadonlySet<string> | null = null
   private readonly plot = new PlotGroup()
 
   private readonly interaction = new InteractionController()
@@ -110,9 +110,22 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
 
   get series(): readonly TimeSeries<T>[] { return this.seriesData.value }
 
-  setSeries(series: readonly TimeSeries<T>[]) {
+  setEnabledSeries(tags: Iterable<string>) {
+    const enabled = new Set(tags)
+    this.enabledSeriesTags = enabled
+    const series = this.series
+    if (series.every(item => (item.enabled !== false) === enabled.has(item.tag))) return
+
+    this.tooltipCtx.value = null
+    for (const [tag, { plot }] of this.seriesState) plot.isEnabled = enabled.has(tag)
+    this.seriesData.value = series.map(item => ({ ...item, enabled: enabled.has(item.tag) }))
+  }
+
+  setSeries(data: readonly TimeSeries<T>[]) {
     this.tooltipCtx.value = null
 
+    const enabledTags = this.enabledSeriesTags
+    const series = enabledTags ? data.map(item => ({ ...item, enabled: enabledTags.has(item.tag) })) : data
     const seriesByTag = new Map(series.map(item => [item.tag, item]))
     let changed = false
 
@@ -135,21 +148,21 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
           return new AutoLine<T>({ ...options, classes: ['time-series-line', className] })
         })()
 
-        state = { plot, className, points: [], enabled: false }
+        plot.isEnabled = item.enabled !== false
+        state = { plot, className, points: [] }
         this.seriesState.set(item.tag, state)
         this.plot.addPlot(plot)
         changed = true
       }
 
-      const enabled = item.enabled !== false
-      if (state.enabled !== enabled || (enabled && (state.points !== item.points || state.area !== item.area))) {
-        const points = enabled ? [...item.points] : []
-        if (state.plot instanceof AutoLineArea) state.plot.setPoints(points, enabled && item.area ? [...item.area] : [])
-        else state.plot.setPoints(points)
-      }
+      state.plot.isEnabled = item.enabled !== false
+      if (state.points === item.points && state.area === item.area) continue
+
+      const points = [...item.points]
+      if (state.plot instanceof AutoLineArea) state.plot.setPoints(points, [...(item.area ?? [])])
+      else state.plot.setPoints(points)
       state.points = item.points
       state.area = item.area
-      state.enabled = enabled
     }
 
     if (changed) this.updateInteractions()
@@ -244,9 +257,11 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
     const callbacks = new CallbackComponent()
     callbacks.on('click', event => {
       if (!this.onSeriesClick.hasListeners) return
-      const selectedMarker = rangeMarkers?.hitAt(event.point)
-      const hit = selectedMarker ?? event.frame.resolve(plotSelection)[0]
-      if (typeof hit?.interactionTag === 'string') this.onSeriesClick.emit({ tag: hit.interactionTag, event })
+
+      let tag = rangeMarkers?.hitAt(event.point)?.interactionTag
+      if (typeof tag !== 'string' || !this.seriesState.get(tag)?.plot.isEnabled)
+        tag = event.frame.resolve(plotSelection)[0]?.interactionTag
+      if (typeof tag === 'string') this.onSeriesClick.emit({ tag, event })
     })
 
     let highlight: Highlight | null = null

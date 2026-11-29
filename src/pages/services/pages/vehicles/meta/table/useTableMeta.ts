@@ -5,7 +5,7 @@ import { arenaCatalog } from '@/shared/game/domain/arenas/catalog'
 import { createVehicleNameFilter } from '@/shared/game/components/vehicles/vehicleSearch'
 import { vehicleName } from '../../shared/vehicleName'
 import { vehicleStatisticsQueries } from '../../shared/vehicleStatisticsQuery'
-import { defaultVehicleStatisticsFromDay } from '../../shared/vehicleStatisticsPeriod'
+import { battleStatisticsFromDay } from '../../../shared/history/period/battleStatisticsDates'
 import { useVehicleTableStatistics } from '../../table/useVehicleTableStatistics'
 import { useVehicleSorting } from '../../table/utils/useVehicleSorting'
 import type { Slot } from '../../metrics/catalog/vehicleMetrics'
@@ -38,7 +38,7 @@ export function useTableMeta(params: VehiclesMetaParams, beforeDay: string) {
   const rows = computed(() => {
     const match = createVehicleNameFilter(table.search)
     return statistics.value.data.filter(row => {
-      if (row.day < defaultVehicleStatisticsFromDay || match(vehicleName(row)) === null) return false
+      if (row.day < battleStatisticsFromDay || match(vehicleName(row)) === null) return false
       if (table.levels.size && !table.levels.has(row.tankLevel!)) return false
       if (table.types.size && ![...table.types].some(type => type === row.tankType)) return false
       if (table.nations.size && ![...table.nations].some(nation => nation === row.tankTag?.split(':')[0])) return false

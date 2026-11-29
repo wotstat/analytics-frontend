@@ -112,16 +112,20 @@ const legend = useLegend(sources)
 const chart = markRaw(new TimeSeriesChart<DemoPoint>(legend.highlightSync))
 const viewport = new TimeSeriesViewport(chart)
 const start = utcDayStart('2026-01-01')
-const series = computed(() => sources.value.map((source, index) => ({
-  tag: source.tag, enabled: legend.isEnabled(source),
-  points: state.value !== 'ready' || (partial.value && index > 0) ? [] : Array.from({ length: 90 }, (_, i) =>
-    i % 17 === index % 17 ? null : {
-      x: start + i * DAY, y: (80 + index * 20 + Math.sin(i * 0.3 + index) * 20) / (metric.value === 'percent' ? 10 : 1),
-      date: utcDayString(start + i * DAY),
-    }),
-})))
-const hasValues = computed(() => series.value.some(source => source.enabled && source.points.length > 0))
+const series = computed(() => sources.value.map(({ tag }, index) => {
+  if (state.value !== 'ready' || (partial.value && index > 0)) return { tag, points: [] }
 
+  const scale = metric.value === 'percent' ? 10 : 1
+  const points = Array.from({ length: 90 }, (_, i) => {
+    if (i % 17 === index % 17) return null
+    const x = start + i * DAY
+    return { x, y: (80 + index * 20 + Math.sin(i * 0.3 + index) * 20) / scale, date: utcDayString(x) }
+  })
+  return { tag, points }
+}))
+const hasValues = computed(() => series.value.some(source => legend.isEnabled(source) && source.points.length > 0))
+
+watch(legend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
 watch(series, value => chart.setSeries(value), { immediate: true })
 watch(metric, () => chart.setValueFormat({ formatValue, fractional: metric.value === 'percent', minValue: 0 }), { immediate: true })
 viewport.update({ range: { minX: start, maxX: start + 90 * DAY }, minWindow: 3 * DAY })

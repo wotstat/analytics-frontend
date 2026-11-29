@@ -8,7 +8,7 @@ import { labelCandidates } from '@/shared/uiKit/chart/universalChart/labels/auto
 import { TicksByLabels } from '@/shared/uiKit/chart/universalChart/ticks/TicksByLabels'
 import type { Point } from '@/shared/uiKit/chart/universalChart/utils/Point'
 import type { VehicleHistoryPeriod } from '../../../shared/types'
-import { defaultVehicleStatisticsFromDay } from '../../../shared/vehicleStatisticsPeriod'
+import { battleStatisticsFromDay } from '../../../../shared/history/period/battleStatisticsDates'
 import type { Slot } from '../../../metrics/catalog/vehicleMetrics'
 import { formatMetaSlotValue } from '../../utils/format'
 import { nextHistoryPeriod, type HistoryStep, type HistoryAverageWindow } from '../../../../shared/history/period/historyStep'
@@ -35,7 +35,7 @@ function timeAxis(from: number, until: number) {
 
 export class MetaHistoryChart extends UniversalChart {
   constructor(series: MetaHistorySeries[], slot: Slot, until: number,
-    { fromDay = defaultVehicleStatisticsFromDay, step: historyStep = 'day', averageWindow = 3 }: MetaHistoryOptions = {}) {
+    { fromDay = battleStatisticsFromDay, step: historyStep = 'day', averageWindow = 3 }: MetaHistoryOptions = {}) {
     super({ layoutVariant: 'vertical', renderManager: globalChartRenderManagerSteps4, minLayoutSize: { top: 14, right: 12 } })
 
     const from = Date.parse(`${fromDay}T00:00:00Z`)

@@ -184,8 +184,9 @@ watch([color, explicitColor], ([value, explicit]) => chart.setSeriesColors([
   { tag: 'source-0', color: explicit ? value : undefined },
   { tag: 'source-1', color: seriesColor(1) },
 ]), { immediate: true })
-watch([preparedData, second], () => chart.setSeries(preparedData.value.map((points, index) => ({
-  tag: `source-${index}`, points, enabled: index === 0 || second.value,
+watch(second, visible => chart.setEnabledSeries(visible ? ['source-0', 'source-1'] : ['source-0']), { immediate: true })
+watch(preparedData, data => chart.setSeries(data.map((points, index) => ({
+  tag: `source-${index}`, points,
 }))), { immediate: true })
 watch([range, step, minWindowPeriods], () => viewport.update({
   range: range.value,

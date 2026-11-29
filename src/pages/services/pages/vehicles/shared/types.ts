@@ -21,7 +21,6 @@ export type VehicleHistorySeries = {
   tag: string
   history: VehicleHistoryPeriod[]
   slot?: Slot
-  enabled?: boolean
 }
 
 export type VehicleThresholds = {

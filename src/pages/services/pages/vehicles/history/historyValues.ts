@@ -1,9 +1,7 @@
 import { availableSlots, type Slot } from '../metrics/catalog/vehicleMetrics'
 import type { VehicleHistoryPeriod, VehicleThresholds } from '../shared/types'
 import { historyDayStart, nextHistoryPeriod, type HistoryStep } from '../../shared/history/period/historyStep'
-import { hasServerOutageOver } from '@/shared/wotstat/serverOutages'
-
-const INCOMPLETE_DAY_THRESHOLD_MS = 3 * 60 * 60 * 1000
+import { isIncompleteHistoryDay } from '../../shared/history/period/incompleteHistoryDay'
 
 export function applyHistoryFilters(rows: readonly VehicleHistoryPeriod[], slot: Slot, thresholds: VehicleThresholds,
   step: HistoryStep, fromDay: string | null = null) {
@@ -13,7 +11,7 @@ export function applyHistoryFilters(rows: readonly VehicleHistoryPeriod[], slot:
   if (!history.battleSample && !history.outages) return [...visibleRows]
 
   return visibleRows.map(row => {
-    const incompleteDay = history.outages && step === 'day' && hasServerOutageOver(row.periodStart, INCOMPLETE_DAY_THRESHOLD_MS)
+    const incompleteDay = history.outages && isIncompleteHistoryDay(row.periodStart, step)
     const insufficientSample = history.battleSample && ((row.battles ?? 0) <= thresholds.minBattles || (row.playerCount ?? 0) <= thresholds.minPlayers)
     if (!incompleteDay && !insufficientSample) return row
     return { ...row, [slot]: null }

@@ -82,7 +82,7 @@ import { availableSlots, type Slot } from './metrics/catalog/vehicleMetrics.ts'
 import VehicleFilters from './filters/VehicleFilters.vue'
 import { useVehicleQueryStorage } from './filters/useVehicleQueryStorage'
 import { vehicleStatisticsQueries } from './shared/vehicleStatisticsQuery'
-import { defaultVehicleStatisticsFromDay } from './shared/vehicleStatisticsPeriod'
+import { battleStatisticsFromDay } from '../shared/history/period/battleStatisticsDates'
 import { useVehicleTableStatistics } from './table/useVehicleTableStatistics'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import StatisticsBackground from '../shared/StatisticsBackground.vue'
@@ -100,7 +100,7 @@ useVehiclesPageMeta()
 
 const beforeDay = new Date().toISOString().slice(0, 10)
 const fromBeginning = useLocalStorage('vehicles-from-beginning', false)
-const fromDay = computed(() => fromBeginning.value ? null : defaultVehicleStatisticsFromDay)
+const fromDay = computed(() => fromBeginning.value ? null : battleStatisticsFromDay)
 const retry = ref(0)
 const queries = computed(() => vehicleStatisticsQueries(filters.value, grouping.value, period.value, undefined, beforeDay))
 const onlyActual = computed(() => grouping.value === 'tanks' && localFilters.value.onlyActual)

@@ -108,7 +108,6 @@ import type { InteractionTag } from '@/shared/uiKit/chart/universalChart/interac
 import type { ClickInteractionEvent } from '@/shared/uiKit/chart/universalChart/interaction/baseInteractionController/BaseInteractionController'
 import type { VehicleFilters } from '../../vehicles/filters/types'
 import type { VehicleSelection } from '../../vehicles/shared/vehicleGrouping'
-import type { VehicleHistorySeries } from '../../vehicles/shared/types'
 import type { ComparisonSource } from '../../vehicles/comparison/types'
 import { differentComparisonFilters } from '../../vehicles/comparison/utils/comparisonFilters'
 import { comparisonName } from '../../vehicles/comparison/utils/comparisonName'
@@ -210,13 +209,12 @@ const lineLegend = useLegend(() => [...lineItems.value].reverse(), {
 })
 const tooltipLines = computed(() => lineItems.value.filter(line => lineLegend.isEnabled(line)))
 const chart = markRaw(new VehicleHistoryChart(lineLegend.highlightSync))
-const series = computed<VehicleHistorySeries[]>(() => lineItems.value.map(line => ({
-  tag: line.tag,
-  slot: line.slot,
-  history: states.get(line.sourceTag)?.data ?? [],
-  enabled: lineLegend.isEnabled(line),
-})))
-const hasValues = computed(() => series.value.some(line => line.enabled && hasHistoryValues(line.history, line.slot!)))
+const histories = computed(() => props.sources.flatMap(source => {
+  const history = states.get(source.tag)?.data ?? []
+  return definition.value.slots.map(slot => ({ tag: achievementSeriesTag(source.tag, slot), slot, history }))
+}))
+const hasValues = computed(() =>
+  histories.value.some(line => lineLegend.isEnabled(line) && hasHistoryValues(line.history, line.slot)))
 const pending = computed(() => groupItems.value.some(source => source.loading))
 const unresolvedSources = computed(() => props.sources.filter(source => source.resolution === 'error' || source.resolution === 'missing'))
 const failedSources = computed(() => groupItems.value.filter(source => {
@@ -253,8 +251,10 @@ function onSeriesClick({ tag, event }: { tag: string, event: ClickInteractionEve
   groupLegend.setEnabled(targets, false)
 }
 
-watch([series, definition, step, averageWindow], () => {
-  chart.setHistories(series.value, definition.value.slots[0], props.beforeDay, step.value, averageWindow.value)
+watch(lineLegend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
+watch(averageWindow, window => chart.setHistoryAverage(window), { immediate: true })
+watch([histories, definition, step, () => props.beforeDay], ([items, definition, step, beforeDay]) => {
+  chart.setHistories(items, definition.slots[0], beforeDay, step)
 }, { immediate: true })
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })
 </script>

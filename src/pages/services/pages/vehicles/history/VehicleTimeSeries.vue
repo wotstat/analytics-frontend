@@ -145,17 +145,14 @@ const histories = computed<VehicleHistorySeries[]>(() => {
       slot.value, props, step.value, props.fromDay),
   }))
 })
-const series = computed(() => histories.value.map(source => ({
-  ...source,
-  enabled: legend.isEnabled(source),
-})))
 
 const hasValues = computed(() => history.value.status === success &&
-  series.value.some(source => source.enabled !== false &&
-    hasHistoryValues(source.history, slot.value)))
+  histories.value.some(source => legend.isEnabled(source) && hasHistoryValues(source.history, slot.value)))
 
-watch([series, slot, step, averageWindow], () => {
-  chart.setHistories(series.value, slot.value, props.beforeDay, step.value, averageWindow.value)
+watch(legend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
+watch(averageWindow, window => chart.setHistoryAverage(window), { immediate: true })
+watch([histories, slot, step, () => props.beforeDay], ([items, slot, step, beforeDay]) => {
+  chart.setHistories(items, slot, beforeDay, step)
 }, { immediate: true })
 
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })

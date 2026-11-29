@@ -173,12 +173,8 @@ const histories = computed(() => props.sources.map(source => ({
   history: applyHistoryFilters(states.get(source.tag)?.data ?? [], slot.value, props, step.value, props.fromDay),
 })))
 
-const series = computed(() => histories.value.map(source => ({
-  ...source,
-  enabled: legend.isEnabled(source),
-})))
-
-const hasValues = computed(() => series.value.some(source => source.enabled && hasHistoryValues(source.history, slot.value)))
+const hasValues = computed(() =>
+  histories.value.some(source => legend.isEnabled(source) && hasHistoryValues(source.history, slot.value)))
 const pending = computed(() => legendItems.value.some(source => source.loading))
 
 const emptyMessage = computed(() => {
@@ -199,8 +195,10 @@ const emptyTags = computed(() => new Set(histories.value
 
 const emptySources = computed(() => legendItems.value.filter(source => emptyTags.value.has(source.tag)))
 
-watch([series, slot, step, averageWindow], () => {
-  chart.setHistories(series.value, slot.value, props.beforeDay, step.value, averageWindow.value)
+watch(legend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
+watch(averageWindow, window => chart.setHistoryAverage(window), { immediate: true })
+watch([histories, slot, step, () => props.beforeDay], ([items, slot, step, beforeDay]) => {
+  chart.setHistories(items, slot, beforeDay, step)
 }, { immediate: true })
 
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })

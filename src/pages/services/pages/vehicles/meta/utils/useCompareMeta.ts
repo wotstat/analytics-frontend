@@ -7,7 +7,7 @@ import { vehicleCompactor } from '@/shared/game/encoding/vehicles'
 import { arenaCompactor } from '@/shared/game/encoding/arenas'
 import type { VehicleSelection } from '../../shared/vehicleGrouping'
 import { vehicleName } from '../../shared/vehicleName'
-import { defaultVehicleStatisticsFromDay } from '../../shared/vehicleStatisticsPeriod'
+import { battleStatisticsFromDay } from '../../../shared/history/period/battleStatisticsDates'
 import { useVehicleHistories } from '../../history/useVehicleHistories'
 import { applyHistoryFilters } from '../../history/historyValues'
 import { comparisonColor } from '../../../shared/comparison/palette'
@@ -65,7 +65,7 @@ export function useCompareMeta(saved: SavedComparisonSource[], slot: Slot, befor
 
   const series = computed(() => sources.value.map(source => {
     let history = states.get(source.tag)?.data ?? []
-    if (thresholds) history = applyHistoryFilters(history, slot, thresholds, step, defaultVehicleStatisticsFromDay)
+    if (thresholds) history = applyHistoryFilters(history, slot, thresholds, step, battleStatisticsFromDay)
     return { ...source, history }
   }))
 
