@@ -2,11 +2,10 @@ import type { Nation } from '@/shared/game/domain/vehicles/nations'
 import type { VehicleType } from '@/shared/game/domain/vehicles/types'
 
 import { vehicleLevels as gameVehicleLevels } from '@/shared/game/domain/vehicles/types'
+import type { BattleThreshold } from '../../../shared/table/filters/battleThresholds'
 
 export const vehicleLevels = [...gameVehicleLevels]
-export const battleThresholds = [0, 20, 50, 100, 500, 1000] as const
 export const playerThresholds = [0, 10, 30, 50, 100, 500] as const
-export type BattleThreshold = typeof battleThresholds[number]
 export type PlayerThreshold = typeof playerThresholds[number]
 
 export const DEFAULT_MIN_BATTLES: BattleThreshold = 50

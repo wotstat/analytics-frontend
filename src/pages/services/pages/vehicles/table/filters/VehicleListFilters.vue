@@ -1,31 +1,6 @@
 <template>
-  <ToolbarButton
-    ref="trigger"
-    class="filter-trigger"
-    variant="surface"
-    size="large"
-    :active="activeCount > 0"
-    @click="open = !open">
-    <FilterIcon class="filter-icon" />
-    <span v-if="activeCount" class="active-count">{{ activeCount }}</span>
-  </ToolbarButton>
-
-  <ResponsivePanelPopover
-    v-model="open"
-    :target="target"
-    title="Фильтр таблицы"
-    :width="360"
-    :placement="['bottom-start', 'bottom-float', 'top-start']">
-    <template #controls>
-      <ToolbarButton
-        class="reset-button"
-        :icon="Reload"
-        variant="round"
-        :disabled="!activeCount"
-        @click="resetFilters" />
-    </template>
-
-    <template #content="{ isModal }">
+  <TableFiltersPopover :active-count="activeCount" @reset="resetFilters">
+    <template #default="{ isModal }">
       <div class="filters-content" :class="{ 'modal-mode': isModal }">
         <section class="group panel-section">
           <h3 class="group-label">Показывать</h3>
@@ -54,48 +29,35 @@
               class="vehicle-options-row levels mt-font">
               <template #default="{ option }">{{ romanNumberProcessor(option) }}</template>
             </OptionButtons>
-            <label v-if="showTankFilters" class="checkbox-option">
-              <input
-                type="checkbox"
-                :checked="filters.onlyActual"
-                @change="filters = { ...filters, onlyActual: !filters.onlyActual }">
-              Только актуальные
-            </label>
+            <OnlyActualOption
+              v-if="showTankFilters"
+              :model-value="filters.onlyActual"
+              :is-modal="isModal"
+              @update:model-value="filters = { ...filters, onlyActual: $event }" />
           </div>
         </section>
 
-        <div v-if="showThresholds" class="group panel-section">
-          <h3 class="group-label">Боёв больше</h3>
-          <div class="thresholds mt-font">
-            <button v-for="threshold in battleThresholds"
-              :key="threshold"
-              class="option"
-              :class="{ active: filters.minBattles === threshold }"
-              @click="filters = { ...filters, minBattles: threshold }">{{ threshold }}</button>
-          </div>
-        </div>
-
-        <div v-if="showThresholds" class="group panel-section">
-          <h3 class="group-label">Игроков больше</h3>
-          <div class="thresholds mt-font">
-            <button v-for="threshold in playerThresholds"
-              :key="threshold"
-              class="option"
-              :class="{ active: filters.minPlayers === threshold }"
-              @click="filters = { ...filters, minPlayers: threshold }">{{ threshold }}</button>
-          </div>
-        </div>
+        <template v-if="showThresholds">
+          <TableThresholdFilter
+            :model-value="filters.minBattles"
+            :thresholds="battleThresholds"
+            :is-modal="isModal"
+            label="Боёв больше"
+            @update:model-value="filters = { ...filters, minBattles: $event }" />
+          <TableThresholdFilter
+            :model-value="filters.minPlayers"
+            :thresholds="playerThresholds"
+            :is-modal="isModal"
+            label="Игроков больше"
+            @update:model-value="filters = { ...filters, minPlayers: $event }" />
+        </template>
       </div>
     </template>
-  </ResponsivePanelPopover>
+  </TableFiltersPopover>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
-import Reload from '@/assets/icons/reset.svg'
-import FilterIcon from './filter.svg'
-import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
-import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
+import { computed } from 'vue'
 import Nation from '@/shared/game/components/vehicles/nation/Nation.vue'
 import { nationNames, type Nation as NationId } from '@/shared/game/domain/vehicles/nations'
 import VehicleType from '@/shared/game/components/vehicles/vehicleType/VehicleType.vue'
@@ -103,10 +65,14 @@ import { vehicleTypes } from '@/shared/game/domain/vehicles/types'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import { selectOptionWithModifiers } from '@/shared/uiKit/selection/selectOptionWithModifiers'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
+import OnlyActualOption from '../../../shared/table/filters/OnlyActualOption.vue'
+import TableFiltersPopover from '../../../shared/table/filters/TableFiltersPopover.vue'
+import TableThresholdFilter from '../../../shared/table/filters/TableThresholdFilter.vue'
+import { battleThresholds } from '../../../shared/table/filters/battleThresholds'
 import type { VehicleGrouping } from '../../shared/vehicleGrouping'
 import {
   createLocalVehicleFilters, DEFAULT_MIN_BATTLES, DEFAULT_MIN_PLAYERS, DEFAULT_ONLY_ACTUAL,
-  vehicleLevels, battleThresholds, playerThresholds, type LocalVehicleFilters
+  vehicleLevels, playerThresholds, type LocalVehicleFilters
 } from './localFilters'
 
 const filters = defineModel<LocalVehicleFilters>({ required: true })
@@ -127,10 +93,6 @@ const levels = computed({
   get: () => filters.value.levels,
   set: levels => { filters.value = { ...filters.value, levels } },
 })
-
-const open = ref(false)
-const trigger = useTemplateRef<InstanceType<typeof ToolbarButton>>('trigger')
-const target = computed(() => trigger.value?.element ?? null)
 
 const activeCount = computed(() => {
   const { levels, nations, types, onlyActual, minBattles, minPlayers } = filters.value
@@ -168,46 +130,7 @@ function selectNation(nation: NationId, event: MouseEvent) {
 </script>
 
 <style scoped lang="scss">
-.reset-button:disabled {
-  visibility: hidden;
-}
-
-.filter-trigger {
-  position: relative;
-
-  .filter-icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .active-count {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 14px;
-    height: 14px;
-    padding: 0 2px;
-    border-radius: 10px;
-    background: var(--blue-color);
-    color: white;
-    font-size: 10px;
-    line-height: 14px;
-  }
-}
-
 .filters-content {
-  .checkbox-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-
-    input {
-      margin: 0;
-      accent-color: var(--blue-color);
-    }
-  }
-
   .option {
     display: flex;
     flex: 1;
@@ -237,15 +160,6 @@ function selectNation(nation: NationId, event: MouseEvent) {
     --option-button-height: 26px;
     --option-button-padding: 0 3px;
     --option-button-radius: 4px;
-  }
-
-  .thresholds {
-    display: flex;
-    gap: 4px;
-
-    .option {
-      font-size: 14px;
-    }
   }
 
   .group {
@@ -323,25 +237,9 @@ function selectNation(nation: NationId, event: MouseEvent) {
       --option-button-font-size: 16px;
     }
 
-    .thresholds {
-      gap: 6px;
-    }
-
     .levels {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .checkbox-option {
-      min-height: 36px;
-      gap: 10px;
-      font-size: 16px;
-
-      input {
-        flex: none;
-        width: 18px;
-        height: 18px;
-      }
     }
 
     .group .vehicle-options {
