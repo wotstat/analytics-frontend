@@ -129,7 +129,8 @@ export class LinePath {
   getSubpath(): StrokeSubpath | null {
     if (!this.hasStroke) return null
     if (this.subpath) return this.subpath
-    const nodes = this.nodes ?? this.getWasmNodes()
+    // The WASM buffer can grow or be reused by the next render.
+    const nodes = this.nodes ?? this.getWasmNodes()?.slice()
     this.subpath = nodes ? strokeSubpathFromNodes(nodes) : null
     return this.subpath
   }

@@ -3,9 +3,10 @@ import { axisCoordinate, type Axis } from '../../../../utils/Axis'
 import { collectSegmentIntersections, type SectionRange } from '../../../../utils/axisSections'
 
 export type StrokeSubpath = {
+  readonly nodes: Float64Array
   readonly start: Point
-  readonly curves: readonly StrokeCurve[]
-  readonly directions: Readonly<Record<keyof Point, CoordinateDirection>>
+  readonly end: Point
+  readonly directions: Partial<Record<keyof Point, CoordinateDirection>>
 }
 
 type StrokeCurve = { from: Point, to: Point, controls?: readonly [Point, Point] }
@@ -20,30 +21,28 @@ export type StrokeProjection = {
 const AXIS_EPSILON_PX = 0.01
 const TARGET_EPSILON_PX = 0.1
 const CUBIC_EPSILON_PX = 1e-7
+const NODE_SIZE = 6
 
 // Packed endpoints and cubic controls are shared with linePath.zig; no SVG text is involved.
 export function strokeSubpathFromNodes(nodes: Float64Array): StrokeSubpath | null {
   if (nodes.length === 0) return null
-  const start = { x: nodes[0], y: nodes[1] }
-  let cursor = start
-  const curves: StrokeCurve[] = []
-
-  for (let i = 6; i < nodes.length; i += 6) {
-    const end = { x: nodes[i], y: nodes[i + 1] }
-    if (Number.isFinite(nodes[i + 2])) {
-      const c1 = { x: nodes[i + 2], y: nodes[i + 3] }
-      const c2 = { x: nodes[i + 4], y: nodes[i + 5] }
-      curves.push({ from: cursor, to: end, controls: [c1, c2] })
-    } else {
-      curves.push({ from: cursor, to: end })
-    }
-    cursor = end
-  }
-
   return {
-    start, curves,
-    directions: { x: coordinateDirection(curves, 'x'), y: coordinateDirection(curves, 'y') },
+    nodes,
+    start: nodePoint(nodes, 0),
+    end: nodePoint(nodes, nodes.length - NODE_SIZE),
+    directions: {},
   }
+}
+
+function nodePoint(nodes: Float64Array, offset: number): Point {
+  return { x: nodes[offset], y: nodes[offset + 1] }
+}
+
+function strokeCurveAt(nodes: Float64Array, offset: number): StrokeCurve {
+  const from = nodePoint(nodes, offset - NODE_SIZE)
+  const to = nodePoint(nodes, offset)
+  if (!Number.isFinite(nodes[offset + 2])) return { from, to }
+  return { from, to, controls: [nodePoint(nodes, offset + 2), nodePoint(nodes, offset + 4)] }
 }
 
 // Sample where the spring is now; the selected point disambiguates overlapping subpaths.
@@ -54,17 +53,17 @@ export function pointOnSubpathsAtAxis(subpaths: readonly StrokeSubpath[], axis: 
 export function collectSubpathIntersections(subpath: StrokeSubpath, axis: Axis, value: number, intersections: SectionRange[]) {
   const fixed = axisCoordinate(axis)
   const other = fixed === 'x' ? 'y' : 'x'
-  const { start, curves, directions } = subpath
+  const { start, end, nodes } = subpath
 
-  if (curves.length === 0) {
+  if (nodes.length === NODE_SIZE) {
     if (start[fixed] === value) intersections.push([start[other], start[other]])
     return
   }
 
-  const direction = directions[fixed]
+  const direction = subpathDirection(subpath, fixed)
   if (direction === 1 || direction === -1) {
     const first = start[fixed]
-    const last = curves[curves.length - 1].to[fixed]
+    const last = end[fixed]
     if (value < Math.min(first, last) || value > Math.max(first, last)) return
 
     const point = pointOnSubpathAtCoordinate(subpath, fixed, value)
@@ -72,7 +71,9 @@ export function collectSubpathIntersections(subpath: StrokeSubpath, axis: Axis, 
     return
   }
 
-  for (const curve of curves) collectCurveIntersections(curve, axis, value, intersections)
+  for (let offset = NODE_SIZE; offset < nodes.length; offset += NODE_SIZE) {
+    collectCurveIntersections(strokeCurveAt(nodes, offset), axis, value, intersections)
+  }
 }
 
 export function sampleOrNearestAtAxis(subpaths: readonly StrokeSubpath[], axis: Axis, value: number, target: Point, maxAxisDistance = Infinity): Point | null {
@@ -109,31 +110,45 @@ export function sampleOrNearestAtAxis(subpaths: readonly StrokeSubpath[], axis: 
 }
 
 function nearestSubpathEndpoint(subpath: StrokeSubpath, coordinateKey: keyof Point, value: number, maxAxisDistance: number): Point | null {
-  if (subpath.directions[coordinateKey] === null) return null
+  if (subpathDirection(subpath, coordinateKey) === null) return null
   const first = subpath.start
-  const last = subpath.curves.at(-1)?.to ?? first
+  const last = subpath.end
   const firstDistance = Math.abs(value - first[coordinateKey])
   const lastDistance = Math.abs(value - last[coordinateKey])
   const nearest = firstDistance <= lastDistance ? first : last
   return Math.abs(value - nearest[coordinateKey]) <= maxAxisDistance ? nearest : null
 }
 
-function coordinateDirection(curves: readonly StrokeCurve[], coordinateKey: keyof Point): CoordinateDirection {
+export function subpathDirection(subpath: StrokeSubpath, coordinateKey: keyof Point): CoordinateDirection {
+  const cached = subpath.directions[coordinateKey]
+  if (cached !== undefined) return cached
+  return subpath.directions[coordinateKey] = coordinateDirection(subpath.nodes, coordinateKey === 'x' ? 0 : 1)
+}
+
+function coordinateDirection(nodes: Float64Array, axisOffset: 0 | 1): CoordinateDirection {
   let direction: CoordinateDirection = 0
-  const other = coordinateKey === 'x' ? 'y' : 'x'
+  const otherOffset = 1 - axisOffset
 
-  for (const curve of curves) {
-    const points = [...(curve.controls ?? []), curve.to]
-    if (curve.from[coordinateKey] === curve.to[coordinateKey] && points.some(p => p[other] !== curve.from[other])) return null
+  for (let offset = NODE_SIZE; offset < nodes.length; offset += NODE_SIZE) {
+    const from = nodes[offset - NODE_SIZE + axisOffset]
+    const to = nodes[offset + axisOffset]
+    const cubic = Number.isFinite(nodes[offset + 2])
+    const first = cubic ? nodes[offset + 2 + axisOffset] : from
+    const second = cubic ? nodes[offset + 4 + axisOffset] : to
 
-    let previous = curve.from[coordinateKey]
-    for (const point of points) {
-      const delta = point[coordinateKey] - previous
-      previous = point[coordinateKey]
-      if (delta === 0) continue
-      const sign = delta > 0 ? 1 : -1
-      if (direction !== 0 && direction !== sign) return null
-      direction = sign
+    if (from === to) {
+      const other = nodes[offset - NODE_SIZE + otherOffset]
+      if (nodes[offset + otherOffset] !== other) return null
+      if (cubic && (nodes[offset + 2 + otherOffset] !== other || nodes[offset + 4 + otherOffset] !== other)) return null
+    }
+
+    if (from <= first && first <= second && second <= to) {
+      if (from === to) continue
+      if (direction === -1) return null
+      direction = 1
+    } else {
+      if (from < first || first < second || second < to || direction === 1) return null
+      direction = -1
     }
   }
 
@@ -141,11 +156,11 @@ function coordinateDirection(curves: readonly StrokeCurve[], coordinateKey: keyo
 }
 
 function pointOnSubpathAtCoordinate(subpath: StrokeSubpath, coordinateKey: keyof Point, value: number): Point | null {
-  const direction = subpath.directions[coordinateKey]
+  const direction = subpathDirection(subpath, coordinateKey)
   if (direction === null || !Number.isFinite(value)) return null
 
   const first = subpath.start
-  const last = subpath.curves.at(-1)?.to ?? first
+  const last = subpath.end
   if (direction === 0) {
     if (Math.abs(value - first[coordinateKey]) <= AXIS_EPSILON_PX) return { ...first, [coordinateKey]: value }
     return null
@@ -158,15 +173,16 @@ function pointOnSubpathAtCoordinate(subpath: StrokeSubpath, coordinateKey: keyof
   if (position <= start) return { ...first, [coordinateKey]: value }
   if (position >= end) return { ...last, [coordinateKey]: value }
 
-  let low = 0
-  let high = subpath.curves.length - 1
+  let low = 1
+  let high = subpath.nodes.length / NODE_SIZE - 1
+  const axisOffset = coordinateKey === 'x' ? 0 : 1
   while (low < high) {
     const mid = (low + high) >>> 1
-    if (subpath.curves[mid].to[coordinateKey] * direction < position) low = mid + 1
+    if (subpath.nodes[mid * NODE_SIZE + axisOffset] * direction < position) low = mid + 1
     else high = mid
   }
 
-  const curve = subpath.curves[low]
+  const curve = strokeCurveAt(subpath.nodes, low * NODE_SIZE)
   if (!curve.controls) {
     const t = (value - curve.from[coordinateKey]) / (curve.to[coordinateKey] - curve.from[coordinateKey])
     return {

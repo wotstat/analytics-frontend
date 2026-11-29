@@ -44,6 +44,7 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
     this.setColor(options.color)
     this.interaction = new AutoLineAreaInteractionSource({
       isActive: () => this.isActive,
+      isLinear: () => !this.options.smoothingMethod && !this.options.smoothing,
       points: () => this.topPoints,
       subpaths: () => this.topPathSegments.flatMap(path => path.getSubpath() ?? []),
       target: () => this.area,
