@@ -18,68 +18,63 @@
           :style="{ '--panel-heading-color': category.color }">
           <h3>{{ category.title }}</h3>
           <div class="tiles">
-            <SelectionTile v-for="metric in category.metrics"
+            <MetricSelectionTile v-for="metric in category.metrics"
               :key="metric.id"
-              class="tile"
-              :class="{ 'with-subtitle': metric.subtitle }"
-              :accent-color="metric.color"
-              v-tooltip="{ text: metric.label, disabled: !open || !overflowingTiles[metric.id], placement: ['top-float', 'bottom-float'] }"
-              :selected="selectedAggregations(metric.id).length > 0"
+              :metric
+              :is-modal
+              :show-tooltips="open"
+              :selected="selectedVariants(metric.id).length > 0"
               :disabled="isTileDisabled(metric.id)"
-              report-disabled-click
               :action="!!(metric.aggregations || metric.delta)"
               :action-open="optionsOpen && optionsMetric === metric.id"
-              :action-active="deltaMetrics.includes(metric.id) || selectedAggregations(metric.id).some(value => value !== 'value')"
+              :action-active="selectedVariants(metric.id).some(slot => slot.delta || slot.aggregation !== 'value')"
+              :selection-count="selectedVariants(metric.id).length"
+              :variant="tileLabel(metric.id)"
+              :variant-tooltip="showDeltaOnTile(metric.id) ? mapDeltaLabel : undefined"
               @pointerenter="hoverTile(metric.id, $event)"
               @pointerleave="selector?.setLimitHovered(false)"
               @disabled-click="selector?.showLimitFeedback()"
               @select="selectMetric(metric.id)"
               @action="openOptions(metric.id, $event)">
-              <Icon :icon="metric.icon" class="icon" :style="{ color: metric.color }" />
-              <span class="text">
-                <MetricLabel :text="metric.label" @overflow="overflowingTiles[metric.id] = $event" />
-                <span v-if="metric.subtitle" class="subtitle">{{ metric.subtitle }}</span>
-              </span>
-              <span v-if="deltaMetrics.includes(metric.id) || tileLabel(metric.id)"
-                class="variant"
-                v-tooltip="{ text: mapDeltaLabel, disabled: !open || !deltaMetrics.includes(metric.id) }">
-                <DeltaIcon v-if="deltaMetrics.includes(metric.id)" width="12" height="12" />
-                {{ tileLabel(metric.id) }}
-              </span>
-              <template #action>
-                <EllipsisIcon width="18" height="18" />
-                <span v-if="selectedAggregations(metric.id).length > 1"
-                  class="selection-count"
-                  :style="{ color: metric.badgeTextColor }">
-                  {{ selectedAggregations(metric.id).length }}
-                </span>
+              <template v-if="showDeltaOnTile(metric.id)" #variant-icon>
+                <DeltaIcon width="12" height="12" />
               </template>
-            </SelectionTile>
+            </MetricSelectionTile>
           </div>
         </section>
       </div>
 
-      <MetricOptionsPopover v-if="optionsMetric"
+      <MetricOptionsPopover v-if="optionsDefinition"
         v-model="optionsOpen"
         :target="optionsTrigger"
-        :label="mapMetrics[optionsMetric].label"
+        :label="optionsDefinition.label"
         :width="300"
-        :color="mapMetrics[optionsMetric].color"
+        :color="optionsDefinition.color"
         :sections="sections"
-        :selected="selectedAggregations(optionsMetric)"
-        :can-select="canSelectAggregation"
-        @select="selectAggregation"
+        :selected="selectedOptions"
+        :can-select="canSelectOption"
+        @select="selectOption"
         @limit-hover="selector?.setLimitHovered($event)"
         @disabled-click="selector?.showLimitFeedback()">
-        <template v-if="mapMetrics[optionsMetric].delta" #toolbar="{ isModal }">
-          <SelectionTile
-            :class="isModal ? 'delta-row' : 'delta-toggle'"
-            v-tooltip="{ text: mapDeltaLabel, disabled: isModal || !optionsOpen }"
-            :selected="deltaMetrics.includes(optionsMetric)"
-            @select="toggleDelta">
-            <DeltaIcon :width="isModal ? 16 : 12" :height="isModal ? 16 : 12" />
-            <span v-if="isModal">{{ mapDeltaLabel }}</span>
-          </SelectionTile>
+        <template v-if="showModeSwitch" #toolbar="{ isModal }">
+          <div class="segments" :class="{ wide: isModal }">
+            <button v-for="mode in aggregationModes"
+              :key="mode.value"
+              type="button"
+              :class="{ active: optionsMode === mode.value }"
+              v-tooltip:mapMetricMode="{ text: mode.label, disabled: !optionsOpen }"
+              @click="optionsMode = mode.value">
+              <Icon v-if="mode.value === 'overall'"
+                :icon="optionsDefinition.icon"
+                class="value-icon"
+                width="16"
+                height="16" />
+              <DeltaIcon v-else width="16" height="16" />
+              <span v-if="selectedCounts[mode.value]" class="selection-count">
+                {{ selectedCounts[mode.value] }}
+              </span>
+            </button>
+          </div>
         </template>
       </MetricOptionsPopover>
     </template>
@@ -88,16 +83,16 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
-import EllipsisIcon from '@/assets/icons/ellipsis.svg'
 import Icon from '@/shared/game/components/efficiencyIcon/Icon.vue'
-import SelectionTile from '@/shared/ui/selectionTile/SelectionTile.vue'
 import type { PlacementParam, PopoverTarget } from '@/shared/uiKit/popover/utils'
 import { aggregationSections, type MetricOptionSection } from '../../shared/columnSelector/utils/aggregations'
 import ColumnSelector from '../../shared/columnSelector/ColumnSelector.vue'
-import MetricLabel from '../../shared/columnSelector/MetricLabel.vue'
+import MetricSelectionTile from '../../shared/columnSelector/MetricSelectionTile.vue'
 import MetricOptionsPopover from '../../shared/columnSelector/MetricOptionsPopover.vue'
 import DeltaIcon from './delta.svg'
 import { mapDeltaLabel, mapMetricCategories, mapMetrics, mapMetricShortLabel, type MapAggregation, type MapMetric, type MapMetricSlot } from './catalog/mapMetrics'
+
+type MapMetricOption = MapAggregation | 'delta'
 
 const props = defineProps<{
   selected: readonly MapMetricSlot[]
@@ -107,7 +102,6 @@ const props = defineProps<{
   placement?: PlacementParam
 }>()
 const open = defineModel<boolean>('open', { default: false })
-const deltaMetrics = defineModel<MapMetric[]>('deltaMetrics', { required: true })
 const emit = defineEmits<{
   select: [slot: MapMetricSlot]
   removeMetric: [metric: MapMetric]
@@ -118,26 +112,54 @@ const selector = useTemplateRef('selector')
 const optionsOpen = ref(false)
 const optionsTrigger = shallowRef<HTMLButtonElement | null>(null)
 const optionsMetric = ref<MapMetric | null>(null)
-const overflowingTiles = ref<Partial<Record<MapMetric, boolean>>>({})
+const optionsDefinition = computed(() => optionsMetric.value ? mapMetrics[optionsMetric.value] : null)
+const showModeSwitch = computed(() => Boolean(optionsDefinition.value?.delta && optionsDefinition.value.aggregations?.length))
+const valuesLabel = 'Значения'
+const aggregationModes = [
+  { value: 'overall', label: valuesLabel },
+  { value: 'delta', label: mapDeltaLabel },
+] as const
+const optionsMode = ref<typeof aggregationModes[number]['value']>('overall')
 
-const sections = computed<MetricOptionSection<MapAggregation>[]>(() => {
-  if (optionsMetric.value === null) return []
-  const metric = mapMetrics[optionsMetric.value]
-  if (metric.aggregations) return aggregationSections<MapAggregation>('value', metric.aggregations, key => key)
+const selectedOptionSlots = computed(() => props.selected.filter(slot => slot.metric === optionsMetric.value))
+const selectedCounts = computed(() => {
+  const delta = selectedOptionSlots.value.filter(slot => slot.delta).length
+  return { overall: selectedOptionSlots.value.length - delta, delta }
+})
+const selectedOptions = computed<MapMetricOption[]>(() => {
+  if (!showModeSwitch.value) return selectedOptionSlots.value.map(slot => slot.delta ? 'delta' : slot.aggregation)
+  return selectedOptionSlots.value
+    .filter(slot => Boolean(slot.delta) === (optionsMode.value === 'delta'))
+    .map(slot => slot.aggregation)
+})
+
+const sections = computed<MetricOptionSection<MapMetricOption>[]>(() => {
+  const metric = optionsDefinition.value
+  if (!metric) return []
+  if (metric.aggregations?.length) return aggregationSections<MapMetricOption>('value', metric.aggregations, key => key)
+  if (metric.delta) return [{ options: [{ value: 'value', label: valuesLabel }, { value: 'delta', label: mapDeltaLabel }] }]
   return [{ options: [{ value: 'value', label: metric.label }] }]
 })
 
-function selectedAggregations(metric: MapMetric) {
-  return props.selected.filter(slot => slot.metric === metric).map(slot => slot.aggregation)
+function selectedVariants(metric: MapMetric) {
+  return props.selected.filter(slot => slot.metric === metric)
+}
+
+function hasDelta(metric: MapMetric) {
+  return selectedVariants(metric).some(slot => slot.delta)
+}
+
+function showDeltaOnTile(metric: MapMetric) {
+  const selected = selectedVariants(metric)
+  return selected.length === 1 && selected[0].delta === true
 }
 
 function isTileDisabled(metric: MapMetric) {
-  return props.maxSlots !== undefined && props.selected.length >= props.maxSlots && !selectedAggregations(metric).length
+  return props.maxSlots !== undefined && props.selected.length >= props.maxSlots && !selectedVariants(metric).length
 }
 
-function canSelectAggregation(aggregation: MapAggregation) {
-  if (props.maxSlots === undefined || props.selected.length < props.maxSlots) return true
-  return props.selected.some(slot => slot.metric === optionsMetric.value && slot.aggregation === aggregation)
+function canSelectOption(option: MapMetricOption) {
+  return props.maxSlots === undefined || props.selected.length < props.maxSlots || selectedOptions.value.includes(option)
 }
 
 function hoverTile(metric: MapMetric, event: PointerEvent) {
@@ -145,9 +167,10 @@ function hoverTile(metric: MapMetric, event: PointerEvent) {
 }
 
 function tileLabel(metric: MapMetric) {
-  const selected = selectedAggregations(metric)
+  const selected = selectedVariants(metric)
   if (selected.length !== 1) return ''
-  return mapMetricShortLabel({ metric, aggregation: selected[0] })
+  if (selected[0].aggregation === 'value' && mapMetrics[metric].aggregations?.length) return 'Сред.'
+  return mapMetricShortLabel(selected[0])
 }
 
 function openOptions(metric: MapMetric, event: MouseEvent) {
@@ -157,13 +180,14 @@ function openOptions(metric: MapMetric, event: MouseEvent) {
   }
 
   optionsMetric.value = metric
+  optionsMode.value = showModeSwitch.value && props.maxSlots === undefined && hasDelta(metric) ? 'delta' : 'overall'
   optionsTrigger.value = event.currentTarget as HTMLButtonElement
   optionsOpen.value = true
 }
 
 function selectMetric(metric: MapMetric) {
   optionsOpen.value = false
-  if (props.maxSlots !== undefined && selectedAggregations(metric).length) {
+  if (props.maxSlots !== undefined && selectedVariants(metric).length) {
     selector.value?.acceptLimitTip()
     emit('removeMetric', metric)
     return
@@ -172,19 +196,13 @@ function selectMetric(metric: MapMetric) {
   emit('select', { metric, aggregation: 'value' })
 }
 
-function selectAggregation(aggregation: MapAggregation) {
+function selectOption(option: MapMetricOption) {
   const metric = optionsMetric.value
   if (metric === null) return
-  if (props.maxSlots !== undefined && selectedAggregations(metric).includes(aggregation)) selector.value?.acceptLimitTip()
-  emit('select', { metric, aggregation })
-}
-
-function toggleDelta() {
-  const metric = optionsMetric.value
-  if (metric === null) return
-  deltaMetrics.value = deltaMetrics.value.includes(metric)
-    ? deltaMetrics.value.filter(value => value !== metric)
-    : [...deltaMetrics.value, metric]
+  if (props.maxSlots !== undefined && selectedOptions.value.includes(option)) selector.value?.acceptLimitTip()
+  const aggregation = option === 'delta' ? 'value' : option
+  const delta = option === 'delta' || (showModeSwitch.value && optionsMode.value === 'delta')
+  emit('select', { metric, aggregation, delta: delta ? true : undefined })
 }
 </script>
 
@@ -196,97 +214,69 @@ function toggleDelta() {
     gap: 6px;
   }
 
-  .tile {
-    --selection-tile-main-padding: 2px 6px;
-    --selection-tile-gap: 8px;
+  &.modal-mode h3 {
+    font-size: 16px;
+  }
+}
 
-    &.with-subtitle {
-      --selection-tile-main-padding: 7px 6px;
+.selection-count {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--selection-tile-accent, var(--blue-thin-color));
+  color: white;
+  font-size: 9px;
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    color: rgba(255, 255, 255, 0.55);
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
     }
 
-    .icon {
-      flex: none;
-      width: 34px;
-      height: 34px;
-      margin: -2px;
-    }
-
-    .text {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .subtitle {
-      color: rgba(255, 255, 255, 0.45);
-      font-size: 11px;
-      line-height: 1.3;
-    }
-
-    .variant {
-      display: flex;
-      flex: none;
-      align-items: center;
-      gap: 3px;
-      margin-left: auto;
-      color: rgba(255, 255, 255, 0.55);
-      font-size: 11px;
-      white-space: nowrap;
-    }
-
-    .selection-count {
-      position: absolute;
-      top: calc(50% - 14px);
-      right: 1px;
-      display: grid;
-      place-items: center;
-      min-width: 12px;
-      height: 12px;
-      border-radius: 6px;
-      background: var(--selection-tile-accent, var(--blue-thin-color));
+    &.active {
+      background: rgba(255, 255, 255, 0.14);
       color: white;
-      font-size: 9px;
     }
   }
 
-  &.modal-mode {
-    h3 {
-      font-size: 16px;
-    }
+  .value-icon {
+    transform: scale(1.75);
+  }
 
-    .tile {
-      --selection-tile-main-padding: 4px 10px;
-      --selection-tile-font-size: 16px;
-      --selection-tile-action-width: 35px;
+  .selection-count {
+    top: -3px;
+    right: -3px;
+    line-height: 1;
+  }
 
-      &.with-subtitle {
-        --selection-tile-main-padding: 4px 10px;
-      }
+  &.wide {
+    width: 100%;
 
-      .icon {
-        width: 40px;
-        height: 40px;
-        margin: -3px;
-      }
-
-      .subtitle,
-      .variant {
-        font-size: 13px;
-      }
+    button {
+      min-height: 32px;
     }
   }
-}
-
-.delta-toggle.selection-tile {
-  --selection-tile-min-height: 26px;
-  --selection-tile-main-padding: 3px 7px;
-  --selection-tile-accent-inset: 5px;
-
-  margin-block: min(0px, calc((var(--panel-header-title-line-height, 26px) - 26px) / 2));
-}
-
-.delta-row {
-  --selection-tile-gap: 8px;
 }
 </style>

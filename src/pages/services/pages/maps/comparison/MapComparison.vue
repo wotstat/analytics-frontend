@@ -3,16 +3,18 @@
     <TimeSeriesPanel
       :chart
       :legend
-      :has-values="false"
-      :format-value="value => String(value)"
+      :has-values
+      :format-value
+      :annotation-labels="hasAnnotationLabels"
       marker-style="glow"
       color-editable
       removable
-      @color-change="(item, color) => changeColor(item.tag, color)"
-      @remove="item => remove(item.tag)">
+      @color-change="(item, color) => emit('colorChange', item.tag, color)"
+      @remove="item => emit('remove', item.tag)"
+      @series-click="handleComparisonSeriesClick(legend, $event)">
       <template #header>
         <h2>Сравнение <span v-if="sources.length">{{ sources.length }}</span></h2>
-        <MapMetricSelector v-model="metric" v-model:delta-metrics="deltaMetrics" class="metric-selector" />
+        <MapMetricSelector v-model="metric" class="metric-selector" />
       </template>
 
       <template #toolbar>
@@ -23,63 +25,126 @@
       </template>
 
       <template #actions>
-        <HistoryAnnotationSettings :settings="annotations" :regions />
+        <HistoryAnnotationSettings :settings="annotations" :regions="annotationRegions" />
       </template>
 
-      <template #state>
+      <template v-if="showBalanceTeams" #tooltip="{ ctx }">
+        <SpawnBalanceTooltip
+          :ctx
+          :sources="legend.enabled.value"
+          :game-version="versionForPeriod(ctx.hit.datum.periodEnd)" />
+      </template>
+
+      <template #tooltip-header="{ ctx, horizontal }">
+        <HistoryTooltipHeader
+          :point="ctx.hit.datum"
+          :horizontal
+          :game-version="versionForPeriod(ctx.hit.datum.periodEnd)" />
+      </template>
+
+      <template v-if="!hasValues" #state>
         <template v-if="!sources.length">
           <b class="empty-heading">Сравните карты на одном графике</b>
-          <span>Нажмите «+» рядом с картой в таблице.</span>
+          <span>Нажмите «+» в таблице или в раскрытом графике.</span>
         </template>
-        <span v-else>Для выбранных карт пока нет данных</span>
+        <span v-else>{{ emptyMessage }}</span>
       </template>
 
       <template #legend-actions>
-        <ToolbarButton :icon="ResetIcon" class="reset" @click="sources = []" />
+        <ToolbarButton :icon="ResetIcon" class="reset" @click="emit('clear')" />
+      </template>
+
+      <template #details>
+        <div v-for="source in failedSources" :key="source.tag" class="source-error">
+          <span>{{ source.name }}: не удалось загрузить историю.</span>
+          <button type="button" @click="retrySource(source.tag)">Повторить</button>
+        </div>
+        <div v-for="source in unavailableSources" :key="source.tag" class="source-error">
+          <span>{{ source.name }}: не удалось восстановить данные сравнения.</span>
+        </div>
+        <div v-if="emptySources.length" class="caption">
+          Нет данных: {{ emptySources.map(source => source.name).join(', ') }}
+        </div>
       </template>
     </TimeSeriesPanel>
   </section>
 </template>
 
 <script setup lang="ts">
-import { markRaw, ref } from 'vue'
+import { computed } from 'vue'
+import { isErrorStatus, loading, success } from '@/db'
 import ResetIcon from '@/assets/icons/reset.svg'
-import type { GameRegion } from '@/shared/game/domain/wot'
-import { useLegend, type LegendItem } from '@/shared/ui/chart/legend/useLegend'
-import { TimeSeriesChart } from '@/shared/ui/chart/timeSeries/chart/TimeSeriesChart'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
+import type { InteractionTag } from '@/shared/uiKit/chart/universalChart/interaction/core/InteractionSource'
+import { handleComparisonSeriesClick } from '../../shared/comparison/comparisonSeriesClick'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 import HistoryAnnotationSettings from '../../shared/history/annotations/settings/HistoryAnnotationSettings.vue'
-import { useHistoryAnnotationSettings } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
+import type { HistoryAnnotationState } from '../../shared/history/annotations/settings/useHistoryAnnotationSettings'
 import HistoryToolbarOptions from '../../shared/history/period/HistoryToolbarOptions.vue'
 import type { HistoryAverageWindow, HistoryStep } from '../../shared/history/period/historyStep'
+import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
+import type { MapFilters } from '../filters/mapFilters'
+import { useMapHistories } from '../history/useMapHistories'
 import MapMetricSelector from '../metrics/MapMetricSelector.vue'
-import type { MapMetric, MapMetricSlot } from '../metrics/catalog/mapMetrics'
+import type { MapMetricSlot } from '../metrics/catalog/mapMetrics'
+import type { MapComparisonSource } from './useMapComparison'
+import SpawnBalanceTooltip from './SpawnBalanceTooltip.vue'
 
-defineProps<{ regions: readonly GameRegion[] }>()
-const sources = defineModel<(LegendItem & { tag: string })[]>({ required: true })
+const props = defineProps<{ sources: readonly MapComparisonSource[], filters: MapFilters, beforeDay: string, minBattles: number }>()
+const emit = defineEmits<{
+  colorChange: [tag: string, color: string]
+  visibilityChange: [tags: ReadonlySet<string>]
+  remove: [tag: string]
+  clear: []
+}>()
 
-const metric = ref<MapMetricSlot>({ metric: 'battles', aggregation: 'value' })
-const deltaMetrics = ref<MapMetric[]>([])
-const step = ref<HistoryStep>('day')
-const averageWindow = ref<HistoryAverageWindow>(null)
-const annotations = useHistoryAnnotationSettings()
-const legend = useLegend(() => sources.value)
-const chart = markRaw(new TimeSeriesChart(legend.highlightSync))
+const metric = defineModel<MapMetricSlot>('metric', { required: true })
+const showBalanceTeams = computed(() => metric.value.metric === 'spawnBalance' && !metric.value.delta)
+const step = defineModel<HistoryStep>('step', { required: true })
+const averageWindow = defineModel<HistoryAverageWindow>('averageWindow', { required: true })
+const annotationSettings = defineModel<HistoryAnnotationState>('annotations', { required: true })
+const annotationRegions = computed(() => {
+  if (!props.sources.length) return props.filters.regions
+  return [...new Set(props.sources.flatMap(source => source.filters.regions))]
+})
+const disabledTags = computed<ReadonlySet<InteractionTag>>({
+  get: () => new Set(props.sources.filter(source => !source.enabled).map(source => source.tag)),
+  set: tags => emit('visibilityChange', new Set([...tags].filter((tag): tag is string => typeof tag === 'string'))),
+})
+const { chart, legend, histories, hasValues, status, retrySource, formatValue, annotations, hasAnnotationLabels, versionForPeriod } = useMapHistories(() => ({
+  sources: props.sources.map(source => ({ ...source, loading: source.resolution === 'loading' })),
+  annotationRegions: annotationRegions.value,
+  beforeDay: props.beforeDay,
+  minBattles: props.minBattles,
+  slot: metric.value,
+  delta: metric.value.delta === true,
+  step: step.value,
+  averageWindow: averageWindow.value,
+}), { annotationSettings, disabledTags, includeTooltipVersion: true })
 
-function changeColor(tag: string, color: string) {
-  sources.value = sources.value.map(item => item.tag === tag ? { ...item, color } : item)
-}
-
-function remove(tag: string) {
-  sources.value = sources.value.filter(item => item.tag !== tag)
-}
+const emptyMessage = computed(() => {
+  if (status.value === loading || props.sources.some(source => source.resolution === 'loading')) return 'Загрузка истории…'
+  if (!legend.enabled.value.length) return 'Включите источники в легенде'
+  return 'По выбранным фильтрам нет данных для отображения'
+})
+const unavailableSources = computed(() => props.sources.filter(source => source.resolution === 'missing' || source.resolution === 'error'))
+const failedSources = computed(() => props.sources.filter(source => isErrorStatus(histories.value.get(source.tag)?.status ?? loading)))
+const emptySources = computed(() => props.sources.filter(source => {
+  const history = histories.value.get(source.tag)
+  return history?.status === success && !history.lines.some(line => line.points.some(point => point !== null))
+}))
 </script>
 
 <style scoped lang="scss">
 @use '../../shared/comparison/comparisonPanel.scss' as *;
+@use '../../shared/history/annotations/historyAnnotationStyles.scss' as *;
 
 .map-comparison {
   @include comparison-panel;
+  @include history-chart-annotation-styles;
+
+  :deep(.time-series-panel:has(path.time-series-area.highlighted) path.time-series-area:not(.highlighted)) {
+    opacity: 0.25;
+  }
 }
 </style>

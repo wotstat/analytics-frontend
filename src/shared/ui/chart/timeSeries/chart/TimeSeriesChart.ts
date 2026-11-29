@@ -227,6 +227,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
         }),
       })
     })()
+
     if (rangeMarkers) this.markerOverlays.push(rangeMarkers)
     if (areaRoots.size < plots.length) {
       const binding = rangeMarkers

@@ -5,16 +5,15 @@
     :icon="mapMetrics[slot.metric].icon"
     :label="label"
     :open
-    :tooltip="delta ? mapMetricLabel(slot, true) : undefined"
+    :tooltip="slot.delta ? mapMetricLabel(slot) : undefined"
     @click="open = !open">
     <template #label-suffix>
-      <DeltaIcon v-if="delta" class="delta-icon" width="12" height="12" />
+      <DeltaIcon v-if="slot.delta" class="delta-icon" width="12" height="12" />
     </template>
   </MetricSelectorButton>
 
   <MapMetricOptions
     v-model:open="open"
-    v-model:delta-metrics="deltaMetrics"
     :target="trigger?.element ?? null"
     :placement="['bottom-start', 'bottom-float', 'top-start', 'right-float']"
     title="Выбор метрики"
@@ -28,14 +27,12 @@ import { usePopoverCloseDelay } from '@/shared/uiKit/popover/usePopoverCloseDela
 import MetricSelectorButton from '../../shared/columnSelector/MetricSelectorButton.vue'
 import DeltaIcon from './delta.svg'
 import MapMetricOptions from './MapMetricOptions.vue'
-import { mapMetricLabel, mapMetrics, type MapMetric, type MapMetricSlot } from './catalog/mapMetrics'
+import { mapMetricLabel, mapMetrics, type MapMetricSlot } from './catalog/mapMetrics'
 
 defineOptions({ inheritAttrs: false })
 
 const slot = defineModel<MapMetricSlot>({ required: true })
-const deltaMetrics = defineModel<MapMetric[]>('deltaMetrics', { required: true })
-const delta = computed(() => deltaMetrics.value.includes(slot.value.metric))
-const label = computed(() => mapMetricLabel(slot.value))
+const label = computed(() => mapMetricLabel({ ...slot.value, delta: undefined }))
 const open = ref(false)
 const { closeAfterSelection } = usePopoverCloseDelay(open)
 const trigger = useTemplateRef('trigger')

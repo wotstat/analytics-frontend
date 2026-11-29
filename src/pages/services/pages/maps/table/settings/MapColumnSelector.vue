@@ -1,6 +1,6 @@
 <template>
   <MapMetricOptions
-    v-model:delta-metrics="deltaMetrics"
+    v-model:open="open"
     :selected
     :max-slots
     @select="toggle"
@@ -11,19 +11,18 @@
 
 <script setup lang="ts">
 import MapMetricOptions from '../../metrics/MapMetricOptions.vue'
-import type { MapMetric, MapMetricSlot } from '../../metrics/catalog/mapMetrics'
+import { sameMapSlot, type MapMetric, type MapMetricSlot } from '../../metrics/catalog/mapMetrics'
 
 const props = defineProps<{ maxSlots: number, defaultColumns: readonly MapMetricSlot[] }>()
 const selected = defineModel<MapMetricSlot[]>({ required: true })
-const deltaMetrics = defineModel<MapMetric[]>('deltaMetrics', { required: true })
-
-function toggle({ metric, aggregation }: MapMetricSlot) {
-  const matches = (slot: MapMetricSlot) => slot.metric === metric && slot.aggregation === aggregation
+const open = defineModel<boolean>('open', { default: false })
+function toggle(value: MapMetricSlot) {
+  const matches = (slot: MapMetricSlot) => sameMapSlot(slot, value)
   if (selected.value.some(matches)) {
     selected.value = selected.value.filter(slot => !matches(slot))
     return
   }
-  if (selected.value.length < props.maxSlots) selected.value = [...selected.value, { metric, aggregation }]
+  if (selected.value.length < props.maxSlots) selected.value = [...selected.value, value]
 }
 
 function removeMetric(metric: MapMetric) {
@@ -32,11 +31,9 @@ function removeMetric(metric: MapMetric) {
 
 function clear() {
   selected.value = []
-  deltaMetrics.value = []
 }
 
 function reset() {
   selected.value = [...props.defaultColumns]
-  deltaMetrics.value = []
 }
 </script>

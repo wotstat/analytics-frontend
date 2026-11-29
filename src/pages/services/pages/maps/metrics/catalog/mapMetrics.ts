@@ -1,16 +1,16 @@
 import { aggregations, type Aggregation } from '../../../shared/columnSelector/utils/aggregations'
-import type { MetricTileDefinition } from '../../../shared/columnSelector/utils/metricPresentation'
+import type { MetricPresentation, MetricTileDefinition } from '../../../shared/columnSelector/utils/metricPresentation'
 import { battleMetricCatalog, type BattleMetricDefinition, type BattleMetricSlot } from '../../../shared/battleMetrics/battleMetricCatalog'
 
-type MapMetricPresentation = Pick<MetricTileDefinition, 'label' | 'icon' | 'subtitle' | 'color' | 'badgeTextColor'> & {
+type MapMetricPresentation = Pick<MetricPresentation, 'label' | 'icon' | 'subtitle' | 'color' | 'headingLabel' | 'headingColor'> & Pick<MetricTileDefinition, 'badgeTextColor'> & {
   aggregations?: readonly Aggregation[]
   delta?: boolean
   historyFromDay?: string
 }
 
 const mapOnlyMetrics = [
-  { id: 'spawnBalance', label: 'Баланс респов', icon: 'win', delta: true },
-  { id: 'drawRate', label: 'Ничьи', icon: 'tank-equal' },
+  { id: 'spawnBalance', label: 'Баланс респов', icon: 'winrate', delta: true },
+  { id: 'drawRate', label: 'Ничьи', icon: 'draw' },
   { id: 'captureRate', label: 'Победы захватом базы', icon: 'base-capture', delta: true, historyFromDay: '2026-02-01' },
 ] as const satisfies readonly (MapMetricPresentation & { id: string })[]
 
@@ -33,15 +33,14 @@ export const defaultMapColumns: MapMetricSlot[] = [
 
 type MapMetricDefinition = MapMetricPresentation & { id: MapMetric }
 
-const mapOverviewMetrics: readonly MapMetric[] = ['battles', 'playerCount', 'spawnBalance', 'duration', 'drawRate', 'captureRate']
-
+const mapOverviewMetrics: readonly MapMetric[] = ['battles', 'playerCount', 'spawnBalance', 'drawRate', 'captureRate', 'duration']
 const setupMetrics: readonly MapBattleMetric[] = ['higherTierEnemies', 'sameTierEnemies', 'lowerTierEnemies', 'maxHealth']
 
 function toMapMetric({ id, presentation, aggregations }: BattleMetricDefinition): MapMetricDefinition | null {
   if (id === 'winrate') return null
-  const { label, icon, subtitle, color, badgeTextColor } = presentation
+  const { label, icon, subtitle, color, badgeTextColor, headingLabel, headingColor } = presentation
   return {
-    id, label, icon, subtitle, color, badgeTextColor,
+    id, label, icon, subtitle, color, badgeTextColor, headingLabel, headingColor,
     aggregations: aggregations.length ? aggregations : undefined,
     delta: !mapOverviewMetrics.includes(id) && !setupMetrics.includes(id),
   }
@@ -68,11 +67,11 @@ export function mapBattleSlot(metric: MapBattleMetric, aggregation: MapAggregati
   return aggregation === 'value' ? metric : `${metric}_${aggregation}` as BattleMetricSlot
 }
 
-export function mapMetricLabel({ metric, aggregation }: MapMetricSlot, delta = false) {
+export function mapMetricLabel({ metric, aggregation, delta }: MapMetricSlot) {
   const definition = mapMetrics[metric]
   return [
     definition.label,
-    definition.aggregations && (aggregation === 'value' ? 'Среднее' : aggregations[aggregation].label),
+    definition.aggregations && aggregation !== 'value' && aggregations[aggregation].label,
     delta && mapDeltaLabel,
   ].filter(Boolean).join(' · ')
 }
@@ -89,4 +88,8 @@ export function mapMetricKey({ metric, aggregation, delta }: MapMetricSlot): Map
 export function mapSlotFromKey(key: MapMetricKey): MapMetricSlot {
   const [metric, aggregation, variant] = key.split(':') as [MapMetric, MapAggregation, 'delta'?]
   return variant === 'delta' ? { metric, aggregation, delta: true } : { metric, aggregation }
+}
+
+export function sameMapSlot(left: MapMetricSlot, right: MapMetricSlot) {
+  return left.metric === right.metric && left.aggregation === right.aggregation && left.delta === right.delta
 }

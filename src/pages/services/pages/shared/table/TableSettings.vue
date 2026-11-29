@@ -36,6 +36,7 @@
             <input v-model="extendedPalette" type="checkbox">
             Расширенная палитра
           </label>
+          <slot name="appearance" />
         </div>
         <div class="options panel-section">
           <h3>Сортировка</h3>
@@ -81,7 +82,7 @@ function toggle(event: MouseEvent) {
 
 <style scoped lang="scss">
 .options {
-  .option+.option {
+  :deep(.option + .option) {
     margin-top: 3px;
   }
 
@@ -89,7 +90,7 @@ function toggle(event: MouseEvent) {
     margin-top: 6px;
   }
 
-  .option {
+  :deep(.option) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -113,7 +114,7 @@ function toggle(event: MouseEvent) {
       font-size: 16px;
     }
 
-    .option {
+    :deep(.option) {
       min-height: 25px;
       padding-block: 4px;
       box-sizing: border-box;
