@@ -14,6 +14,13 @@ export function nextTimeSeriesPeriod(start: number, step: TimeSeriesStep): numbe
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 1000
 }
 
+export function timeSeriesPeriodStart(day: string, step: TimeSeriesStep): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  if (step === 'week') date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7)
+  if (step === 'month') date.setUTCDate(1)
+  return date.toISOString().slice(0, 10)
+}
+
 export function timeSeriesPeriodWindow(periodStart: string, step: TimeSeriesStep, beforeDayStart: number) {
   const start = utcDayStart(periodStart)
   const end = Math.min(nextTimeSeriesPeriod(start, step), beforeDayStart)

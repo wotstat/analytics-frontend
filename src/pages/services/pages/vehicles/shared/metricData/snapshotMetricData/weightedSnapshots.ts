@@ -1,10 +1,11 @@
 import { DAILY_CACHE } from '@/db/cache'
+import type { HistoryRange } from '../../../../shared/history/period/historyRanges'
 import type { MetricDateField } from '../../../metrics/utils/metricTypes'
 import { quote } from '../../utils/sql'
 import { vehicleDailyStatisticsTable, vehicleSelectionWhere, vehicleStatisticsWhere } from '../battle/filters'
 import { vehicleGroupingSql } from '../utils/groupingSql'
-import { DAILY_VIEW_HISTORY_CACHE } from '../utils/historyRanges'
-import type { HistoryRange, MetricColumnContext, MetricHistoryContext, MetricHistoryQuery } from '../utils/types'
+import { DAILY_VIEW_HISTORY_CACHE } from '../utils/historyCache'
+import type { MetricColumnContext, MetricHistoryContext, MetricHistoryQuery } from '../utils/types'
 
 const weightedExpressions = (keys: readonly string[]) => keys.map(key =>
   `sum(toFloat64(snapshots.${key}) * weights.battles) / nullIf(sum(weights.battles), 0) as ${key}`)

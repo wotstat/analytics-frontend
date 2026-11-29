@@ -1,5 +1,6 @@
-import type { MetricHistoryContext, HistoryRange, MetricHistoryQuery } from '../utils/types'
-import { DAILY_VIEW_HISTORY_CACHE, vehicleHistoryRanges } from '../utils/historyRanges'
+import { historyRanges, type HistoryRange } from '../../../../shared/history/period/historyRanges'
+import type { MetricHistoryContext, MetricHistoryQuery } from '../utils/types'
+import { DAILY_VIEW_HISTORY_CACHE } from '../utils/historyCache'
 import type { VehicleHistorySplit } from '../../../history/split/historySplit'
 import { vehicleDailyStatisticsTable, vehicleSelectionWhere, vehicleStatisticsWhere } from './filters'
 import { sampleExpressions, selectExpressions, type StatisticExpressions } from './expressions'
@@ -29,7 +30,7 @@ export function battleHistoryQueries({ filters, selection, beforeDay, step, spli
   `
   }
 
-  return vehicleHistoryRanges(beforeDay, step).map(range => {
+  return historyRanges(beforeDay, step).map(range => {
     const daily = range.recent ? dailyTable : null
     return {
       ...range,

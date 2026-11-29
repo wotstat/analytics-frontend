@@ -1,11 +1,11 @@
 import { onScopeDispose, reactive, shallowReactive, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { createConcurrencyGroup, createQueryCache, error, loading, query, success, type CachePolicy, type ConcurrencyGroup, type Status } from '@/db'
-import { resolveCachePolicy } from '@/db/cache'
+import { createConcurrencyGroup, error, loading, success, type CachePolicy, type ConcurrencyGroup, type Status } from '@/db'
 import type { VehicleFilters } from '../filters/types'
 import type { VehicleSelection } from '../shared/vehicleGrouping'
 import type { VehicleHistoryPeriod } from '../shared/types'
 import { VEHICLE_STATISTICS_QUERY_OPTIONS } from '../shared/vehicleStatisticsQuery'
 import { availableSlots, type Slot } from '../metrics/catalog/vehicleMetrics'
+import { createHistoryRequests, historyQueryKey } from '../../shared/history/historyRequests'
 import type { HistoryStep } from '../../shared/history/period/historyStep'
 import type { VehicleHistorySplit } from './split/historySplit'
 import { vehicleHistoryQueries, type VehicleHistoryQueries } from './vehicleHistoryQuery'
@@ -16,7 +16,6 @@ type HistoryState = { status: Status, data: VehicleHistoryPeriod[] }
 type HistoryPlan = { key: string, parts: VehicleHistoryQueries, concurrency: ConcurrencyGroup }
 
 const rowKey = (row: HistoryValues) => JSON.stringify([row.periodStart, row.splitKey ?? null])
-const queryKey = (sql: string, policy: CachePolicy) => JSON.stringify([sql, resolveCachePolicy(policy)?.key])
 
 export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySource[]>, options: {
   beforeDay: string
@@ -26,37 +25,15 @@ export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySo
   const states = shallowReactive(new Map<string, HistoryState>())
   const retries = reactive(new Map<string, number>())
   const plans = new Map<string, HistoryPlan>()
-  const cache = createQueryCache<HistoryValues[]>()
-  const requests = new Map<string, { controller: AbortController, promise: Promise<HistoryValues[]> }>()
+  const requests = createHistoryRequests<HistoryValues>(VEHICLE_STATISTICS_QUERY_OPTIONS)
   const concurrency = createConcurrencyGroup(5)
 
-  function load(sql: string, policy: CachePolicy, concurrency: ConcurrencyGroup) {
-    const key = queryKey(sql, policy)
-    const cached = cache.get(key)
-    if (cached) return Promise.resolve(cached)
-    const pending = requests.get(key)
-    if (pending) return pending.promise
-
-    const controller = new AbortController()
-    const promise = query<HistoryValues>(sql, {
-      ...VEHICLE_STATISTICS_QUERY_OPTIONS,
-      cache: policy,
-      allowCache: true,
-      abortSignal: controller.signal,
-      concurrency,
-    }).then(({ data, cacheExpiresAt }) => {
-      controller.signal.throwIfAborted()
-      cache.set(key, data, cacheExpiresAt)
-      return data
-    }).finally(() => {
-      if (requests.get(key)?.controller === controller) requests.delete(key)
-    })
-    requests.set(key, { controller, promise })
-    return promise
+  function load(sql: string, cache: CachePolicy, concurrency: ConcurrencyGroup) {
+    return requests.load(historyQueryKey(sql, cache), { sql, cache }, concurrency)
   }
 
   function cachedHistory(parts: VehicleHistoryQueries,
-    get = (sql: string, policy: CachePolicy) => cache.get(queryKey(sql, policy))): VehicleHistoryPeriod[] | null {
+    get = (sql: string, policy: CachePolicy) => requests.getCached(historyQueryKey(sql, policy))): VehicleHistoryPeriod[] | null {
     const rows: VehicleHistoryPeriod[] = []
     for (const part of parts) {
       const base = get(part.base, part.cache)
@@ -110,8 +87,9 @@ export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySo
   const stop = watch(() => toValue(sources).map(source => {
     const parts = vehicleHistoryQueries(source.filters, source.selection, options.beforeDay,
       toValue(options.step), source.split ?? null, toValue(options.slot))
-    const queries = parts.map(({ base, metric, cache }) => [base, metric, resolveCachePolicy(cache)?.key])
-    return { tag: source.tag, parts, key: JSON.stringify([queries, retries.get(source.tag) ?? 0]) }
+    const queries = parts.map(({ base, metric, cache }) =>
+      [historyQueryKey(base, cache), metric ? historyQueryKey(metric, cache) : null])
+    return { tag: source.tag, parts, queries, key: JSON.stringify([queries, retries.get(source.tag) ?? 0]) }
   }), histories => {
     const tags = new Set(histories.map(history => history.tag))
     for (const tag of plans.keys()) {
@@ -123,13 +101,8 @@ export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySo
 
     // Один SQL может быть нужен нескольким источникам. Отменяем его только
     // после удаления всех потребителей, включая ожидающие задачи очереди.
-    const wanted = new Set(histories.flatMap(history => history.parts.flatMap(({ base, metric, cache }) =>
-      (metric ? [base, metric] : [base]).map(sql => queryKey(sql, cache)))))
-    for (const [key, request] of requests) {
-      if (wanted.has(key)) continue
-      request.controller.abort()
-      requests.delete(key)
-    }
+    const wanted = new Set(histories.flatMap(history => history.queries.flat()).filter(key => key !== null))
+    requests.retain(wanted)
 
     for (const { tag, key, parts } of histories) {
       if (plans.get(tag)?.key === key) continue
@@ -151,8 +124,7 @@ export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySo
   onScopeDispose(() => {
     stop()
     plans.clear()
-    for (const request of requests.values()) request.controller.abort()
-    requests.clear()
+    requests.retain(new Set())
   })
 
   return { states, retry }

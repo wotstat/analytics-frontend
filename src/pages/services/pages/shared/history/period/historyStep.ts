@@ -7,5 +7,6 @@ export {
   utcDayStart as historyDayStart,
   utcDayString as historyDayString,
   nextTimeSeriesPeriod as nextHistoryPeriod,
+  timeSeriesPeriodStart as historyPeriodStart,
   timeSeriesPeriodWindow as historyPeriodWindow,
 } from '@/shared/ui/chart/timeSeries/utils/timeSeriesTime'

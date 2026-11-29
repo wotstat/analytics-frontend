@@ -1,8 +1,8 @@
 import { DAILY_CACHE, LONG_CACHE } from '@/db/cache'
+import { historyRanges } from '../../../../shared/history/period/historyRanges'
 import type { MetricDateField } from '../../../metrics/utils/metricTypes'
 import { quote } from '../../utils/sql'
 import type { MetricColumnData, MetricData } from '../utils/types'
-import { vehicleHistoryRanges } from '../utils/historyRanges'
 import { weightedSnapshotColumns, weightedSnapshotHistory } from './weightedSnapshots'
 
 // Планки с датой API начинают действовать в игре через два дня.
@@ -45,7 +45,7 @@ export function snapshotMetricData<Key extends string>(key: string, tables: { hi
       if (step === 'day' && selection.tankTag) until.setUTCDate(until.getUTCDate() + 1)
       const historyUntil = until.toISOString().slice(0, 10)
 
-      return vehicleHistoryRanges(historyUntil, step).map(range => {
+      return historyRanges(historyUntil, step).map(range => {
         const where = `region = ${quote(filters.regions[0])}
             and updatedAt < toDateTime(${quote(range.until)}, 'UTC') - toIntervalDay(${historyDayOffset})${range.from === null ? '' : `
             and updatedAt >= toDateTime(${quote(range.from)}, 'UTC') - toIntervalDay(${historyDayOffset})`}`
