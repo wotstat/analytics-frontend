@@ -64,8 +64,15 @@ function isArenaMetric(metric: MapMetric): metric is ArenaMetric {
 function mapConditions(filters: MapFilters) {
   return [
     `stats.region in (${list(filters.regions)})`,
-    ...battleModeConditions(filters.battleModes, 'stats.'),
+    ...battleModeConditions([...new Set(filters.battleModes)].sort(), 'stats.'),
   ]
+}
+
+function playerDailyGrouping({ tankTags, tankTypes, tankLevels, battleModes }: MapFilters) {
+  if (tankTags.length || (tankTypes.length && tankLevels.length)) return null
+  if (!battleModes.length && !tankTypes.length && !tankLevels.length) return null
+  // Каждый срез содержит все участия в боях. Читаем ровно один срез.
+  return tankLevels.length ? 'level' : 'type'
 }
 
 export function mapLatestRowsQuery(filters: MapFilters, beforeDay: string) {
@@ -147,16 +154,22 @@ function mapStatisticsQuery(filters: MapFilters, { metric, aggregation }: MapMet
   }
 
   const groupByTeam = byTeam || delta
+  const dailyGrouping = playerDailyGrouping(filters)
   conditions.push(...vehicles.player)
   if (groupByTeam) conditions.push('stats.team in (1, 2)')
+  if (dailyGrouping) conditions.push(`stats.tankGrouping = '${dailyGrouping}'`)
 
   const expression = (() => {
-    if (metric === 'playerCount') return 'uniqIf(tuple(stats.region, stats.participantId), stats.participantId != 0)'
-    return battleMetricSlots[mapBattleSlot(metric, aggregation)].expression.sql
+    if (metric === 'playerCount') {
+      if (dailyGrouping) return 'uniqCombined64IfMerge(15)(stats.playersState)'
+      return 'uniqIf(tuple(stats.region, stats.participantId), stats.participantId != 0)'
+    }
+    const slot = battleMetricSlots[mapBattleSlot(metric, aggregation)]
+    return dailyGrouping ? slot.expression.dailySql : slot.expression.sql
   })()
   const grouped = `
     select ${fields}${groupByTeam ? ', stats.team as team' : ''}, ${expression} as value
-    from PlayerBattleResults as stats
+    from ${dailyGrouping ? 'PlayerBattleDailyStatisticsByArena' : 'PlayerBattleResults'} as stats
     prewhere ${conditions.join('\n      and ')}
     group by ${groupByTeam ? `${keys}, team` : keys}`
 
