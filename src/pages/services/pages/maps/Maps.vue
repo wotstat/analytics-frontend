@@ -11,12 +11,12 @@ import { comparisonColor } from '../shared/comparison/palette'
 import StatisticsBackground from '../shared/StatisticsBackground.vue'
 import MapComparison from './comparison/MapComparison.vue'
 import MapFilters from './filters/MapFilters.vue'
-import { createMapFilters } from './filters/mapFilters'
+import { useMapQueryStorage } from './filters/useMapQueryStorage'
 import MapTable from './table/MapTable.vue'
 
 useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
 
-const filters = ref(createMapFilters())
+const { filters } = useMapQueryStorage()
 const compared = ref<{ tag: string, name: string, color: string }[]>([])
 const comparedTags = computed(() => new Set(compared.value.map(item => item.tag)))
 

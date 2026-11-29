@@ -20,6 +20,17 @@ export type MapAggregation = 'value' | Aggregation
 export type MapMetricSlot = { metric: MapMetric, aggregation: MapAggregation, delta?: true }
 export type MapMetricKey = `${MapMetric}:${MapAggregation}${'' | ':delta'}`
 
+export const defaultMapColumns: MapMetricSlot[] = [
+  { metric: 'battles', aggregation: 'value' },
+  { metric: 'spawnBalance', aggregation: 'value' },
+  { metric: 'spawnBalance', aggregation: 'value', delta: true },
+  { metric: 'duration', aggregation: 'value' },
+  { metric: 'drawRate', aggregation: 'value' },
+  { metric: 'captureRate', aggregation: 'value' },
+  { metric: 'lifeTime', aggregation: 'value' },
+  { metric: 'assist', aggregation: 'value' },
+]
+
 type MapMetricDefinition = MapMetricPresentation & { id: MapMetric }
 
 const mapOverviewMetrics: readonly MapMetric[] = ['battles', 'playerCount', 'spawnBalance', 'duration', 'drawRate', 'captureRate']
@@ -73,4 +84,9 @@ export function mapMetricShortLabel({ metric, aggregation }: MapMetricSlot) {
 
 export function mapMetricKey({ metric, aggregation, delta }: MapMetricSlot): MapMetricKey {
   return `${metric}:${aggregation}${delta ? ':delta' : ''}`
+}
+
+export function mapSlotFromKey(key: MapMetricKey): MapMetricSlot {
+  const [metric, aggregation, variant] = key.split(':') as [MapMetric, MapAggregation, 'delta'?]
+  return variant === 'delta' ? { metric, aggregation, delta: true } : { metric, aggregation }
 }
