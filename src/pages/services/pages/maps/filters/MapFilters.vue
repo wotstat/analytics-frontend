@@ -1,9 +1,9 @@
 <template>
   <section class="map-filters">
-    <div class="row">
+    <div class="toolbar">
       <RegionSelector v-model:selected="regions" class="region-select" />
 
-      <div class="field mode">
+      <div class="primary-filter">
         <span class="label">Режим</span>
         <BattleModeSelector v-model="battleModes" :regions />
       </div>
@@ -15,35 +15,33 @@
     </div>
 
     <div v-show="expanded" class="advanced-filters">
-      <div class="field tank-selection">
+      <div class="advanced-row">
         <span class="label">Танки</span>
-        <VehicleSelectorBadges v-model="selectedTanks" :game="tankGame" class="tank-badges" />
+        <VehicleSelectorBadges v-model="selectedTanks" :game="tankGame" class="badge-select" />
       </div>
 
-      <div class="row">
-        <div class="field" :class="{ disabled: hasSelectedTanks }">
-          <span class="label">Тип</span>
-          <OptionButtons
-            v-model:selected="tankTypes"
-            :options="vehicleTypes"
-            :disabled="hasSelectedTanks"
-            class="tank-options">
-            <template #default="{ option }">
-              <VehicleTypeIcon :type="option" class="type-icon" />
-            </template>
-          </OptionButtons>
-        </div>
+      <div class="advanced-row" :class="{ disabled: hasSelectedTanks }">
+        <span class="label">Тип</span>
+        <OptionButtons
+          v-model:selected="tankTypes"
+          :options="vehicleTypes"
+          :disabled="hasSelectedTanks"
+          class="tank-options">
+          <template #default="{ option }">
+            <VehicleTypeIcon :type="option" class="type-icon" />
+          </template>
+        </OptionButtons>
+      </div>
 
-        <div class="field level-select" :class="{ disabled: hasSelectedTanks }">
-          <span class="label">Уровень</span>
-          <OptionButtons
-            v-model:selected="tankLevels"
-            :options="vehicleLevels"
-            :disabled="hasSelectedTanks"
-            class="tank-options levels mt-font">
-            <template #default="{ option }">{{ romanNumberProcessor(option) }}</template>
-          </OptionButtons>
-        </div>
+      <div class="advanced-row" :class="{ disabled: hasSelectedTanks }">
+        <span class="label">Уровень</span>
+        <OptionButtons
+          v-model:selected="tankLevels"
+          :options="vehicleLevels"
+          :disabled="hasSelectedTanks"
+          class="tank-options levels mt-font">
+          <template #default="{ option }">{{ romanNumberProcessor(option) }}</template>
+        </OptionButtons>
       </div>
     </div>
   </section>
@@ -101,68 +99,22 @@ function reset() {
 </script>
 
 <style scoped lang="scss">
+@use '../../shared/filters/dataFilters.scss' as *;
+
 .map-filters {
-  --map-filter-height: 24px;
+  @include data-filters;
 
-  margin: 12px 0 24px;
-  font-size: 15px;
-
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
+  .advanced-row.disabled {
+    opacity: 0.45;
   }
 
-  .advanced-filters {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .field {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-
-    &.disabled {
-      opacity: 0.45;
-    }
-  }
-
-  .label {
-    flex: none;
-    color: rgba(255, 255, 255, 0.6);
-  }
-
-  .tank-selection {
-    align-items: flex-start;
-
-    .label {
-      line-height: var(--map-filter-height);
-    }
-
-    .tank-badges {
-      min-width: 0;
-
-      :deep(:is(.badge, .select, .add, .close)) {
-        height: var(--map-filter-height);
-      }
-
-      :deep(.add) {
-        width: var(--map-filter-height);
-      }
-    }
+  .badge-select :deep(.close) {
+    height: var(--advanced-filter-height);
   }
 
   .tank-options {
-    --option-buttons-gap: 4px;
     --option-button-min-width: 26px;
-    --option-button-height: var(--map-filter-height);
+    --option-button-height: var(--advanced-filter-height);
     --option-button-padding: 0 4px;
   }
 
@@ -171,57 +123,17 @@ function reset() {
     height: 14px;
   }
 
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-left: auto;
-  }
-
   @container content (max-width: 600px) {
-    --map-filter-height: 30px;
-
-    .region-select {
-      --option-button-flex: 1;
-      --option-button-height: 25px;
+    .tank-options {
+      --option-button-flex: 1 1 auto;
       flex-basis: 100%;
-    }
-
-    .mode {
-      flex: 1 1 auto;
-
-      :deep(.mode-trigger) {
-        flex: 1;
-        height: 30px;
-      }
-    }
-
-    .actions {
-      flex: 1 0 auto;
-      margin-left: 0;
-
-      .toolbar-button {
-        --toolbar-button-size: 30px;
-      }
     }
   }
 
   @container content (max-width: 420px) {
-    .mode {
-      flex-basis: 100%;
-    }
-
-    .level-select {
-      align-items: flex-start;
-
-      .label {
-        line-height: var(--map-filter-height);
-      }
-
-      .levels {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(28px, 1fr));
-      }
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(28px, 1fr));
     }
   }
 }

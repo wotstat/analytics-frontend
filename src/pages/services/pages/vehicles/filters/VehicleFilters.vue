@@ -139,24 +139,16 @@ function reset() {
 </script>
 
 <style scoped lang="scss">
-.vehicle-filters {
-  margin: 12px 0 24px;
-  font-size: 15px;
+@use '../../shared/filters/dataFilters.scss' as *;
 
-  .label {
-    display: flex;
-    align-items: center;
-    min-height: 24px;
-    flex-shrink: 0;
-    color: rgba(255, 255, 255, 0.6);
-    white-space: nowrap;
-  }
+.vehicle-filters {
+  @include data-filters;
 
   .variants {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    min-height: 24px;
+    min-height: var(--advanced-filter-height);
     gap: 5px;
   }
 
@@ -164,7 +156,7 @@ function reset() {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 22px;
+    height: var(--advanced-filter-height);
     padding: 0 10px;
     border: none;
     border-radius: 5px;
@@ -194,148 +186,13 @@ function reset() {
     }
   }
 
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px 20px;
-
-    .region-select {
-      flex-shrink: 0;
-      min-height: 24px;
-    }
-
-    .primary-filter {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      min-width: 0;
-      max-width: 100%;
-
-      > :deep(div) {
-        min-width: 0;
-      }
-    }
-
-    .actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-left: auto;
-    }
-  }
-
-  .advanced-filters {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-
-    .advanced-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-
-      > :deep(.badges) {
-        min-width: 0;
-
-        .badge,
-        .select,
-        .add {
-          height: 22px;
-        }
-
-        .add {
-          width: 22px;
-        }
-      }
-
-      .label {
-        flex-basis: 88px;
-        min-height: 22px;
-      }
-
-      .variants {
-        min-height: 22px;
-      }
-    }
-  }
-
   @container content (max-width: 600px) {
-    .toolbar {
-      gap: 8px;
-
-      .region-select {
-        --option-button-flex: 1;
-        --option-button-height: 25px;
-        flex-basis: 100%;
-      }
-
-      .primary-filter {
-        flex: 1 1 170px;
-        align-items: center;
-
-        > :deep(.mode-trigger) {
-          flex: 1;
-          height: 30px;
-        }
-      }
-
-      .actions {
-        flex: 1 0 auto;
-        margin-left: 0;
-
-        .toolbar-button {
-          --toolbar-button-size: 30px;
-        }
-      }
+    .variants {
+      flex: 1 1 100%;
     }
 
-    .advanced-filters {
-      gap: 16px;
-    }
-
-    .advanced-filters .advanced-row {
-      flex-wrap: wrap;
-      gap: 6px;
-
-      .label {
-        flex-basis: 100%;
-      }
-
-      .variants,
-      > :deep(.badges) {
-        flex: 1 1 100%;
-      }
-
-      > :deep(.badges) {
-        .badge,
-        .select,
-        .add {
-          height: 30px;
-        }
-
-        .select {
-          flex: 1;
-        }
-
-        .add {
-          width: 30px;
-        }
-      }
-
-      .variant {
-        flex: 1 1 auto;
-        height: 30px;
-      }
-    }
-  }
-
-  @container content (max-width: 420px) {
-    .toolbar .primary-filter {
-      flex-basis: 100%;
+    .variant {
+      flex: 1 1 auto;
     }
   }
 }
