@@ -119,6 +119,8 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
   protected strategy: BarStrategy
 
   private datasetElements: DatasetElements[] = []
+  private readonly disabledDatasetTags = new Set<InteractionTag>()
+  private enabledDatasetIndices: number[] = []
 
   private layoutCacheKey: string | null = null
   private readonly layoutCache = new Map<number, readonly BarLayoutItem<TBarDatum>[]>()
@@ -132,12 +134,13 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
       isActive: () => this.isActive,
       categories: () => this.categories,
       datasets: () => this.datasets,
+      enabledDatasetIndices: () => this.enabledDatasetIndices,
       categoryCount: () => this.getCategoryCount(),
       categoryLayout: (categoryIndex, space) => this.getCategoryLayout(categoryIndex, space),
       strategyType: () => this.strategy.type,
-      targets: () => this.datasetElements.flatMap(dataset => dataset.bars),
-      targetsForTag: tag => this.datasetElements.flatMap((dataset, index) =>
-        this.datasets[index]?.interactionTag === tag ? dataset.bars : []),
+      targets: () => this.enabledDatasetIndices.flatMap(index => this.datasetElements[index].bars),
+      targetsForTag: tag => this.enabledDatasetIndices.flatMap(index =>
+        this.datasets[index].interactionTag === tag ? this.datasetElements[index].bars : []),
     }, options.interactionTag)
     addClasses(this.root, 'bar-plot')
   }
@@ -147,6 +150,19 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     this.datasets = data.datasets
     this.invalidateLayout()
     this.syncElements()
+    this.syncDatasetVisibility()
+    this.requestRender()
+    return this
+  }
+
+  setDatasetEnabled(tag: InteractionTag, enabled: boolean) {
+    const wasEnabled = !this.disabledDatasetTags.has(tag)
+    if (enabled === wasEnabled) return this
+    if (enabled) this.disabledDatasetTags.delete(tag)
+    else this.disabledDatasetTags.add(tag)
+
+    this.syncDatasetVisibility()
+    this.invalidateLayout()
     this.requestRender()
     return this
   }
@@ -192,7 +208,8 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
   }
 
   protected renderImpl(space: ChartSpace): void {
-    const paths = this.datasets.map(dataset => dataset.values.map(() => ''))
+    const paths: string[][] = []
+    for (const index of this.enabledDatasetIndices) paths[index] = this.datasets[index].values.map(() => '')
 
     if (isDegenerateSpace(space)) {
       this.applyPaths(paths)
@@ -216,9 +233,9 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
   }
 
   private applyPaths(paths: string[][]) {
-    for (let datasetIndex = 0; datasetIndex < this.datasetElements.length; datasetIndex++) {
+    for (const datasetIndex of this.enabledDatasetIndices) {
       const elements = this.datasetElements[datasetIndex]
-      const datasetPaths = paths[datasetIndex] ?? []
+      const datasetPaths = paths[datasetIndex]
       for (let index = 0; index < elements.bars.length; index++) {
         const nextPath = datasetPaths[index] ?? ''
         if (elements.bars[index].getAttribute('d') !== nextPath)
@@ -228,7 +245,7 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
   }
 
   private calculateCategoryLayout(categoryIndex: number, space: ChartSpace): readonly BarLayoutItem<TBarDatum>[] {
-    if (isDegenerateSpace(space) || this.datasets.length === 0) return []
+    if (isDegenerateSpace(space) || this.enabledDatasetIndices.length === 0) return []
 
     const group = this.getGroupLayout(categoryIndex, space)
     const axisY = space.chartToLayoutY(0)
@@ -250,19 +267,20 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
   }
 
   private groupedLayout(categoryIndex: number, space: ChartSpace, group: GroupLayout, axisY: number): BarLayoutDraft<TBarDatum>[] {
-    const datasetCount = this.datasets.length
+    const datasetCount = this.enabledDatasetIndices.length
     const { barWidth, innerPadding } = groupedBarMetrics(group.width, datasetCount, this.strategy.innerPadding ?? 0)
     const radius = this.strategy.radius ?? 0
     const groupRight = group.left + group.width
 
     const drafts: BarLayoutDraft<TBarDatum>[] = []
-    for (let datasetIndex = 0; datasetIndex < datasetCount; datasetIndex++) {
+    for (let slotIndex = 0; slotIndex < datasetCount; slotIndex++) {
+      const datasetIndex = this.enabledDatasetIndices[slotIndex]
       const datum = this.datasets[datasetIndex].values[categoryIndex]
       const value = valueFromDatum(datum)
       const target = this.datasetElements[datasetIndex]?.bars[categoryIndex]
       if (value === undefined || !Number.isFinite(value) || !target) continue
 
-      const left = group.left + datasetIndex * (barWidth + innerPadding)
+      const left = group.left + slotIndex * (barWidth + innerPadding)
       const yValue = space.chartToLayoutY(value)
       const rect: InteractionBounds = {
         minX: left,
@@ -301,7 +319,7 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     this.fillStackSign(byDataset, categoryIndex, space, group, axisY, strategy, 'positive')
     this.fillStackSign(byDataset, categoryIndex, space, group, axisY, strategy, 'negative')
 
-    for (let datasetIndex = 0; datasetIndex < this.datasets.length; datasetIndex++) {
+    for (const datasetIndex of this.enabledDatasetIndices) {
       if (byDataset[datasetIndex]) continue
 
       const datum = this.datasets[datasetIndex].values[categoryIndex]
@@ -328,7 +346,7 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     const segments: StackSegment<TBarDatum>[] = []
     let sum = 0
 
-    for (let datasetIndex = 0; datasetIndex < this.datasets.length; datasetIndex++) {
+    for (const datasetIndex of this.enabledDatasetIndices) {
       const datum = this.datasets[datasetIndex].values[categoryIndex]
       const value = valueFromDatum(datum)
       if (value === undefined || !Number.isFinite(value) || value === 0) continue
@@ -437,8 +455,17 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     }
   }
 
+  private syncDatasetVisibility() {
+    this.enabledDatasetIndices = []
+    for (const [index, { interactionTag }] of this.datasets.entries()) {
+      const disabled = interactionTag !== undefined && this.disabledDatasetTags.has(interactionTag)
+      this.datasetElements[index].root.toggleAttribute('data-chart-renderer-disabled', disabled)
+      if (!disabled) this.enabledDatasetIndices.push(index)
+    }
+  }
+
   private getCategoryCount() {
-    return this.datasets.reduce((max, dataset) => Math.max(max, dataset.values.length), 0)
+    return this.enabledDatasetIndices.reduce((max, index) => Math.max(max, this.datasets[index].values.length), 0)
   }
 
   private getCategoryRange(index: number) {
@@ -446,15 +473,15 @@ export class Bar<TCategory = number, TBarDatum extends BarDatum = number> extend
     let max = 0
 
     if (this.strategy.type === 'grouped') {
-      for (const dataset of this.datasets) {
-        const value = valueFromDatum(dataset.values[index])
+      for (const datasetIndex of this.enabledDatasetIndices) {
+        const value = valueFromDatum(this.datasets[datasetIndex].values[index])
         if (value === undefined || !Number.isFinite(value)) continue
         min = Math.min(min, value)
         max = Math.max(max, value)
       }
     } else {
-      for (const dataset of this.datasets) {
-        const value = valueFromDatum(dataset.values[index])
+      for (const datasetIndex of this.enabledDatasetIndices) {
+        const value = valueFromDatum(this.datasets[datasetIndex].values[index])
         if (value === undefined || !Number.isFinite(value)) continue
         if (value > 0) max += value
         else if (value < 0) min += value

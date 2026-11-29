@@ -55,10 +55,8 @@ const tooltipCtx = chart.tooltipCtx
 const lineHighlight = chart.highlight
 const enabledTooltipSeries = computed(() => series.value.filter(item => legend.enabledTags.value.includes(item.tag)))
 
-watchEffect(() => chart.update({
-  data: props.data,
-  enabledSeries: legend.enabledTags.value,
-}))
+watchEffect(() => chart.setData(props.data))
+watchEffect(() => chart.setEnabledSeries(legend.enabledTags.value))
 
 function tooltipTitle(ctx: TooltipCtx<DamageDistributionHit>) {
   const label = ctx.hit.datum.label

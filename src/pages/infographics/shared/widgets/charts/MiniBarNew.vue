@@ -35,7 +35,7 @@ import { globalChartRenderManagerSteps4 } from '@/shared/ui/chart/VueChartRender
 import { AutoLabels, Options } from '@/shared/uiKit/chart/universalChart/labels/autoLabels/AutoLabels.ts'
 import { labelCandidates } from '@/shared/uiKit/chart/universalChart/labels/autoLabels/generators/labelCandidates.ts'
 import { PlotAreaBorder } from '@/shared/uiKit/chart/universalChart/plot/axis/PlotAreaBorder'
-import { ref, watch, watchEffect } from 'vue'
+import { ref, watchEffect } from 'vue'
 import { Bar, BarDataset } from '@/shared/uiKit/chart/universalChart/plot/bar/Bar.ts'
 import { Classes } from '@/shared/uiKit/chart/universalChart/utils/utils.ts'
 import { BloomColorVariant, getColor } from '../../bloomColors.ts'
@@ -130,20 +130,13 @@ const interactionController = new InteractionController()
 
 chart
   .addPlot(border, 'ticks')
+  .addPlot(centerLine, 'ticks')
+  .addSlot('bottom', labelsX, 'labels')
   .addPlot(bar, 'plot')
   .addDefs(clipMain, shadow, highlightedShadow)
   .addPlot(interactionController)
 
-watch(() => props.centerLine, enabled => {
-  if (enabled) chart.addPlot(centerLine, 'ticks')
-  else chart.removePlot(centerLine)
-}, { immediate: true })
-
-watch(() => props.labels, (labels, old) => {
-  if (!old && labels) chart.addSlot('bottom', labelsX, 'labels')
-  if (!labels && old) chart.removeSlot(labelsX)
-}, { immediate: true })
-
+watchEffect(() => { centerLine.isEnabled = !!props.centerLine })
 
 watchEffect(() => {
   const shadowOptions = {
@@ -154,6 +147,7 @@ watchEffect(() => {
   highlightedShadow.updateOptions(shadowOptions)
 
   const labels = props.labels
+  labelsX.isEnabled = !!labels
   if (labels) {
     labelsX.updateOptions({
       ...LABELS_OPTIONS,

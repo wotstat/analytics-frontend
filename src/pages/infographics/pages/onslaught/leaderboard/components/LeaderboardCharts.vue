@@ -337,11 +337,11 @@ watchEffect(() => {
   if (isFullSeason.value) {
     const thresholdDays = groupByDays(threshold)
     const playerDays = groupByDays(players)
-    thresholdChart.setPoints(thresholdDays.line).setMinMaxPoints(thresholdDays.max, thresholdDays.min)
-    playersChart.setPoints(playerDays.line).setMinMaxPoints(playerDays.max, playerDays.min)
+    thresholdChart.setPoints(thresholdDays.line).setMinMaxPoints(thresholdDays.max, thresholdDays.min).setMinMaxVisible(true)
+    playersChart.setPoints(playerDays.line).setMinMaxPoints(playerDays.max, playerDays.min).setMinMaxVisible(true)
   } else {
-    thresholdChart.setPoints(threshold).setMinMaxPoints([], [])
-    playersChart.setPoints(players).setMinMaxPoints([], [])
+    thresholdChart.setPoints(threshold).setMinMaxVisible(false)
+    playersChart.setPoints(players).setMinMaxVisible(false)
   }
 })
 </script>

@@ -24,11 +24,6 @@ type BallisticDistributionPoint = {
 
 export type BallisticDistributionHit = LinePointHit<BallisticDistributionPoint>
 
-export type BallisticDistributionChartState = {
-  data: BallisticDistributionData
-  enabledSeries: readonly BallisticDistributionGroup[]
-}
-
 type Options = {
   highlightSync: HighlightSynchronizer
 }
@@ -104,21 +99,20 @@ export class BallisticDistributionChart extends UniversalChart {
       .addPlot(interactionController)
   }
 
-  update(state: BallisticDistributionChartState) {
-    const { data, enabledSeries } = state
+  setData(data: BallisticDistributionData) {
+    this.leftLine.setPoints(data.left.map((y, index) => y === null ? null : { x: data.labels[index], y, series: 'left' }))
+    this.rightLine.setPoints(data.right.map((y, index) => y === null ? null : { x: data.labels[index], y, series: 'right' }))
+    this.updateYBounds()
+  }
 
-    this.leftLine.setPoints(enabledSeries.includes('left')
-      ? data.left.map((y, index) => y === null ? null : { x: data.labels[index], y, series: 'left' })
-      : [])
-    this.rightLine.setPoints(enabledSeries.includes('right')
-      ? data.right.map((y, index) => y === null ? null : { x: data.labels[index], y, series: 'right' })
-      : [])
+  setEnabledSeries(enabledSeries: readonly BallisticDistributionGroup[]) {
+    this.leftLine.isEnabled = enabledSeries.includes('left')
+    this.rightLine.isEnabled = enabledSeries.includes('right')
+    this.updateYBounds()
+  }
 
-    if (this.leftLine.getBounds().isEmpty() && this.rightLine.getBounds().isEmpty()) {
-      this.setRenderBounds({ minX: 0, maxX: 1, minY: 0, maxY: 1 })
-    } else {
-      this.setRenderBounds({ minX: 0, maxX: 1, minY: 0, maxY: null })
-    }
-
+  private updateYBounds() {
+    const hasData = [this.leftLine, this.rightLine].some(line => line.isEnabled && !line.getBounds().isEmpty())
+    this.setRenderBounds({ minX: 0, maxX: 1, minY: 0, maxY: hasData ? null : 1 })
   }
 }

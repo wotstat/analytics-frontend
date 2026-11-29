@@ -26,11 +26,10 @@ type ShotDistributionPoint = {
 
 export type ShotDistributionHit = LinePointHit<ShotDistributionPoint>
 
-export type ShotDistributionChartState = {
+type ShotDistributionChartData = {
   serverMarker: LineData
   clientMarker: LineData
   sharedClient: LineData
-  enabledSeries: readonly ShotDistributionSeries[]
 }
 
 type Options = {
@@ -145,13 +144,15 @@ export class ShotDistributionChart extends UniversalChart {
     this.setRenderBounds({ minX: 0, maxX: 100, minY: 0, maxY: 100 })
   }
 
-  update(state: ShotDistributionChartState) {
-    this.setLine('server', state.serverMarker, state.enabledSeries)
-    this.setLine('client', state.clientMarker, state.enabledSeries)
-    this.setLine('shared', state.sharedClient, state.enabledSeries)
+  setData(data: ShotDistributionChartData) {
+    this.lines.server.setPoints(toPoints(data.serverMarker, 'server'))
+    this.lines.client.setPoints(toPoints(data.clientMarker, 'client'))
+    this.lines.shared.setPoints(toPoints(data.sharedClient, 'shared'))
   }
 
-  private setLine(series: ShotDistributionSeries, data: LineData, enabledSeries: readonly ShotDistributionSeries[]) {
-    this.lines[series].setPoints(enabledSeries.includes(series) ? toPoints(data, series) : [])
+  setEnabledSeries(enabledSeries: readonly ShotDistributionSeries[]) {
+    this.lines.server.isEnabled = enabledSeries.includes('server')
+    this.lines.client.isEnabled = enabledSeries.includes('client')
+    this.lines.shared.isEnabled = enabledSeries.includes('shared')
   }
 }

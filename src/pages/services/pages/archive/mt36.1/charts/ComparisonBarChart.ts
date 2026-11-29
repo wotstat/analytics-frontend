@@ -60,7 +60,6 @@ export class ComparisonBarChart extends UniversalChart {
 
   private dataMaxY = 1
   private requestedMinY = 0
-  private yLabelsVisible = false
 
   constructor(options: Options) {
     super({
@@ -127,7 +126,7 @@ export class ComparisonBarChart extends UniversalChart {
     // AutoLabels chooses its step during layout. Re-layout synchronously so only rounded bounds reach render.
     const maxYRounder: PlotRenderer = {
       afterLayout: (space, overflow) => {
-        if (!this.yLabelsVisible) return
+        if (!this.labelsY.isEnabled) return
 
         for (let attempt = 0; attempt < 4; attempt++) {
           const frame = this.labelsY.calculateLabelsFrame(space, { start: overflow.top, end: overflow.bottom })
@@ -149,33 +148,26 @@ export class ComparisonBarChart extends UniversalChart {
 
     this
       .addPlot(new PlotAreaBorder({ bottom: 'space' }), 'ticks')
+      .addPlot(this.ticksY, 'ticks')
       .addSlot('bottom', this.labelsX, 'labels')
+      .addSlot('left', this.labelsY, 'labels')
       .addPlot(this.bar, 'plot')
       .addPlot(maxYRounder)
       .addPlot(interactionController)
       .addDefs(clip)
   }
 
-  update(state: ComparisonBarChartState) {
-    const { data, enabledSeries, minY } = state
-    const ySteps = state.ySteps ?? DEFAULT_Y_STEPS
-    const yLabelFormatter = state.yLabelFormatter ?? ((value: number) => value.toFixed())
-
-    this.setYLabelsVisible(state.showYLabels)
-
-    const datasets = []
-    if (enabledSeries.includes('left')) datasets.push({
+  setData(data: ComparisonBarChartData) {
+    this.bar.setData({ categories: data.labels, datasets: [{
       classes: 'left-bars',
-      interactionTag: 'left' as const,
-      values: data.left.map(value => ({ value, series: 'left' as const })),
-    })
-    if (enabledSeries.includes('right')) datasets.push({
+      interactionTag: 'left',
+      values: data.left.map(value => ({ value, series: 'left' })),
+    }, {
       classes: 'right-bars',
-      interactionTag: 'right' as const,
-      values: data.right.map(value => ({ value, series: 'right' as const })),
-    })
+      interactionTag: 'right',
+      values: data.right.map(value => ({ value, series: 'right' })),
+    }] })
 
-    this.bar.setData({ categories: data.labels, datasets })
     this.labelsX.updateOptions({
       from: 0,
       to: Math.max(0, data.labels.length - 1),
@@ -187,6 +179,20 @@ export class ComparisonBarChart extends UniversalChart {
       padding: 5,
       labelOffset: 8,
     })
+  }
+
+  update(state: ComparisonBarChartState) {
+    const { data, enabledSeries, minY, showYLabels } = state
+    const leftEnabled = enabledSeries.includes('left')
+    const rightEnabled = enabledSeries.includes('right')
+    const ySteps = state.ySteps ?? DEFAULT_Y_STEPS
+    const yLabelFormatter = state.yLabelFormatter ?? ((value: number) => value.toFixed())
+
+    this.bar.setDatasetEnabled('left', leftEnabled)
+    this.bar.setDatasetEnabled('right', rightEnabled)
+    this.bar.isEnabled = leftEnabled || rightEnabled
+    this.labelsY.isEnabled = showYLabels
+    this.ticksY.isEnabled = showYLabels
     this.labelsY.updateOptions({
       from: minY,
       values: labelCandidates({ step: ySteps }),
@@ -196,8 +202,8 @@ export class ComparisonBarChart extends UniversalChart {
     })
 
     const values = [
-      ...(enabledSeries.includes('left') ? data.left : []),
-      ...(enabledSeries.includes('right') ? data.right : []),
+      ...(leftEnabled ? data.left : []),
+      ...(rightEnabled ? data.right : []),
     ].filter(Number.isFinite)
     const maxValue = values.length === 0 ? minY + 1 : Math.max(...values)
     const maxY = maxValue > minY ? maxValue + (maxValue - minY) * 0.08 : minY + 1
@@ -210,19 +216,5 @@ export class ComparisonBarChart extends UniversalChart {
       minY,
       maxY,
     })
-
-  }
-
-  private setYLabelsVisible(visible: boolean) {
-    if (visible === this.yLabelsVisible) return
-    this.yLabelsVisible = visible
-
-    if (visible) {
-      this.addSlot('left', this.labelsY, 'labels')
-      this.addPlot(this.ticksY, 'ticks')
-    } else {
-      this.removeSlot(this.labelsY)
-      this.removePlot(this.ticksY)
-    }
   }
 }

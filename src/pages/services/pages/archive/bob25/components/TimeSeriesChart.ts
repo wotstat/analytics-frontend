@@ -54,7 +54,6 @@ export class BloggerTimeSeriesChart extends UniversalChart {
   private readonly labelsX: AutoLabels
   private readonly labelsY: AutoLabels
   private readonly ticksY: TicksByLabels
-  private yAxisVisible = false
 
   constructor(options: Options) {
     super({
@@ -116,10 +115,23 @@ export class BloggerTimeSeriesChart extends UniversalChart {
     this
       .addPlot(new PlotAreaBorder({ bottom: 'space' }), 'ticks')
       .addPlot(new TicksByLabels(this.labelsX, { classes: 'time-grid' }), 'ticks')
+      .addPlot(this.ticksY, 'ticks')
       .addPlot(plotGroup, 'plot')
       .addSlot('bottom', this.labelsX, 'labels')
+      .addSlot('left', this.labelsY, 'labels')
       .addPlot(interactionController)
       .addDefs(clip)
+  }
+
+  setData(labels: BloggerTimeSeriesState['labels'], data: BloggerTimeSeriesState['data']) {
+    this.lines.forEach((line, seriesIndex) => {
+      const values = data[seriesIndex] ?? []
+      line.setPoints(labels.map((x, index) => {
+        const y = values[index]
+        if (y == null || !Number.isFinite(x) || !Number.isFinite(y)) return null
+        return { x, y, series: this.series[seriesIndex], seriesIndex }
+      }))
+    })
   }
 
   update(state: BloggerTimeSeriesState) {
@@ -142,16 +154,7 @@ export class BloggerTimeSeriesChart extends UniversalChart {
     })
 
     const enabled = new Set(state.enabledSeries)
-    for (let seriesIndex = 0; seriesIndex < this.lines.length; seriesIndex++) {
-      const series = this.series[seriesIndex]
-      const values = state.data[seriesIndex] ?? []
-      const points = state.labels.map((x, index): BloggerTimeSeriesPoint | null => {
-        const y = values[index]
-        if (!enabled.has(series) || y == null || !Number.isFinite(x) || !Number.isFinite(y)) return null
-        return { x, y, series, seriesIndex }
-      })
-      this.lines[seriesIndex].setPoints(points)
-    }
+    this.lines.forEach((line, index) => { line.isEnabled = enabled.has(this.series[index]) })
 
     const values = state.data.flatMap((series, seriesIndex) => enabled.has(this.series[seriesIndex])
       ? series.filter((value): value is number => value != null && Number.isFinite(value))
@@ -165,8 +168,9 @@ export class BloggerTimeSeriesChart extends UniversalChart {
     const minY = state.min ?? visibleMin - range * 0.05
     const maxY = state.max ?? visibleMax + range * 0.05
 
-    this.setYAxisVisible(requestedValues.length > 0)
-    if (requestedValues.length > 0) {
+    this.labelsY.isEnabled = requestedValues.length > 0
+    this.ticksY.isEnabled = this.labelsY.isEnabled
+    if (this.labelsY.isEnabled) {
       this.labelsY.updateOptions({
         from: minY,
         to: maxY,
@@ -184,19 +188,6 @@ export class BloggerTimeSeriesChart extends UniversalChart {
       minY,
       maxY: maxY > minY ? maxY : minY + 1,
     })
-  }
-
-  private setYAxisVisible(visible: boolean) {
-    if (visible === this.yAxisVisible) return
-    this.yAxisVisible = visible
-
-    if (visible) {
-      this.addSlot('left', this.labelsY, 'labels')
-      this.addPlot(this.ticksY, 'ticks')
-    } else {
-      this.removeSlot(this.labelsY)
-      this.removePlot(this.ticksY)
-    }
   }
 }
 

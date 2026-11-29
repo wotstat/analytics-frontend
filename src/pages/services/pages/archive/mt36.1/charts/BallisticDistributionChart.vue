@@ -74,10 +74,8 @@ const lineHighlight = chart.highlight
 
 const enabledTooltipSeries = computed(() => series.value.filter(item => legend.enabledTags.value.includes(item.tag)))
 
-watchEffect(() => chart.update({
-  data: data.value,
-  enabledSeries: legend.enabledTags.value,
-}))
+watchEffect(() => chart.setData(data.value))
+watchEffect(() => chart.setEnabledSeries(legend.enabledTags.value))
 
 function tooltipValue(ctx: TooltipCtx<BallisticDistributionHit>, series: BallisticDistributionGroup) {
   const hit = ctx.hits.find(hit => hit.datum.series === series)

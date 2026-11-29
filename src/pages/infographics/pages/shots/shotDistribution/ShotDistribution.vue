@@ -136,12 +136,12 @@ const chart = markRaw(new ShotDistributionChart({
 const tooltipCtx = chart.tooltipCtx
 const lineHighlight = chart.highlight
 
-watchEffect(() => chart.update({
+watchEffect(() => chart.setData({
   serverMarker: serverMarker.value,
   clientMarker: clientMarker.value,
   sharedClient: sharedClient.value,
-  enabledSeries: legend.enabledTags.value,
 }))
+watchEffect(() => chart.setEnabledSeries(legend.enabledTags.value))
 
 const tooltipSeries = [
   { series: 'server', label: 'Серверный' },

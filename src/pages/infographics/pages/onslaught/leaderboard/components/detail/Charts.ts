@@ -64,6 +64,7 @@ class BaseChart extends UniversalChart {
     const gradient = new ChartGradient({ classes: 'blue-gradient' })
     this.line = new AutoLine({ classes: 'main-line', area: gradient, smoothingMethod: 'monotone' })
     this.minMaxArea = new AutoLineArea({ classes: 'minmax-area', smoothingMethod: 'monotone' })
+    this.minMaxArea.isEnabled = false
 
     const pattern = new ChartRawPattern()
       .setContent('<path d="M-1,1 l2,-2 M0,4 l4,-4 M3,5 l2,-2" class="diagonal-fill-pattern" />',
@@ -149,6 +150,11 @@ class BaseChart extends UniversalChart {
 
   setMinMaxPoints(max: (Point | null)[], min: (Point | null)[]) {
     this.minMaxArea.setPoints(max, min)
+    return this
+  }
+
+  setMinMaxVisible(visible: boolean) {
+    this.minMaxArea.isEnabled = visible
     return this
   }
 

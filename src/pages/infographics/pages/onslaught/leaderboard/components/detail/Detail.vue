@@ -338,10 +338,10 @@ watchEffect(() => {
   if (isFullSeason.value) {
     const scoreDays = groupByDays(score)
     const battleDays = groupByDays(battles)
-    scoreChart.setPoints(scoreDays.line).setMinMaxPoints(scoreDays.max, scoreDays.min)
+    scoreChart.setPoints(scoreDays.line).setMinMaxPoints(scoreDays.max, scoreDays.min).setMinMaxVisible(true)
     battleChart.setPoints(battleDays.line)
   } else {
-    scoreChart.setPoints(score).setMinMaxPoints([], [])
+    scoreChart.setPoints(score).setMinMaxVisible(false)
     battleChart.setPoints(battles)
   }
 })

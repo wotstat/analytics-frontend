@@ -37,6 +37,7 @@ export type BarPlotAccess<TCategory = number, TBarDatum extends BarDatum = numbe
   isActive(): boolean
   categories(): readonly TCategory[]
   datasets(): readonly BarDataset<TBarDatum>[]
+  enabledDatasetIndices(): readonly number[]
   categoryCount(): number
   categoryLayout(categoryIndex: number, space: ChartSpace): readonly BarLayoutItem<TBarDatum>[]
   strategyType(): 'grouped' | 'stacked'
@@ -163,7 +164,7 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
       kind: 'bar-group',
       sourceId: this.id,
       interactionTag: this.tag,
-      datum: this.plot.datasets().map(dataset => dataset.values[categoryIndex]),
+      datum: this.plot.enabledDatasetIndices().map(index => this.plot.datasets()[index].values[categoryIndex]),
       identity: { sourceId: this.id, kind: 'group', key: categoryIndex },
       memberships: [],
       geometry: geometryFromRanges(anchor, [groupRect.minX, groupRect.maxX], yRange),

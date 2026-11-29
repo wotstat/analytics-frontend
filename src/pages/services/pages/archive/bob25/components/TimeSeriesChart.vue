@@ -172,6 +172,7 @@ const processedData = computed(() => props.data.map(data => {
   )
 }))
 
+watchEffect(() => chart.setData(props.labels, processedData.value))
 watchEffect(() => chart.update({
   labels: props.labels,
   data: processedData.value,

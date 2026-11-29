@@ -64,6 +64,7 @@ const chart = markRaw(new ComparisonBarChart({
 const tooltipCtx = chart.tooltipCtx
 const barHighlight = chart.highlight
 
+watchEffect(() => chart.setData(props.data))
 watchEffect(() => chart.update({
   data: props.data,
   enabledSeries: legend.enabledTags.value,

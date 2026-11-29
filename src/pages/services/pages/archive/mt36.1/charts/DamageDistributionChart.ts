@@ -30,11 +30,6 @@ type DamageDistributionPoint = {
 
 export type DamageDistributionHit = LinePointHit<DamageDistributionPoint>
 
-export type DamageDistributionChartState = {
-  data: DamageDistributionChartData
-  enabledSeries: readonly ComparisonSeries[]
-}
-
 type Options = {
   highlightSync: HighlightSynchronizer
 }
@@ -104,9 +99,7 @@ export class DamageDistributionChart extends UniversalChart {
       .addPlot(interactionController)
   }
 
-  update(state: DamageDistributionChartState) {
-    const { data, enabledSeries } = state
-
+  setData(data: DamageDistributionChartData) {
     this.labelsX.updateOptions({
       from: 0,
       to: Math.max(1, data.labels.length - 1),
@@ -118,37 +111,34 @@ export class DamageDistributionChart extends UniversalChart {
       padding: 5,
       labelOffset: 8,
     })
-    this.leftLine.setPoints(enabledSeries.includes('left')
-      ? data.left.map((y, index) => y === null ? null : {
-        x: index,
-        y,
-        label: data.labels[index] ?? '',
-        series: 'left',
-      })
-      : [])
-    this.rightLine.setPoints(enabledSeries.includes('right')
-      ? data.right.map((y, index) => y === null ? null : {
-        x: index,
-        y,
-        label: data.labels[index] ?? '',
-        series: 'right',
-      })
-      : [])
-
+    this.leftLine.setPoints(data.left.map((y, x) => y === null ? null : {
+      x, y, label: data.labels[x] ?? '', series: 'left',
+    }))
+    this.rightLine.setPoints(data.right.map((y, x) => y === null ? null : {
+      x, y, label: data.labels[x] ?? '', series: 'right',
+    }))
     this.centerLine.setValue(data.targetIndex)
-
-    const values = [
-      ...(enabledSeries.includes('left') ? data.left : []),
-      ...(enabledSeries.includes('right') ? data.right : []),
-    ].filter(value => value !== null)
-    const maxValue = values.length === 0 ? 1 : Math.max(...values)
 
     this.setRenderBounds({
       minX: 0,
       maxX: Math.max(1, data.labels.length - 1),
       minY: 0,
-      maxY: Math.max(1, maxValue * 1.08),
     })
+    this.updateYBounds()
+  }
 
+  setEnabledSeries(enabledSeries: readonly ComparisonSeries[]) {
+    this.leftLine.isEnabled = enabledSeries.includes('left')
+    this.rightLine.isEnabled = enabledSeries.includes('right')
+    this.updateYBounds()
+  }
+
+  private updateYBounds() {
+    const maxValue = Math.max(
+      this.leftLine.isEnabled ? this.leftLine.getBounds().maxY : -Infinity,
+      this.rightLine.isEnabled ? this.rightLine.getBounds().maxY : -Infinity,
+    )
+    const maxY = maxValue === -Infinity ? 1 : maxValue
+    this.setRenderBounds({ maxY: Math.max(1, maxY * 1.08) })
   }
 }
