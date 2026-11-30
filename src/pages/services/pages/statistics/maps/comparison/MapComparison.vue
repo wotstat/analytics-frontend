@@ -3,6 +3,7 @@
     :class="{
       'highlight-areas': showBalanceTeams && enabledMapCount === 1,
       'show-area-lines': showAreaLines,
+      'show-area-lines-on-hover': allowAreaLines,
     }"
     :style="{ '--time-series-area-line-strength': areaLineStrength }">
     <TimeSeriesPanel
@@ -134,9 +135,8 @@ const areaLineStrength = computed(() => {
   const fadeRange = hiddenOutlineMapCount - fullOutlineMapCount
   return Math.max(0, Math.min(1, remaining / fadeRange))
 })
-const showAreaLines = computed(() =>
-  showBalanceTeams.value && enabledMapCount.value > 0 && areaLineStrength.value > 0 &&
-  (chart.noiseScore.value ?? 0) < 0.04)
+const allowAreaLines = computed(() => showBalanceTeams.value && (chart.noiseScore.value ?? 0) < 0.04)
+const showAreaLines = computed(() => allowAreaLines.value && enabledMapCount.value > 0 && areaLineStrength.value > 0)
 
 const emptyMessage = computed(() => {
   if (status.value === loading || props.sources.some(source => source.resolution === 'loading')) return 'Загрузка истории…'
@@ -161,6 +161,11 @@ const emptySources = computed(() => props.sources.filter(source => {
 
   :deep(g.time-series-area) {
     transition: opacity 0.18s ease;
+  }
+
+  &.show-area-lines-on-hover :deep(path.time-series-area.area.highlighted ~ path.time-series-area.line) {
+    display: inline;
+    stroke-opacity: 1;
   }
 
   &:not(.highlight-areas) :deep(.time-series-panel:has(.time-series-area.highlighted)) {
