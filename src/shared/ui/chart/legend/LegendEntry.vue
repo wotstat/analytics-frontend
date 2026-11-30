@@ -29,7 +29,7 @@
 
 
 <script setup lang="ts" generic="TItem extends LegendItem">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import type { LegendItem, LegendModel } from './useLegend'
 import type { MarkerStyle } from '../utils/markerStyle'
 import LegendColorPicker from './LegendColorPicker.vue'
@@ -52,6 +52,7 @@ const emit = defineEmits<{
 }>()
 
 const enabled = computed(() => props.legend.isEnabled(props.item))
+let hovered = false
 const classes = computed(() => ({
   disabled: !enabled.value,
   highlightable: props.highlightable,
@@ -62,16 +63,22 @@ const classes = computed(() => ({
   loading: !!props.item.loading,
 }))
 
+watch(enabled, isEnabled => {
+  if (isEnabled && hovered) highlight()
+})
+
 function toggle(event: MouseEvent) {
   if (!props.toggleable) return
   props.legend.toggleFromClick(props.item, event.shiftKey, event.altKey)
 }
 
 function highlight() {
+  hovered = true
   if (props.highlightable && enabled.value) props.legend.highlight(props.item)
 }
 
 function clearHighlight() {
+  hovered = false
   if (props.highlightable) props.legend.clearHighlight()
 }
 </script>
