@@ -10,10 +10,8 @@
     </p>
 
     <p class="debug-note">
-      Список фич — закрытый набор строк прямо в файле директивы, свой ключ для песочницы не завести. Ниже используется
-      настоящий ключ onslaught-general — тот же, что помечает вкладку «Общее» на странице Натиска. Состояние на входе
-      в секцию сохраняется и возвращается кнопкой «восстановить как было» и автоматически при уходе со страницы, чтобы
-      демо не подкрутило настоящий бейдж на сайте.
+      Здесь используется ключ onslaught, который отвечает за бейдж «Натиск» в шапке. Исходное состояние
+      восстанавливается кнопкой «восстановить как было» или при уходе со страницы.
     </p>
 
     <div class="debug-row">
@@ -23,7 +21,7 @@
     </div>
 
     <div class="debug-stage center short">
-      <span class="demo-target" v-new-feature-badge.hover.click="feature">Натиск — вкладка «Общее»</span>
+      <span class="demo-target" v-new-feature-badge.hover.click="feature">Натиск</span>
     </div>
 
     <p class="debug-hint">
@@ -32,10 +30,8 @@
     </p>
 
     <p class="debug-note">
-      Модификаторы .hover и .click рабочие (наведи или кликни по плашке выше — состояние переключится), но в реальном
-      коде сейчас не используются нигде: боевой код помечает фичи явным вызовом setFeatureVisit при заходе на
-      страницу, а не через директиву на ссылке. Так, ключ onslaught-general (используемый выше) помечается в
-      onslaught/general/General.vue, а onslaught/Layout.vue тем же способом помечает другой ключ — onslaught.
+      Наведение и клик по подписи в демо отмечают её просмотренной. В приложении это происходит при входе
+      в раздел «Натиск», когда onslaught/Layout.vue вызывает setFeatureVisit.
     </p>
 
     <p class="debug-note">
@@ -58,7 +54,7 @@ import { onUnmounted } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
 import { featureState, setFeatureVisit, vNewFeatureBadge } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 
-const feature = 'onslaught-general' as const
+const feature = 'onslaught' as const
 const visited = featureState(feature)
 const initialVisited = visited.value
 

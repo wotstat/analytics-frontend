@@ -12,9 +12,9 @@ export default defineMetaDefinition({
   name: 'Натиск/Личная статистика',
   summary: 'Карточка раздела без выбранного игрока.',
   examples: [
-    { name: 'RU · Огненный сокол', url: 'https://wotstat.info/onslaught/personal?region=RU&season=comp7_6_1' },
-    { name: 'EU · Azure Phoenix', url: 'https://wotstat.info/onslaught/personal?region=EU&season=comp7_6_1' },
-    { name: 'RU · Специальный выпуск', url: 'https://wotstat.info/onslaught/personal?region=RU&season=comp7_5_4' },
+    { name: 'RU · Огненный сокол', url: 'https://wotstat.info/services/onslaught/personal?region=RU&season=comp7_6_1' },
+    { name: 'EU · Azure Phoenix', url: 'https://wotstat.info/services/onslaught/personal?region=EU&season=comp7_6_1' },
+    { name: 'RU · Специальный выпуск', url: 'https://wotstat.info/services/onslaught/personal?region=RU&season=comp7_5_4' },
   ],
   meta: (url, { onslaughtSeasons }) => onslaughtMetaTags(url, onslaughtSeasons, 'Личная статистика'),
   revisionKey: () => everyMinutes(15),

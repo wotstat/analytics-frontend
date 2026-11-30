@@ -52,5 +52,5 @@ export function onslaughtSelectionMetaTags(
 }
 
 export const hasOnslaughtPlayer = (url: URL) => Boolean(url.searchParams.get('nickname')?.trim())
-export const isOnslaughtPersonal = (url: URL) => /^\/onslaught\/personal\/?$/.test(url.pathname)
-export const isOnslaughtLeaderboard = (url: URL) => /^\/onslaught\/leaderboard\/?$/.test(url.pathname)
+export const isOnslaughtPersonal = (url: URL) => /^\/(?:services\/)?onslaught\/personal\/?$/.test(url.pathname)
+export const isOnslaughtLeaderboard = (url: URL) => /^\/(?:services\/)?onslaught\/leaderboard\/?$/.test(url.pathname)

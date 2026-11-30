@@ -28,6 +28,15 @@ const sections = [
     ],
   },
   {
+    id: 'onslaught',
+    title: 'Натиск',
+    links: [
+      { to: '/services/onslaught', label: 'Общее' },
+      { to: '/services/onslaught/personal', label: 'Персональная' },
+      { to: '/services/onslaught/leaderboard', label: 'Таблица лидеров' },
+    ],
+  },
+  {
     id: 'archive',
     title: 'Архив',
     links: [

@@ -70,8 +70,12 @@
         <!-- <router-link to="/bb25" class="replays bob25">ББ2025</router-link> -->
         <!-- <router-link to="/mt-36-1" class="replays bob25" v-new-feature-badge="'mt-36-1'">Разворот 1.36.1</router-link> -->
         <!-- <router-link to="/replays" class="replays">Реплеи</router-link> -->
-        <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }"
-          class="replays bob25" v-new-feature-badge="'onslaught'">Натиск
+        <RouterLink
+          to="/onslaught"
+          class="replays bob25"
+          :class="{ 'router-link-active': onslaughtActive }"
+          v-new-feature-badge="'onslaught'">
+          Натиск
         </RouterLink>
 
         <div class="drop-down points-menu">
@@ -91,8 +95,12 @@
             <router-link to="/install" class="install">Скачать</router-link>
             <!-- <router-link to="/bb25" class="replays">ББ2025</router-link> -->
             <!-- <router-link to="/mt-36-1" class="replays">Разворот 1.36.1</router-link> -->
-            <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }"
-              class="comp7" v-new-feature-badge="'onslaught'">Натиск
+            <RouterLink
+              to="/onslaught"
+              class="replays"
+              :class="{ 'router-link-active': onslaughtActive }"
+              v-new-feature-badge="'onslaught'">
+              Натиск
             </RouterLink>
             <!-- <router-link to="/replays" class="replays">Реплеи</router-link> -->
             <a :href="SQLUrl" target="_blank" rel="noopener noreferrer" class="sql">Доступ к БД </a>
@@ -211,6 +219,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 const route = useRoute()
 const servicesActive = computed(() => route.path === '/services' || route.path.startsWith('/services/'))
+const onslaughtActive = computed(() => route.matched.some(record => record.path === '/onslaught'))
 
 const SQLUrl = CLICKHOUSE_URL + '/play?user=public#c2VsZWN0IHRhYmxlLCBuYW1lLCBjb21tZW50LCB0eXBlIGZyb20gZGVzY3JpcHRpb247'
 

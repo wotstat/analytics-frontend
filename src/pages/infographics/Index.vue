@@ -71,7 +71,6 @@ const links: SidebarLink[] = [
   { to: '/session/lootbox', labels: 'Коробки' },
   { to: '/session/chuck-norris-tournament', labels: 'Очки Чака' },
   'separator',
-  // { to: '/session/onslaught', labels: 'Натиск' },
   // 'separator',
   { to: '/widgets', labels: 'Виджеты' },
 ]

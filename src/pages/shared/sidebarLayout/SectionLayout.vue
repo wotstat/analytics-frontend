@@ -11,7 +11,7 @@
           <div class="disclosure-body">
             <div class="links" :class="{ nested: section.title }">
               <RouterLink v-for="link in section.links" :key="link.to" :to="link.to" @click.exact="menuOpen = false">
-                <slot name="link-label" :link>{{ link.label }}</slot>
+                {{ link.label }}
               </RouterLink>
             </div>
           </div>
@@ -65,11 +65,6 @@ defineProps<{
   title: string
   titleClass?: string
   sections: { id: string, title?: string, links: SectionLink[] }[]
-}>()
-
-defineSlots<{
-  default: () => unknown
-  'link-label'?: (props: { link: SectionLink }) => unknown
 }>()
 
 const [DefineMenu, SectionMenu] = createReusableTemplate<{ mobile?: boolean }>({

@@ -59,12 +59,10 @@ import DailyPlayersChart from './dailyPlayersChart/DailyPlayersChart.vue'
 import { buildGlobalArenaStatisticsQuery, buildGlobalVehicleStatisticsQuery, type GlobalStatisticsFilters } from './globalStatistics/queries.ts'
 import type { GlobalArenaStatistic, GlobalVehicleStatistic, StatisticsLoadState } from './globalStatistics/types.ts'
 import TipSelectDays from './tips/TipSelectDays.vue'
-import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge.ts'
 import { usePageMeta } from '@/meta/pageMeta'
 import { onslaughtSelectionMetaTags } from '../meta/utils/params'
 
 useStableScrollbarGutter()
-setFeatureVisit('onslaught-general')
 
 const seasons = ref<OnslaughtSeason[]>([])
 const { params: { season: selectedSeason, region: selectedRegion } } = useOnslaughtQueryStorage()
