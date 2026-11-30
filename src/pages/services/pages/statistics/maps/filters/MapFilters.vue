@@ -17,7 +17,7 @@
     <div v-show="expanded" class="advanced-filters">
       <div class="advanced-row">
         <span class="label">Танки</span>
-        <VehicleSelectorBadges v-model="selectedTanks" :game="tankGame" class="badge-select" />
+        <VehicleSelectorBadges v-model="selectedTanks" :regions class="badge-select" />
       </div>
 
       <div class="advanced-row" :class="{ disabled: hasSelectedTanks }">
@@ -55,7 +55,6 @@ import RegionSelector from '@/shared/game/components/selectors/region/RegionSele
 import VehicleSelectorBadges from '@/shared/game/components/selectors/vehicleSelector/VehicleSelectorBadges.vue'
 import VehicleTypeIcon from '@/shared/game/components/vehicles/vehicleType/VehicleType.vue'
 import { vehicleLevels, vehicleTypes } from '@/shared/game/domain/vehicles/types'
-import { regionToGame } from '@/shared/game/domain/wot'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
@@ -79,11 +78,6 @@ const battleModes = field('battleModes')
 const selectedTanks = useBadgeSelection(field('tankTags'))
 const tankTypes = field('tankTypes')
 const tankLevels = field('tankLevels')
-
-const tankGame = computed(() => {
-  const games = new Set(regions.value.map(regionToGame))
-  return games.size === 1 ? games.values().next().value : undefined
-})
 
 const hasSelectedTanks = computed(() => selectedTanks.value.size > 0)
 const advancedCount = computed(() => {

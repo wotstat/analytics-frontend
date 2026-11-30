@@ -4,6 +4,13 @@
     source="src/shared/game/components/selectors/vehicleSelector/">
 
     <div class="debug-row">
+      <div class="debug-control">
+        <span class="debug-label">vehicles</span>
+        <OptionButtons v-model="vehicles" :options="vehicleModes">
+          <template #default="{ option }">{{ option === 'visible' ? 'Игровые' : 'Все' }}</template>
+        </OptionButtons>
+      </div>
+
       <label class="debug-control">
         <span class="debug-label">closeOnOutsideWindow</span>
         <select v-model="closeOnOutsideWindow">
@@ -20,7 +27,10 @@
     <div class="debug-stage">
       <div class="selector-box">
         <p>Танк:</p>
-        <VehicleSelectorBadges v-model="selected" :close-on-outside-window="closeOnOutsideWindow" />
+        <VehicleSelectorBadges
+          v-model="selected"
+          :vehicles
+          :close-on-outside-window="closeOnOutsideWindow" />
       </div>
     </div>
 
@@ -46,9 +56,9 @@
 
     <p class="debug-note">
       Таблица виртуализирована (<span class="debug-value">TableView</span>), строки переиспользуются: после «выбрать
-      всё» синими обязаны быть все строки, включая те, до которых доскроллишь потом. Группы («Стальной Охотник»,
-      «Гонки», «Тестовые», …) — хардкод по суффиксам тега в
-      <span class="debug-value">VehiclePopup.vue</span>, а не данные из БД.
+      всё» синими обязаны быть все строки, включая те, до которых доскроллишь потом. «Игровые» показывает технику
+      с результатами боёв, «Все» — полный каталог. Группы спецрежимов определяются по тегам в
+      <span class="debug-value">vehicleCategories.ts</span>.
     </p>
 
     <p class="debug-note">
@@ -77,8 +87,12 @@
       <div class="debug-stage center short">
         <button class="debug-btn" ref="target" @click="displayPopup = !displayPopup">цель поповера</button>
 
-        <VehicleSelector :target-element="target" :single-select="singleSelect" v-model="selected"
-          v-model:display-popup="displayPopup" />
+        <VehicleSelector
+          v-model="selected"
+          v-model:display-popup="displayPopup"
+          :target-element="target"
+          :single-select="singleSelect"
+          :vehicles />
       </div>
 
       <p class="debug-note">
@@ -98,15 +112,19 @@ import { ref, useTemplateRef } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
 import VehicleSelectorBadges from '@/shared/game/components/selectors/vehicleSelector/VehicleSelectorBadges.vue'
 import VehicleSelector from '@/shared/game/components/selectors/vehicleSelector/VehicleSelector.vue'
+import type { VehicleListMode } from '@/shared/game/domain/vehicles/types'
 import { getTankName } from '@/shared/i18n/i18n'
 import type { CloseOnOutsideWindow } from '@/shared/uiKit/popover/utils'
+import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import SelectionReadout from '../shared/SelectionReadout.vue'
 import { brokenVehicleTags } from '../shared/fixtures'
 import { take, vehicleTags } from '../shared/lists'
 
 const closeVariants: CloseOnOutsideWindow[] = ['target', 'popover', 'popover-full']
+const vehicleModes = ['visible', 'all'] as const
 
 const selected = ref(new Set<string>())
+const vehicles = ref<VehicleListMode>('visible')
 const closeOnOutsideWindow = ref<CloseOnOutsideWindow>('target')
 const singleSelect = ref(false)
 const displayPopup = ref(false)

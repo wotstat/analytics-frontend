@@ -7,13 +7,13 @@ import { nationFlagAtlas } from '@/shared/game/components/vehicles/nation/utils'
 import { TableCell } from '@/shared/uiKit/tableView/tableView/TableView'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
 import { GameVendor } from '@/shared/game/domain/wot'
+import { vehicleTypes, type VehicleType } from '@/shared/game/domain/vehicles/types'
 
-const vehicleTypes = ['MT', 'LT', 'HT', 'AT', 'SPG'] as const
 export type VehicleLineData = {
   tag: string;
   level: number;
   nation: string;
-  type: typeof vehicleTypes[number];
+  type: VehicleType | 'unknown';
   shortName: string;
   name: string;
   highlighted: Highlighted;
@@ -28,7 +28,7 @@ function getTypeElement(type: VehicleLineData['type']): Node {
   if (typeIconElements.has(type)) return typeIconElements.get(type)!
 
   const element = document.createElement('template')
-  const img = vehicleTypeToImage(type, 'raw')
+  const img = vehicleTypeToImage(type === 'unknown' ? 'any' : type, 'raw')
   element.innerHTML = img || ''
   const target = element.content.firstChild as Node
   typeIconElements.set(type, target)
@@ -135,7 +135,7 @@ export class VehicleLine implements TableCell {
     this.currentTag = data.tag
     this.name.textContent = data.highlighted.text
 
-    this.level.textContent = romanNumerals[data.level] || data.level.toString()
+    this.level.textContent = data.level ? romanNumerals[data.level] ?? data.level.toString() : '—'
     this.setFlagImage(data.nation)
 
     const currentTypeElement = this.type.firstChild

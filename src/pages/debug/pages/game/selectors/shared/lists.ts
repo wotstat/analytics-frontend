@@ -5,7 +5,7 @@ import { vehicleCatalog, selectableVehicles, type SelectableVehicle } from '@/sh
 import type { OptionalRegionVersion } from '@/shared/game/components/selectors/gameVersionSelector/utils.ts'
 import { versionToKey } from '@/shared/game/components/selectors/gameVersionSelector/utils.ts'
 
-export type VehicleRow = Omit<SelectableVehicle, 'id' | 'role'>
+export type VehicleRow = Omit<SelectableVehicle, 'id' | 'hasBattleResults' | 'hasRandomBattles'>
 
 export type ArenaRow = {
   region: string, battleMode: string, battleGameplay: string,

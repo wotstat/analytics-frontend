@@ -12,17 +12,21 @@
       </div>
 
       <div class="types mt-font">
-        <template v-if="!game">
-          <button class="type selectable" @click="preferredGame = 'mt'" :class="preferredGame == 'mt' ? 'active' : ''">
+        <template v-if="!fixedGame">
+          <button class="type selectable" @click="preferredGameOrDefault = 'mt'"
+            :class="currentGame === 'mt' ? 'active' : ''">
             Lesta
           </button>
-          <button class="type selectable" @click="preferredGame = 'wot'" :class="preferredGame != 'mt' ? 'active' : ''">
+          <button class="type selectable" @click="preferredGameOrDefault = 'wot'"
+            :class="currentGame === 'wot' ? 'active' : ''">
             WG
           </button>
           <div class="vr"></div>
         </template>
         <OptionButtons v-model:selected="currentTypes" :options="vehicleTypes" class="type-options">
-          <template #default="{ option }"><VehicleTypeComponent :type="option" class="icon" /></template>
+          <template #default="{ option }">
+            <VehicleTypeComponent :type="option" class="icon" />
+          </template>
         </OptionButtons>
       </div>
 
@@ -48,15 +52,18 @@
         :display-sections="tankToDisplay"
         ref="vehicleTable"
         v-model:name-variant="nameVariant"
-        v-model:selected="vehicles"
-        :game="currentGame === 'wot' ? 'wot' : 'mt'" />
+        v-model:selected="selectedVehicles"
+        :game="currentGame" />
 
-      <div class="loading" v-if="props.tankList.length === 0">
+      <div class="loading" v-if="status === loading">
         <Loader />
+      </div>
+      <div class="empty-list" v-else-if="isErrorStatus(status)">
+        <h5>Не удалось загрузить список техники</h5>
       </div>
       <div class="empty-list" v-else-if="tankToDisplay.length === 0">
         <h5>Танков не найдено</h5>
-        <button @click="reset">Очистить фильтр</button>
+        <button v-if="shouldVisibleReset" @click="reset">Очистить фильтр</button>
       </div>
     </div>
   </div>
@@ -64,6 +71,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
+import { isErrorStatus, loading, success, type Status } from '@/db'
 import { tankTagToReadable } from '@/shared/i18n/i18n'
 import { createVehicleNameFilter } from '@/shared/game/components/vehicles/vehicleSearch'
 import { compareIntervals } from '@/shared/uiKit/highlightString/highlightUtils'
@@ -72,15 +80,18 @@ import Loader from '@/shared/ui/loaders/loader/Loader.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 
 import VehicleTable from './VehicleTable.vue'
+import { vehicleCategories } from './vehicleCategories'
 
 import Reload from '@/assets/icons/reset.svg'
 import VehicleTypeComponent from '@/shared/game/components/vehicles/vehicleType/VehicleType.vue'
 import NationComponent from '@/shared/game/components/vehicles/nation/Nation.vue'
 import SearchLine from '../components/searchLine/SearchLine.vue'
-import { preferredGame } from '@/shared/global/globalPreferred'
+import { preferredGameOrDefault } from '@/shared/global/globalPreferred'
+import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regions'
+import { vehicleCatalog, vehiclesForSelection, type CatalogVehicle } from '@/shared/game/domain/vehicles/catalog'
 import { mtNations, wotNations, nationNames, nations, nationsIndexes, Nation } from '@/shared/game/domain/vehicles/nations'
-import { vehicleLevels, vehicleTypes, type VehicleType } from '@/shared/game/domain/vehicles/types'
-import { gameToRegion, type GameVendor } from '@/shared/game/domain/wot'
+import { vehicleLevels, vehicleTypes, type VehicleListMode, type VehicleType } from '@/shared/game/domain/vehicles/types'
+import { gameToRegion, regionToGame, type GameVendor } from '@/shared/game/domain/wot'
 import { selectOptionWithModifiers } from '@/shared/uiKit/selection/selectOptionWithModifiers'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
@@ -93,119 +104,84 @@ const currentTypes = ref<VehicleType[]>([])
 const currentNations = ref(new Set<Nation>())
 const nameVariant = useLocalStorage<'full' | 'short'>('preferred-vehicle-name-variant', 'full')
 
-const props = defineProps<{
-  game?: GameVendor
-  tankList: {
-    type: 'MT' | 'LT' | 'HT' | 'AT' | 'SPG',
-    tag: string, level: number, short: string, name: string, region: string, nation: Nation
-  }[]
-}>()
+type VehicleOption = Pick<CatalogVehicle, 'type' | 'tag' | 'level' | 'short' | 'name' | 'region'>
+  & Partial<Pick<CatalogVehicle, 'hasBattleResults' | 'hasRandomBattles'>>
 
-const vehicles = defineModel<Set<string>>({ required: true })
-const currentGame = computed(() => props.game ?? preferredGame.value)
+const props = withDefaults(defineProps<{
+  game?: GameVendor
+  regions?: readonly QueryRegion[]
+  vehicles?: VehicleListMode
+  tankList?: readonly VehicleOption[]
+}>(), { vehicles: 'visible' })
+
+const selectedVehicles = defineModel<Set<string>>({ required: true })
+const selectedLiveRegions = computed(() => props.regions?.filter(isLiveRegion))
+const fixedGame = computed(() => {
+  if (props.game) return props.game
+  const games = new Set(selectedLiveRegions.value?.map(regionToGame))
+  return games.size === 1 ? games.values().next().value : undefined
+})
+const currentGame = computed(() => fixedGame.value ?? preferredGameOrDefault.value)
+const defaultRegion = computed(() => gameToRegion(currentGame.value))
 const availableNations = computed(() => currentGame.value === 'mt' ? mtNations : wotNations)
 
-const preparedTankList = computed(() => {
-  return props.tankList.map(tank => {
+const status = computed<Status>(() => {
+  if (selectedLiveRegions.value?.length === 0) return success
+  if (props.tankList?.length === 0) return loading
+  return props.tankList ? success : vehicleCatalog.value.status
+})
 
+const regionalTankList = computed(() => {
+  const tankList = props.tankList ?? vehiclesForSelection.value.filter(tank => props.vehicles === 'all' || tank.hasBattleResults)
+  const regions = new Set<string>(selectedLiveRegions.value?.filter(region => regionToGame(region) === currentGame.value) ?? [defaultRegion.value])
+  const byTag = new Map<string, VehicleOption>()
+  for (const tank of tankList) {
+    if (!regions.has(tank.region)) continue
+    if (!byTag.has(tank.tag) || tank.region === defaultRegion.value) byTag.set(tank.tag, tank)
+  }
+  return [...byTag.values()]
+})
+
+const preparedTankList = computed(() => {
+  return regionalTankList.value.map(tank => {
     const shortName = tank.short || tankTagToReadable(tank.tag)
     const name = tank.name || tankTagToReadable(tank.tag)
 
     return {
-      region: tank.region,
       tag: tank.tag,
       level: tank.level,
       nation: tank.tag.split(':')[0] as Nation,
       type: tank.type,
       shortName,
       name,
+      hasBattleResults: tank.hasBattleResults,
+      hasRandomBattles: tank.hasRandomBattles,
     }
   })
 })
 
 const groupedList = computed(() => {
   type Data = typeof preparedTankList.value
-  const regular: Data = []
-  const stealHunter: Data = []
-  const hb25: Data = []
-  const may24Hb: Data = []
-  const race: Data = []
-  const observer: Data = []
-  const space: Data = []
-  const bob: Data = []
-  const _7x7: Data = []
-  const lastWT: Data = []
-  const test: Data = []
-  const grinch: Data = []
-  const fep23: Data = []
-  const hw21: Data = []
-  const halloween: Data = []
-  const lsPlayer: Data = []
-  const razlom: Data = []
-
-  const raceTags = new Set([
-    'uk:GB00_AEC_Armoured_Car_02',
-    'uk:GB00_AEC_Armoured_Car_03',
-    'france:F00_AMD_Panhard_178B_02',
-    'france:F00_AMD_Panhard_178B_03'
-  ])
-
-  const forceRegular = new Set([
-    'ussr:R164_U_18_T'
-  ])
-
-  const lastWTTags = new Set([
-    'czech:Cz04_T50_51_Waf_Hound_3DSt',
-    'ussr:R232_IS-7W',
-    'ussr:R232_IS-7G'
-  ])
-
-  const razlomTags = new Set([
-    'ussr:R46_KV-13_H',
-    'france:F43_AMC_35_H',
-    'uk:GB107_Cavalier_H',
-    'poland:Pl17_DS_PZlnz_H'
-  ])
+  const random: Data = []
+  const uncategorizedWithResults: Data = []
+  const other: Data = []
+  const categories = vehicleCategories.map(category => ({ ...category, data: [] as Data }))
 
   for (const tank of preparedTankList.value) {
-    if (forceRegular.has(tank.tag)) regular.push(tank)
-    else if (razlomTags.has(tank.tag)) razlom.push(tank)
-    else if (tank.tag.endsWith('_SH')) stealHunter.push(tank)
-    else if (tank.tag.endsWith('_hb25')) hb25.push(tank)
-    else if (tank.tag.endsWith('_may24_hb')) may24Hb.push(tank)
-    else if (tank.tag.endsWith('_bob')) bob.push(tank)
-    else if (tank.tag.endsWith('_7x7')) _7x7.push(tank)
-    else if (tank.tag.endsWith('_T')) test.push(tank)
-    else if (tank.tag == 'ussr:Observer') observer.push(tank)
-    else if (raceTags.has(tank.tag)) race.push(tank)
-    else if (tank.tag.includes('_COSM_')) space.push(tank)
-    else if (tank.tag.includes('_TLXXL') || lastWTTags.has(tank.tag)) lastWT.push(tank)
-    else if (tank.tag.endsWith('_grinch')) grinch.push(tank)
-    else if (tank.tag.endsWith('_FEP23')) fep23.push(tank)
-    else if (tank.tag.endsWith('_hw21') || tank.tag.endsWith('_HW')) hw21.push(tank)
-    else if (tank.tag.endsWith('_Halloween_event')) halloween.push(tank)
-    else if (tank.tag.endsWith('_LS_PLAYER')) lsPlayer.push(tank)
-    else regular.push(tank)
+    const category = categories.find(({ matches }) => matches(tank.tag))
+    if (category) category.data.push(tank)
+    else if (tank.hasRandomBattles) random.push(tank)
+    else if (tank.hasBattleResults || props.tankList) uncategorizedWithResults.push(tank)
+    else other.push(tank)
   }
 
-  return [
-    { header: 'Доступные в рандоме', data: regular },
-    { header: 'Стальной Охотник', data: stealHunter },
-    { header: 'Последний WT', data: lastWT },
-    { header: 'Разлом', data: razlom },
-    { header: 'Гонки', data: race },
-    { header: 'На марс', data: space },
-    { header: 'Битва блогеров', data: bob },
-    { header: '7x7', data: _7x7 },
-    { header: 'День рождения 2025', data: hb25 },
-    { header: 'Гринч', data: grinch },
-    { header: 'FEP23', data: fep23 },
-    { header: 'Хэллоуин', data: halloween },
-    { header: 'Май 2024', data: may24Hb },
-    { header: 'HW21', data: hw21 },
-    { header: 'Тестовые', data: test },
-    { header: 'Служебные', data: observer },
+  const groups = [
+    { header: 'Доступные в случайных боях', data: random },
+    ...categories.map(({ header, data }) => ({ header, data })),
+    { header: props.tankList ? 'Техника' : 'Игровая техника', data: uncategorizedWithResults },
   ]
+  if (props.vehicles === 'all') groups.push({ header: 'Прочая техника', data: other })
+  return groups
 })
 
 const tankToDisplay = computed(() => {
@@ -219,14 +195,11 @@ const tankToDisplay = computed(() => {
   const hasTypes = currentTypesCached.size > 0
   const hasNations = currentNationsCached.size > 0
 
-  const targetRegion = gameToRegion(currentGame.value === 'mt' ? 'mt' : 'wot')
-
   const filteredGroups = groupedList.value.map(tankList => {
     const prefiltered = tankList.data
       .filter(t =>
-        t.region == targetRegion &&
         (!hasLevels || currentLevelsCached.has(t.level)) &&
-        (!hasTypes || currentTypesCached.has(t.type)) &&
+        (!hasTypes || (t.type !== 'unknown' && currentTypesCached.has(t.type))) &&
         (!hasNations || currentNationsCached.has(t.nation))
       )
 

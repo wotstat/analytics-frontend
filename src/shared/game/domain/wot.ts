@@ -13,7 +13,7 @@ export type GameVendor = 'wot' | 'mt'
 export type GameRegion = 'RU' | 'EU' | 'NA' | 'ASIA' | 'CT' | (string & {})
 export function gameToRegion(game: GameVendor): 'RU' | 'EU' { return game === 'mt' ? 'RU' : 'EU' }
 export function regionToGame(region: GameRegion): GameVendor {
-  return region === 'RU' || region === 'RPT' || region === 'CT' ? 'mt' : 'wot'
+  return region === 'RU' || region === 'PT_RU' || region === 'RPT' || region === 'CT' ? 'mt' : 'wot'
 }
 
 export function accountLink(bdid: number, name: string, region: GameRegion) {
