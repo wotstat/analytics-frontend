@@ -277,6 +277,19 @@ function selectOption(option: MapMetricOption) {
     button {
       min-height: 32px;
     }
+
+    .value-icon {
+      transform: scale(2.15);
+    }
+
+    .selection-count {
+      top: -4px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      font-size: 11px;
+    }
   }
 }
 </style>
