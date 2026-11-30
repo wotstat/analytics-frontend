@@ -40,6 +40,12 @@
       <HistoryTooltipHeader :point="ctx.hit.datum" :horizontal />
     </template>
 
+    <template v-if="split === 'team'" #legend-tooltip="{ item }">
+      <div class="minimap-preview">
+        <Minimap :tag="arenaTag" :game :gameplay :highlight-team="item.team" />
+      </div>
+    </template>
+
     <template v-if="!hasValues" #state>
       <HistoryQueryState :status :retry />
     </template>
@@ -48,6 +54,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import Minimap from '@/shared/game/components/minimap/Minimap.vue'
 import type { GameVendor } from '@/shared/game/domain/wot'
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import HistoryQueryState from '../../shared/history/HistoryQueryState.vue'
@@ -109,6 +116,10 @@ const { chart, legend, hasValues, status, retry, formatValue, annotations, hasAn
 
 .map-time-series {
   @include history-chart-annotation-styles;
+}
+
+.minimap-preview {
+  width: min(250px, calc(100vw - 32px));
 }
 
 .metric-header {

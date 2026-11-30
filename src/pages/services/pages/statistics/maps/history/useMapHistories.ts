@@ -47,6 +47,7 @@ type MapHistoryOptions = {
 export type MapHistoryPoint = HistoryPoint & { team2WinRate?: number | null }
 
 type MapHistoryLine = { team?: MapHistoryTeam, points: (MapHistoryPoint | null)[] }
+type MapHistoryLegendItem = LegendItem & { tag: string, team?: MapHistoryTeam }
 type MapHistory = { status: Status, lines: MapHistoryLine[] }
 type MapHistoryQueries = ReturnType<typeof mapHistoryQueries>
 type HistoryPreparation = Pick<MapHistoryOptions, 'beforeDay' | 'step' | 'byTeam' | 'minBattles'> & { metric: MapMetricSlot['metric'] }
@@ -226,25 +227,25 @@ export function useMapHistories(options: () => MapHistoryOptions, {
     return statuses.includes(loading) ? loading : mergeStatuses(...statuses)
   })
 
-  const lines = computed(() => context.value.sources.flatMap(source => {
+  const teamLegendItems = computed(() => context.value.sources.flatMap(source => {
     const history = histories.value.get(source.tag)
     const modes = battleModeTargets(source.filters.battleModes)
     const frontline = modes.length > 0 && modes.every(({ mode }) => mode === 'EPIC_BATTLE')
     const { arenaTag, layout } = source
-    const sides = (() => {
-      if (!context.value.byTeam || !layout || arenaTag === null) return
-      return getArenaTeamSides(layout.game, arenaTag, layout.gameplay)
-    })()
-    return (history?.lines ?? []).map(({ team, points }) => ({
+    const sides = layout && arenaTag !== null
+      ? getArenaTeamSides(layout.game, arenaTag, layout.gameplay)
+      : undefined
+
+    return (history?.lines ?? []).map(({ team }) => ({
       tag: historyLineTag(source.tag, team),
       name: team === undefined ? source.name : teamName(team, frontline, sides?.[team]),
       color: team === undefined ? source.color : teamColors[team],
-      points,
+      team,
     }))
   }))
-  const legend = useLegend<LegendItem & { tag: string }>(() => {
+  const legend = useLegend<MapHistoryLegendItem>(() => {
     const { sources, byTeam } = context.value
-    if (byTeam) return lines.value
+    if (byTeam) return teamLegendItems.value
     return sources.map(source => ({
       tag: source.tag, name: source.name, color: source.color,
       loading: source.arenaTag === null ? source.loading : (histories.value.get(source.tag)?.status ?? loading) === loading,

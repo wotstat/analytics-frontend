@@ -2,6 +2,7 @@
   <div class="legend" :class="`legend-${props.layout}`">
     <LegendEntry v-for="item in items"
       :key="item.tag"
+      v-tooltip-target:legend.instant="item"
       :item
       :legend
       :toggleable
@@ -11,12 +12,23 @@
       :marker-style="resolvedMarkerStyle"
       @color-change="(item, color) => emit('colorChange', item, color)"
       @remove="item => emit('remove', item)" />
+    <DefineTooltip v-if="slots.tooltip"
+      :placement="tooltipPlacement"
+      :arrow-size="7"
+      :viewport-offset="popoverViewportOffset">
+      <template #default="item">
+        <slot name="tooltip" :item />
+      </template>
+    </DefineTooltip>
   </div>
 </template>
 
 
 <script setup lang="ts" generic="TItem extends LegendItem">
 import { computed, onBeforeUnmount, watch } from 'vue'
+import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
+import type { PlacementParam } from '@/shared/uiKit/popover/utils'
+import { defineTooltip } from '@/shared/uiKit/tooltip/tooltip'
 import type { LegendItem, LegendModel } from './useLegend'
 import { resolveMarkerStyle, type MarkerStyle } from '../utils/markerStyle'
 import LegendEntry from './LegendEntry.vue'
@@ -29,18 +41,29 @@ type Props<TItem extends LegendItem> = {
   colorEditable?: boolean
   removable?: boolean
   markerStyle?: MarkerStyle
+  tooltipPlacement?: PlacementParam
 }
 
 const props = withDefaults(defineProps<Props<TItem>>(), {
   layout: 'horizontal',
   toggleable: false,
   highlightable: false,
+  tooltipPlacement: (): PlacementParam => ['top-float', 'right-float', 'bottom-float'],
 })
 
 const emit = defineEmits<{
   colorChange: [item: TItem, color: string]
   remove: [item: TItem]
 }>()
+
+const slots = defineSlots<{
+  tooltip?(props: { item: TItem }): unknown
+}>()
+
+const { DefineTooltip, vTooltipTarget } = defineTooltip<TItem>(
+  { touchBehavior: 'disabled' },
+  () => ({ disabled: !slots.tooltip }),
+)
 
 const items = computed(() => props.legend.items.value)
 const resolvedMarkerStyle = computed(() => resolveMarkerStyle(props.markerStyle, items.value.length))

@@ -44,9 +44,20 @@
       </div>
       <div v-if="hasLegend || $slots.details || $slots['legend-actions']" class="panel-details">
         <div v-if="hasLegend" class="legend-row">
-          <Legend :legend toggleable :highlightable="legend.items.value.length > 1" :color-editable :removable
+          <Legend
+            :legend
+            toggleable
+            :highlightable="legend.items.value.length > 1"
+            :color-editable
+            :removable
             :marker-style="resolvedMarkerStyle"
-            @color-change="(item, color) => emit('colorChange', item, color)" @remove="item => emit('remove', item)" />
+            :tooltip-placement="legendTooltipPlacement"
+            @color-change="(item, color) => emit('colorChange', item, color)"
+            @remove="item => emit('remove', item)">
+            <template v-if="$slots['legend-tooltip']" #tooltip="context">
+              <slot name="legend-tooltip" v-bind="context" />
+            </template>
+          </Legend>
           <slot name="legend-actions" />
         </div>
         <slot name="details" />
@@ -73,6 +84,7 @@ import { computed, watch } from 'vue'
 import type { TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
 import type { ClickInteractionEvent } from '@/shared/uiKit/chart/universalChart/interaction/baseInteractionController/BaseInteractionController'
 import UniversalChartComponent from '@/shared/uiKit/chart/universalChart/UniversalChart.vue'
+import type { PlacementParam } from '@/shared/uiKit/popover/utils'
 import type { TimeSeriesChart, TimeSeriesHit } from '../chart/TimeSeriesChart'
 import type { TimeSeriesPoint } from '../chart/timeSeries'
 import type { LegendItem, LegendModel } from '../../legend/useLegend'
@@ -92,6 +104,7 @@ const props = withDefaults(defineProps<{
   density?: 'standard' | 'compact'
   tooltip?: 'header' | 'floating'
   showLegend?: boolean
+  legendTooltipPlacement?: PlacementParam
   colorEditable?: boolean
   removable?: boolean
   annotationLabels?: boolean
