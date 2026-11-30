@@ -1,5 +1,5 @@
 <template>
-  <section class="vehicle-table" ref="table" :style="tableStyle">
+  <section class="vehicle-table" ref="table">
     <div class="toolbar" ref="toolbar" :class="{ wrapped: toolbarWrapped }">
       <div class="toolbar-left" :class="{ 'with-search': showName }">
         <OptionsSelect v-model="grouping" :options="vehicleGroupings" class="grouping" />
@@ -7,7 +7,10 @@
         <VehicleListFilters v-model="localFilters" :grouping :available-nations="availableNations" />
       </div>
       <div class="toolbar-right" ref="toolbarRight">
-        <VehicleColumnSelector v-model="visibleSlots" v-model:open="columnsOpen" :max-slots="maxSelectableSlots" />
+        <VehicleColumnSelector
+          v-model="visibleSlots"
+          :max-slots="maxSelectableSlots"
+          @update:open="releaseOnClose" />
         <TableSettings
           v-model="period"
           v-model:from-beginning="fromBeginning" />
@@ -224,8 +227,7 @@ const toolbarRight = useTemplateRef<HTMLElement>('toolbarRight')
 const { height: toolbarHeight } = useElementSize(toolbar)
 const { height: toolbarGroupHeight } = useElementSize(toolbarRight)
 const toolbarWrapped = computed(() => toolbarHeight.value > toolbarGroupHeight.value)
-const columnsOpen = ref(false)
-const tableStyle = useColumnSelectionHeight(table, columnsOpen)
+const { preserveHeight, releaseOnClose } = useColumnSelectionHeight(table)
 
 const showName = computed(() => grouping.value === 'tanks')
 const showExpand = computed(() => !showName.value || width.value >= EXPAND_MIN_TABLE_WIDTH)
@@ -281,7 +283,10 @@ function normalizeColumnSelection(slots: Slot[]) {
 // Видимый дефолтный набор восстанавливает полный список с исходным порядком приоритета.
 const visibleSlots = computed({
   get: () => orderSlots(configuredSlots.value.slice(0, maxSelectableSlots.value)),
-  set: (slots: Slot[]) => configuredSlots.value = normalizeColumnSelection(slots),
+  set: (slots: Slot[]) => {
+    preserveHeight()
+    configuredSlots.value = normalizeColumnSelection(slots)
+  },
 })
 
 watch([configuredSlots, maxSelectableSlots], ([slots]) => {

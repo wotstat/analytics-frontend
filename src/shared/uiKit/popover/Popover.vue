@@ -128,7 +128,7 @@ function updatePosition() {
   isTargetOutsideViewport.value = isElementOutsideViewport(targetNewParams.target, newViewport)
 }
 
-watch([() => props.target, () => props.positioning], updatePosition, { flush: 'post' })
+watch([popupContainer, () => props.target, () => props.positioning], updatePosition, { flush: 'post' })
 
 let lastPlacement: PlacementWithModifiers | undefined = undefined
 watch(() => props.display, display => {

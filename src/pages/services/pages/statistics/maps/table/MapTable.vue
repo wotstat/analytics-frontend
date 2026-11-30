@@ -1,5 +1,5 @@
 <template>
-  <section ref="table" class="map-table" :style="tableStyle">
+  <section ref="table" class="map-table">
     <div class="toolbar">
       <div class="toolbar-search">
         <SearchLine v-model="search" class="search" placeholder="Найти карту" />
@@ -25,9 +25,9 @@
       <div class="toolbar-actions">
         <MapColumnSelector
           v-model="visibleColumns"
-          v-model:open="columnsOpen"
           :max-slots="columnLimit"
-          :default-columns="defaultMapColumns" />
+          :default-columns="defaultMapColumns"
+          @update:open="releaseOnClose" />
         <TableSettings v-model="period">
           <template #appearance>
             <label class="option">
@@ -213,8 +213,7 @@ const showMinimapBases = useLocalStorage('maps-table-show-minimap-bases', true)
 
 const table = useTemplateRef<HTMLElement>('table')
 const { width } = useElementSize(table)
-const columnsOpen = ref(false)
-const tableStyle = useColumnSelectionHeight(table, columnsOpen)
+const { preserveHeight, releaseOnClose } = useColumnSelectionHeight(table)
 const showCompare = computed(() => width.value >= COMPARE_MIN_TABLE_WIDTH)
 const showExpand = computed(() => width.value >= EXPAND_MIN_TABLE_WIDTH)
 const nameWidth = computed(() => Math.min(210, Math.max(140, width.value * 0.25)))
@@ -231,7 +230,10 @@ const averageWindow = ref<HistoryAverageWindow>(null)
 const { expandedRows, expansionCellClass, toggleRow } = useMetricRowExpansion(activeSlot, sameMapSlot)
 const visibleColumns = computed({
   get: () => selectedColumns.value.slice(0, columnLimit.value),
-  set: (value: MapMetricSlot[]) => selectedColumns.value = value,
+  set: (value: MapMetricSlot[]) => {
+    preserveHeight()
+    selectedColumns.value = value
+  },
 })
 
 const orderedSlots = computed(() => mapMetricOrder.flatMap(metric => {

@@ -1,10 +1,16 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import type { Ref } from 'vue'
 
-export function useColumnSelectionHeight(table: Ref<HTMLElement | null>, columnsOpen: Ref<boolean>) {
-  const height = ref(0)
+export function useColumnSelectionHeight(table: Ref<HTMLElement | null>) {
   // Перезагрузка данных не должна сдвигать кнопку и закрывать открытый селектор.
-  watch(columnsOpen, open => {
-    height.value = open ? table.value?.getBoundingClientRect().height ?? 0 : 0
-  }, { flush: 'sync' })
-  return computed(() => ({ minHeight: columnsOpen.value ? `${height.value}px` : undefined }))
+  function preserveHeight() {
+    const element = table.value
+    if (!element) return
+    element.style.minHeight = `${element.getBoundingClientRect().height}px`
+  }
+
+  function releaseOnClose(open: boolean) {
+    if (!open) table.value?.style.removeProperty('min-height')
+  }
+
+  return { preserveHeight, releaseOnClose }
 }
