@@ -4,7 +4,8 @@
     variant="accent"
     :active="split !== null"
     v-tooltip="'Разбить историю'"
-    @click="openMenu" />
+    @pointerdown.left="onPointerDown"
+    @click="onClick" />
 </template>
 
 <script setup lang="ts" generic="Split extends string">
@@ -17,6 +18,7 @@ import LineChartIcon from './line-chart.svg'
 const props = defineProps<{ options: readonly { value: Split, label: string }[] }>()
 const split = defineModel<Split | null>({ required: true })
 let menuId = -1
+let pressedWithMouse = false
 
 function closeMenu() {
   closeContextMenu(menuId)
@@ -27,7 +29,16 @@ function select(value: Split | null) {
   closeMenu()
 }
 
-function openMenu(event: MouseEvent) {
+function onPointerDown(event: PointerEvent) {
+  pressedWithMouse = event.pointerType === 'mouse'
+  if (pressedWithMouse) toggleMenu(event)
+}
+
+function onClick(event: MouseEvent) {
+  if (!pressedWithMouse || event.detail === 0) toggleMenu(event)
+}
+
+function toggleMenu(event: MouseEvent) {
   if (isContextMenuOpen(menuId)) {
     closeMenu()
     return
