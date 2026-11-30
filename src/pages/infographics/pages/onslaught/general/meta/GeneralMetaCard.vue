@@ -72,7 +72,6 @@ const game = computed(() => regionToGame(params.value.region))
       margin: 0;
       font-size: 64px;
       line-height: 1.06;
-      letter-spacing: -2px;
     }
   }
 }

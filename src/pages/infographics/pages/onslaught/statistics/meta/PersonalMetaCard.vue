@@ -101,7 +101,6 @@ const footer = computed(() => {
     margin: 0;
     font-size: 64px;
     line-height: 1.06;
-    letter-spacing: -2px;
   }
 
   .invitation {
@@ -172,7 +171,6 @@ const footer = computed(() => {
 
     .og-number {
       font-size: 80px;
-      letter-spacing: normal;
     }
 
     >span:last-child {

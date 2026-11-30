@@ -72,7 +72,6 @@ const contentSlot = computed(() => props.contentFull ? 'content-full' : 'content
     font-size: 54px;
     font-weight: 700;
     line-height: 1.15;
-    letter-spacing: -1.5px;
 
     &.long {
       font-size: 42px;
@@ -84,7 +83,6 @@ const contentSlot = computed(() => props.contentFull ? 'content-full' : 'content
     font-size: 100px;
     font-weight: 700;
     line-height: 1;
-    letter-spacing: -4px;
     font-variant-numeric: tabular-nums;
   }
 

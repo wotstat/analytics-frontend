@@ -146,7 +146,6 @@ const footer = computed(() => {
 
   .og-number {
     font-size: 88px;
-    letter-spacing: -2px;
   }
 
   .legend-population {
@@ -279,7 +278,6 @@ const footer = computed(() => {
     }
 
     .og-number {
-      letter-spacing: -5px;
       white-space: nowrap;
     }
 
