@@ -1,3 +1,4 @@
+import { BaseDefs } from '../../../defs/BaseDefs'
 import { ChartGradient } from '../../../defs/ChartGradient'
 import type { InteractionTag } from '../../../interaction/core/InteractionSource'
 import { Overflow } from '../../../UniversalChart'
@@ -14,7 +15,7 @@ type Options = {
   classes?: Classes
   color?: string
   interactionTag?: InteractionTag
-  lines?: boolean
+  lines?: boolean | 'inside'
   fill?: ChartGradient
   precision?: number
   smoothing?: number
@@ -24,12 +25,24 @@ type Options = {
 
 type Point = { x: number, y: number }
 
+class AreaLineClip extends BaseDefs<SVGClipPathElement> {
+  readonly areaId = `${this.id}-area`
+
+  constructor() {
+    super(document.createElementNS(NAMESPACE, 'clipPath'), 'area-lines')
+    const geometry = document.createElementNS(NAMESPACE, 'use')
+    geometry.setAttribute('href', `#${this.areaId}`)
+    this.root.appendChild(geometry)
+  }
+}
+
 export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
   protected bounds: Bounds | null = null
   protected constrainedBounds: { key: string, bounds: Bounds } | null = null
   protected topLine: SVGPathElement | null = null
   protected bottomLine: SVGPathElement | null = null
   protected area: SVGPathElement | null = null
+  private readonly lineClip?: AreaLineClip
 
   protected topPoints: (T | null)[] = []
   protected bottomPoints: (Point | null)[] = []
@@ -42,6 +55,8 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
   constructor(readonly options: Options) {
     super(options.classes, { affectsBounds: options.affectsBounds ?? true })
     this.setColor(options.color)
+    if (options.lines === 'inside') this.lineClip = new AreaLineClip()
+
     this.interaction = new AutoLineAreaInteractionSource({
       isActive: () => this.isActive,
       isLinear: () => !this.options.smoothingMethod && !this.options.smoothing,
@@ -58,6 +73,10 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
 
   setColor(color?: string) {
     this.root.style.color = color ?? ''
+  }
+
+  protected get childRenderers() {
+    return this.lineClip ? [[this.lineClip, this.root]] as const : []
   }
 
   private *renderedEdges() {
@@ -148,6 +167,7 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
 
     if (!this.area) {
       this.area = document.createElementNS(NAMESPACE, 'path')
+      if (this.lineClip) this.area.id = this.lineClip.areaId
       addClasses(this.area, 'area', this.options.classes)
       this.root.appendChild(this.area)
       if (this.options.fill) this.options.fill.fill(this.area)
@@ -165,15 +185,18 @@ export class AutoLineArea<T extends Point = Point> extends BasePlotRenderer {
 
     if (!this.options.lines) return
 
-    if (!this.topLine) {
+    if (!this.topLine || !this.bottomLine) {
       this.topLine = document.createElementNS(NAMESPACE, 'path')
-      addClasses(this.topLine, ['line', 'line-top'], this.options.classes)
-      this.root.appendChild(this.topLine)
-    }
-    if (!this.bottomLine) {
       this.bottomLine = document.createElementNS(NAMESPACE, 'path')
+      addClasses(this.topLine, ['line', 'line-top'], this.options.classes)
       addClasses(this.bottomLine, ['line', 'line-bottom'], this.options.classes)
-      this.root.appendChild(this.bottomLine)
+
+      if (this.lineClip) {
+        const url = this.lineClip.getUrl()
+        this.topLine.setAttribute('clip-path', url)
+        this.bottomLine.setAttribute('clip-path', url)
+      }
+      this.root.append(this.topLine, this.bottomLine)
     }
 
     this.topLine.setAttribute('d', topPaths.join(' '))

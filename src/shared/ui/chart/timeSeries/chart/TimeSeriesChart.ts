@@ -164,7 +164,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
         const className = `time-series-series-${this.nextSeriesClass++}`
         const options = { interactionTag: item.tag, color: this.seriesColors.get(item.tag) }
         const plot = (() => {
-          if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className], lines: true })
+          if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className], lines: 'inside' })
           return new AutoLine<T>({ ...options, classes: ['time-series-line', className] })
         })()
 
