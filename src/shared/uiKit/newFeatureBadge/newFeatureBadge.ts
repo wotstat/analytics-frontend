@@ -7,7 +7,8 @@ const features = [
   'mod-installer',
   'mt-36-1',
   'onslaught',
-  'onslaught-general'
+  'onslaught-general',
+  'services'
 ] as const
 
 export type Features = typeof features[number]

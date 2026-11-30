@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { RouterView, useRoute } from 'vue-router'
 import SectionLayout from '@/pages/shared/sidebarLayout/SectionLayout.vue'
+import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 
 const route = useRoute()
 const sections = [
@@ -35,4 +36,6 @@ const sections = [
     ],
   },
 ]
+
+setFeatureVisit('services')
 </script>

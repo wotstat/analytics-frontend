@@ -58,12 +58,20 @@
       <div class="header-right flex">
         <router-link to="/" class="hero">Главная</router-link>
         <RouterLink to="/session" class="infographics">Инфографика</RouterLink>
+        <RouterLink v-if="false"
+          to="/services"
+          class="services"
+          :class="{ 'router-link-active': servicesActive }"
+          v-new-feature-badge="'services'">
+          Сервисы
+        </RouterLink>
         <router-link to="/widgets" class="widgets">Виджеты</router-link>
         <router-link to="/install" class="install" v-new-feature-badge="'mod-installer'">Скачать</router-link>
         <!-- <router-link to="/bb25" class="replays bob25">ББ2025</router-link> -->
         <!-- <router-link to="/mt-36-1" class="replays bob25" v-new-feature-badge="'mt-36-1'">Разворот 1.36.1</router-link> -->
         <!-- <router-link to="/replays" class="replays">Реплеи</router-link> -->
-        <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }" class="replays bob25" v-new-feature-badge="'onslaught'">Натиск
+        <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }"
+          class="replays bob25" v-new-feature-badge="'onslaught'">Натиск
         </RouterLink>
 
         <div class="drop-down points-menu">
@@ -72,11 +80,19 @@
 
             <router-link to="/" class="hero">Главная</router-link>
             <RouterLink to="/session" class="infographics">Инфографика</RouterLink>
+            <RouterLink v-if="false"
+              to="/services"
+              class="services"
+              :class="{ 'router-link-active': servicesActive }"
+              v-new-feature-badge="'services'">
+              Сервисы
+            </RouterLink>
             <router-link to="/widgets" class="widgets">Виджеты</router-link>
             <router-link to="/install" class="install">Скачать</router-link>
             <!-- <router-link to="/bb25" class="replays">ББ2025</router-link> -->
             <!-- <router-link to="/mt-36-1" class="replays">Разворот 1.36.1</router-link> -->
-            <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }" class="comp7" v-new-feature-badge="'onslaught'">Натиск
+            <RouterLink to="/onslaught" :class="{ 'router-link-active': route.path.startsWith('/onslaught') }"
+              class="comp7" v-new-feature-badge="'onslaught'">Натиск
             </RouterLink>
             <!-- <router-link to="/replays" class="replays">Реплеи</router-link> -->
             <a :href="SQLUrl" target="_blank" rel="noopener noreferrer" class="sql">Доступ к БД </a>
@@ -174,7 +190,7 @@
 
 <script setup lang="ts">
 import { useAdditionalHeaderHeight, useDefaultHeaderHeight } from '@/pages/shared/header/useAdditionalHeaderHeight'
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import GitHubIcon from './assets/github.svg'
 import DiscordIcon from './assets/discord.svg'
 import PatreonIcon from './assets/patreon.svg'
@@ -194,6 +210,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 
 const route = useRoute()
+const servicesActive = computed(() => route.path === '/services' || route.path.startsWith('/services/'))
 
 const SQLUrl = CLICKHOUSE_URL + '/play?user=public#c2VsZWN0IHRhYmxlLCBuYW1lLCBjb21tZW50LCB0eXBlIGZyb20gZGVzY3JpcHRpb247'
 
@@ -580,9 +597,10 @@ const problemsVisible = ref(false)
   }
 }
 
-$drop-down-menu: 1050px;
-$links-sections: 1050px;
-$sql: 1050px;
+$drop-down-menu: 1160px;
+$links-sections: $drop-down-menu;
+$sql: $drop-down-menu;
+$services: 970px;
 $replays: 880px;
 $install: 550px;
 $widgets: 450px;
@@ -615,6 +633,7 @@ $language-section: 300px;
     @include hide-if-small($replays, replays);
     @include hide-if-small($widgets, widgets);
     @include hide-if-small($install, install);
+    @include hide-if-small($services, services);
     @include hide-if-small($infographics, infographics);
     @include hide-if-small($hero, hero);
     @include hide-if-small($positions, positions-section);
@@ -637,6 +656,7 @@ $language-section: 300px;
     @include hide-if-greater($replays, replays);
     @include hide-if-greater($widgets, widgets);
     @include hide-if-greater($install, install);
+    @include hide-if-greater($services, services);
     @include hide-if-greater($infographics, infographics);
     @include hide-if-greater($hero, hero);
     @include hide-if-greater($positions, positions-section);
