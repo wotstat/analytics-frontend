@@ -27,10 +27,11 @@
 
       <div class="debug-stage center short">
         <button ref="vehicleTarget" class="debug-btn" @click="vehicleOpen = !vehicleOpen">Панель техники</button>
-        <PanelPopover v-model="vehicleOpen" :target="vehicleTarget" :width="350" scroll-mode="child"
-          :placement="['bottom-start', 'top-start', 'bottom-float', 'top-float']">
-          <VehiclePopup :tank-list="vehicleList" v-model="vehicleSelected" />
-        </PanelPopover>
+        <VehicleSelector
+          v-model="vehicleSelected"
+          v-model:display-popup="vehicleOpen"
+          :target-element="vehicleTarget"
+          :tank-list="vehicleList" />
       </div>
 
       <p class="debug-note">
@@ -180,7 +181,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
-import VehiclePopup from '@/shared/game/components/selectors/vehicleSelector/VehiclePopup.vue'
+import VehicleSelector from '@/shared/game/components/selectors/vehicleSelector/VehicleSelector.vue'
 import GameVersionPopup from '@/shared/game/components/selectors/gameVersionSelector/GameVersionPopup.vue'
 import PanelPopover from '@/shared/ui/popover/PanelPopover.vue'
 import ArenaSelectorContent from '@/shared/game/components/selectors/arena/arenaSelectorModal/ArenaSelectorContent.vue'

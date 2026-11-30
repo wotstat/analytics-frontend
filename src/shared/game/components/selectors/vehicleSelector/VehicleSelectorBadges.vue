@@ -1,19 +1,27 @@
 <template>
-  <BadgesLinePopover
-    :tagToText="t => getTankName(t, true)"
-    v-model="selectedVehicles"
-    :close-on-outside-window="closeOnOutsideWindow"
-    :width="350"
-    scroll-mode="child"
-    :placement="['bottom-start', 'top-start', 'bottom-float', 'top-float']">
-    <VehiclePopup v-model="selectedVehicles" :game :regions :vehicles />
-  </BadgesLinePopover>
+  <div>
+    <BadgesLine
+      ref="badges"
+      v-model="selectedVehicles"
+      :tag-to-text="tag => getTankName(tag, true)"
+      show-add-button
+      @open-select-modal="displayPopup = !displayPopup" />
+    <VehicleSelector
+      v-model="selectedVehicles"
+      v-model:display-popup="displayPopup"
+      :target-element="badges?.$el ?? null"
+      :close-on-outside-window="closeOnOutsideWindow"
+      :game
+      :regions
+      :vehicles />
+  </div>
 </template>
 
 <script setup lang="ts">
+import { ref, useTemplateRef, type ComponentInstance } from 'vue'
 import { getTankName } from '@/shared/i18n/i18n'
-import BadgesLinePopover from '../components/badges/BadgesLinePopover.vue'
-import VehiclePopup from './VehiclePopup.vue'
+import BadgesLine from '../components/badges/BadgesLine.vue'
+import VehicleSelector from './VehicleSelector.vue'
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
 import type { VehicleListMode } from '@/shared/game/domain/vehicles/types'
 import type { GameVendor } from '@/shared/game/domain/wot'
@@ -27,5 +35,7 @@ defineProps<{
 }>()
 
 const selectedVehicles = defineModel<Set<string>>({ default: () => new Set() })
+const displayPopup = ref(false)
+const badges = useTemplateRef<ComponentInstance<typeof BadgesLine<string>>>('badges')
 
 </script>

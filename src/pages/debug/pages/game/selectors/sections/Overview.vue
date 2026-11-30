@@ -15,8 +15,8 @@
       <tbody>
         <tr>
           <th>Техника</th>
-          <td>VehicleSelectorBadges → BadgesLinePopover</td>
-          <td>поповер</td>
+          <td>VehicleSelectorBadges → VehicleSelector</td>
+          <td>поповер / модальное окно</td>
           <td>Set&lt;тег танка&gt;</td>
           <td><a href="#vehicle">техника</a></td>
         </tr>
@@ -69,8 +69,8 @@
     </p>
 
     <p class="debug-note">
-      Поповеры техники и версий используют <span class="debug-value">PanelPopover</span> через
-      <span class="debug-value">BadgesLinePopover</span>. Панель передаёт в
+      Селектор техники использует <span class="debug-value">ResponsivePanelPopover</span>, а селектор версий —
+      <span class="debug-value">BadgesLinePopover</span>. В режиме поповера панель передаёт в
       <span class="debug-value">PopoverAutoClose</span> общий
       <span class="debug-value">popoverViewportOffset</span> из шапки сайта
       (<span class="debug-value">pages/shared/header/useAdditionalHeaderHeight.ts</span>): сверху высота шапки + 10px,

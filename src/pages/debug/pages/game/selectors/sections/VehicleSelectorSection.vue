@@ -62,11 +62,9 @@
     </p>
 
     <p class="debug-note">
-      Тач: попап открывается тапом по «+»/«Выбрать»; закрытие тапом вне считается по
-      <span class="debug-value">pointerup</span> с порогом 5px и 500ms, поэтому прокрутка списка пальцем закрывать его
-      не должна. Проверь ещё, что автофокус поиска <b>не</b> вызвал экранную клавиатуру: в
-      <span class="debug-value">SearchLine</span> он включается только при
-      <span class="debug-value">(hover: hover) and (pointer: fine)</span>.
+      На узком экране «+» и «Выбрать» открывают модальное окно. Список прокручивается отдельно от фильтров.
+      Клавиатура открывается после нажатия на поле поиска. Проверь, что выбранная техника остаётся в бейджах
+      после закрытия окна.
     </p>
 
     <div class="debug-col">
@@ -96,9 +94,9 @@
       </div>
 
       <p class="debug-note">
-        <span class="debug-value">VehicleSelector.vue</span> в проекте не используется ни разу (живёт только
-        <span class="debug-value">VehicleSelectorBadges</span>), и его проп
-        <span class="debug-value">singleSelect</span> объявлен, но нигде не читается — ни в шаблоне, ни в скрипте.
+        <span class="debug-value">VehicleSelectorBadges</span> использует
+        <span class="debug-value">VehicleSelector</span> с бейджами в качестве цели. Проп
+        <span class="debug-value">singleSelect</span> пока не участвует в выборе.
         Включи галку и убедись, что выбирается всё равно сколько угодно танков. Модель здесь общая с бейджами выше:
         выбор из этого попапа сразу виден в строке бейджей.
       </p>

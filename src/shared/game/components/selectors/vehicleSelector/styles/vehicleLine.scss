@@ -1,8 +1,9 @@
 @mixin vehicleLine {
   .line {
+    box-sizing: border-box;
     display: flex;
     white-space: nowrap;
-    height: 34px;
+    height: var(--vehicle-row-height);
     align-items: center;
     border-top: 1px solid #d0d0d008;
     position: relative;
@@ -31,8 +32,8 @@
     }
 
     .type {
-      width: 40px;
-      min-width: 40px;
+      width: var(--vehicle-type-width);
+      min-width: var(--vehicle-type-width);
       display: flex;
       justify-content: center;
 

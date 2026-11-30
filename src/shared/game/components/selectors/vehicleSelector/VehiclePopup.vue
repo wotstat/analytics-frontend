@@ -1,59 +1,63 @@
 <template>
-  <div class="vehicle-popup">
-    <header class="vehicle-popup-header">
-      <div class="title-row">
-        <h2 class="panel-header-title">Выбор техники</h2>
-        <ToolbarButton
-          :icon="Reload"
-          class="reset"
-          variant="round"
-          :disabled="!shouldVisibleReset"
-          @click="reset" />
-      </div>
-
-      <div class="types mt-font">
-        <template v-if="!fixedGame">
-          <button class="type selectable" @click="preferredGameOrDefault = 'mt'"
-            :class="currentGame === 'mt' ? 'active' : ''">
-            Lesta
-          </button>
-          <button class="type selectable" @click="preferredGameOrDefault = 'wot'"
-            :class="currentGame === 'wot' ? 'active' : ''">
-            WG
-          </button>
-          <div class="vr"></div>
-        </template>
-        <OptionButtons v-model:selected="currentTypes" :options="vehicleTypes" class="type-options">
-          <template #default="{ option }">
-            <VehicleTypeComponent :type="option" class="icon" />
+  <div class="vehicle-popup" :class="{ 'modal-mode': isModal }">
+    <Teleport v-if="headerTarget" :to="headerTarget">
+      <div class="vehicle-popup-header" :class="{ 'modal-mode': isModal }">
+        <div class="types mt-font">
+          <template v-if="!fixedGame">
+            <button class="type selectable" @click="preferredGameOrDefault = 'mt'"
+              :class="currentGame === 'mt' ? 'active' : ''">
+              Lesta
+            </button>
+            <button class="type selectable" @click="preferredGameOrDefault = 'wot'"
+              :class="currentGame === 'wot' ? 'active' : ''">
+              WG
+            </button>
+            <div class="vr"></div>
           </template>
+          <OptionButtons v-model:selected="currentTypes" :options="vehicleTypes" class="type-options">
+            <template #default="{ option }">
+              <VehicleTypeComponent :type="option" class="icon" />
+            </template>
+          </OptionButtons>
+        </div>
+
+        <div class="nations mt-font">
+          <button v-for="nation in availableNations"
+            class="nation selectable"
+            v-tooltip:vehicleFilters.top-float="{ text: nationNames[nation], delay: 500 }"
+            :class="currentNations.has(nation) ? 'active' : ''"
+            @click="e => selectNation(e, nation)">
+            <NationComponent :nation="nation" class="flag" />
+          </button>
+        </div>
+
+        <OptionButtons v-model:selected="currentLevels" :options="vehicleLevels" class="levels mt-font">
+          <template #default="{ option }">{{ romanNumberProcessor(option) }}</template>
         </OptionButtons>
+
+        <SearchLine v-model="currentSearch" :autofocus="!isModal" />
       </div>
 
-      <div class="nations mt-font">
-        <button v-for="nation in availableNations"
-          class="nation selectable"
-          v-tooltip:vehicleFilters.top-float="{ text: nationNames[nation], delay: 500 }"
-          :class="currentNations.has(nation) ? 'active' : ''"
-          @click="e => selectNation(e, nation)">
-          <NationComponent :nation="nation" class="flag" />
-        </button>
+      <div class="vehicle-table-header" :class="{ 'modal-mode': isModal }">
+        <p class="flag"><Globe class="img" /></p>
+        <p class="type"><VehicleTypeComponent type="any" class="img" /></p>
+        <p class="level mt-font">I-XI</p>
+        <p class="name">
+          Название
+          <button class="switcher" type="button" @click="nameVariant = nameVariant === 'full' ? 'short' : 'full'">
+            {{ nameVariant === 'full' ? 'полн.' : 'сокр.' }}
+          </button>
+        </p>
       </div>
-
-      <OptionButtons v-model:selected="currentLevels" :options="vehicleLevels" class="levels mt-font">
-        <template #default="{ option }">{{ romanNumberProcessor(option) }}</template>
-      </OptionButtons>
-
-      <SearchLine v-model="currentSearch" autofocus />
-    </header>
+    </Teleport>
 
     <div class="vehicle-popup-content">
       <VehicleTable
         :display-sections="tankToDisplay"
         ref="vehicleTable"
-        v-model:name-variant="nameVariant"
         v-model:selected="selectedVehicles"
-        :game="currentGame" />
+        :game="currentGame"
+        :is-modal="isModal" />
 
       <div class="loading" v-if="status === loading">
         <Loader />
@@ -63,7 +67,7 @@
       </div>
       <div class="empty-list" v-else-if="tankToDisplay.length === 0">
         <h5>Танков не найдено</h5>
-        <button v-if="shouldVisibleReset" @click="reset">Очистить фильтр</button>
+        <button v-if="canReset" @click="reset">Очистить фильтр</button>
       </div>
     </div>
   </div>
@@ -77,12 +81,11 @@ import { createVehicleNameFilter } from '@/shared/game/components/vehicles/vehic
 import { compareIntervals } from '@/shared/uiKit/highlightString/highlightUtils'
 import { useLocalStorage } from '@vueuse/core'
 import Loader from '@/shared/ui/loaders/loader/Loader.vue'
-import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 
 import VehicleTable from './VehicleTable.vue'
 import { vehicleCategories } from './vehicleCategories'
+import Globe from './assets/globe.svg'
 
-import Reload from '@/assets/icons/reset.svg'
 import VehicleTypeComponent from '@/shared/game/components/vehicles/vehicleType/VehicleType.vue'
 import NationComponent from '@/shared/game/components/vehicles/nation/Nation.vue'
 import SearchLine from '../components/searchLine/SearchLine.vue'
@@ -112,6 +115,8 @@ const props = withDefaults(defineProps<{
   regions?: readonly QueryRegion[]
   vehicles?: VehicleListMode
   tankList?: readonly VehicleOption[]
+  headerTarget: HTMLElement | null
+  isModal?: boolean
 }>(), { vehicles: 'visible' })
 
 const selectedVehicles = defineModel<Set<string>>({ required: true })
@@ -244,7 +249,7 @@ const tankToDisplay = computed(() => {
     }))
 })
 
-const shouldVisibleReset = computed(() => currentLevels.value.length > 0 || currentTypes.value.length > 0
+const canReset = computed(() => currentLevels.value.length > 0 || currentTypes.value.length > 0
   || currentNations.value.size > 0 || currentSearch.value !== '')
 
 function selectNation(event: MouseEvent, nation: Nation) {
@@ -259,9 +264,20 @@ function reset() {
   currentSearch.value = ''
 }
 
+defineExpose({ canReset, reset })
+
 </script>
 
 <style scoped lang="scss">
+.vehicle-popup,
+.vehicle-table-header {
+  --vehicle-type-width: 40px;
+
+  &.modal-mode {
+    --vehicle-type-width: 30px;
+  }
+}
+
 .vehicle-popup {
   display: flex;
   flex: 0 1 auto;
@@ -278,24 +294,7 @@ function reset() {
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 14px;
-
-  .title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
-
-    .reset {
-      transition: background-color 0.2s, opacity 0.2s;
-
-      &:disabled {
-        opacity: 0;
-        pointer-events: none;
-      }
-    }
-  }
+  padding-top: 8px;
 
   button {
     border: none;
@@ -308,8 +307,10 @@ function reset() {
     user-select: none;
     transition: background-color 0.07s;
 
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.2);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+      }
     }
 
     &.active {
@@ -349,8 +350,8 @@ function reset() {
         filter: brightness(1.1)
       }
 
-      &:hover {
-        .flag {
+      @media (hover: hover) and (pointer: fine) {
+        &:hover .flag {
           filter: brightness(1.8)
         }
       }
@@ -435,6 +436,141 @@ function reset() {
         color: var(--blue-thin-color-hover);
       }
     }
+  }
+}
+
+.vehicle-table-header {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  margin-top: 10px;
+
+  .flag {
+    display: flex;
+    justify-content: center;
+    width: 30px;
+    min-width: 30px;
+    margin-right: 7px;
+
+    .img {
+      width: 14px;
+    }
+  }
+
+  .type {
+    display: flex;
+    justify-content: center;
+    width: var(--vehicle-type-width);
+    min-width: var(--vehicle-type-width);
+
+    .img {
+      fill: white;
+      width: 20px;
+    }
+  }
+
+  .level {
+    width: 30px;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  .name {
+    position: relative;
+    width: 100%;
+    text-align: center;
+
+    .switcher {
+      position: absolute;
+      right: 0;
+      top: 4px;
+      background-color: rgba(255, 255, 255, 0.1);
+      line-height: 1;
+      font-size: 0.7em;
+      font-weight: bold;
+      border-radius: 20px;
+      padding: 3px 5px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      border: none;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+      }
+    }
+  }
+
+  &.modal-mode {
+    height: 36px;
+    margin-top: 14px;
+
+    .name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+      padding-left: 8px;
+
+      .switcher {
+        position: static;
+        min-height: 28px;
+        padding-inline: 8px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+.vehicle-popup-header.modal-mode {
+  --option-button-height: 34px;
+
+  gap: 8px;
+  padding-top: 0;
+
+  .types {
+    .type {
+      height: var(--option-button-height);
+      padding-inline: 8px;
+    }
+
+    .type-options {
+      --option-button-padding: 0 4px;
+    }
+  }
+
+  .nations {
+    height: 34px;
+
+    .flag {
+      max-width: 30px;
+    }
+  }
+
+  .levels {
+    --option-button-padding: 0;
+    --option-buttons-gap: 4px;
+  }
+
+  .search {
+    height: 40px;
+
+    :deep(input) {
+      font-size: 16px;
+    }
+
+    :deep(.clear-input) {
+      padding: 10px;
+    }
+  }
+}
+
+.vehicle-popup.modal-mode {
+  flex: 1;
+
+  .vehicle-popup-content {
+    flex: 1;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 </style>

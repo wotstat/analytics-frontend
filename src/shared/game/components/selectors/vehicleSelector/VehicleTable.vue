@@ -1,20 +1,5 @@
 <template>
-  <div class="table">
-    <div class="table-header">
-      <p class="flag">
-        <Globe class="img" />
-      </p>
-      <p class="type">
-        <VehicleType :type="'any'" class="img" />
-      </p>
-      <p class="level mt-font">I-XI</p>
-      <p class="name">Название <button class="switcher"
-          @click="nameVariant = nameVariant === 'full' ? 'short' : 'full'">
-          {{ nameVariant == 'full' ? 'полн.' : 'сокр.' }}
-        </button>
-      </p>
-    </div>
-
+  <div class="table" :class="{ 'modal-mode': isModal }" :style="{ '--vehicle-row-height': `${rowHeight}px` }">
     <div class="table-container deep-nice-scrollbar" :class="{ 'fast-scroll': isFastScroll }">
       <TableView ref="table" :delegate />
     </div>
@@ -23,8 +8,6 @@
 
 
 <script setup lang="ts">
-import VehicleType from '@/shared/game/components/vehicles/vehicleType/VehicleType.vue'
-import Globe from './assets/globe.svg'
 import { computed, ref, triggerRef, watch, useTemplateRef } from 'vue'
 import TableView from '@/shared/uiKit/tableView/TableView.vue'
 import { type ComponentInstance } from '@/shared/utils/types/ComponentInstance.ts'
@@ -43,11 +26,12 @@ const props = defineProps<{
     lines: VehicleLineData[]
   }[]
   game: GameVendor
+  isModal?: boolean
 }>()
 
-const nameVariant = defineModel<'full' | 'short'>('nameVariant')
 const selected = defineModel<Set<string>>('selected', { required: true })
 const scrollVelocity = ref(0)
+const rowHeight = computed(() => props.isModal ? 42 : 35)
 
 const target = computed(() => props.displaySections)
 
@@ -84,7 +68,7 @@ const delegate: TableViewDelegate = {
   numberOfSections: () => props.displaySections.length,
   numberOfRowsInSection: (_, section) => props.displaySections[section].lines.length,
 
-  heightForCellByIndex: (_, index) => 35,
+  heightForCellByIndex: () => rowHeight.value,
   cellForIndex: (table, index) => {
     const cell = table.getReusable<VehicleLineCell>(VehicleLineCell.reusableKey)
     cell.configure(props.displaySections[index.section].lines[index.row], props.game)
@@ -116,82 +100,28 @@ const delegate: TableViewDelegate = {
   min-height: 0;
 }
 
-.table-header {
-  display: flex;
-  flex: none;
-  height: 30px;
-  align-items: center;
-  margin: 0 -15px 0 -15px;
-  padding: 0 15px 0 15px;
-
-  border-bottom: 1px solid #ffffff18;
-
-  .name {
-    width: 100%;
-    text-align: center;
-    position: relative;
-
-    .switcher {
-      position: absolute;
-      right: 0px;
-      top: 4px;
-      background-color: rgba(255, 255, 255, 0.1);
-      line-height: 1;
-      font-size: 0.7em;
-      font-weight: bold;
-      border-radius: 20px;
-      padding: 3px 5px;
-      cursor: pointer;
-      transition: background-color 0.2s;
-      border: none;
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.2);
-      }
-    }
-  }
-
-  .level {
-    width: 30px;
-    min-width: 30px;
-    text-align: center;
-  }
-
-  .type {
-    width: 40px;
-    min-width: 40px;
-    display: flex;
-    justify-content: center;
-
-    .img {
-      fill: white;
-      width: 20px;
-    }
-  }
-
-  .flag {
-    display: flex;
-    justify-content: center;
-    width: 30px;
-    min-width: 30px;
-    margin-right: 7px;
-
-    .img {
-      width: 14px;
-    }
-  }
-}
-
 .table-container {
   width: calc(100% + 21px);
-  flex: 0 1 300px;
+  flex: 0 1 auto;
   min-height: 0;
-  height: 300px;
+  height: 370px;
   position: relative;
   margin-left: -10px;
   user-select: none;
 
   --background-color: #2a2a2a;
+}
+
+.table.modal-mode {
+  .table-container {
+    flex: 1;
+    height: auto;
+    --background-color: #262626;
+
+    :deep(.line .name p) {
+      font-size: 14px;
+    }
+  }
 }
 
 
