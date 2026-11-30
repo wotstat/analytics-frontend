@@ -11,14 +11,33 @@
     }
   }
 
-  path.time-series-area {
-    fill: currentColor;
-    fill-opacity: 0.28;
-    stroke: none;
-    transition: fill-opacity 0.18s ease, opacity 0.18s ease;
+  g.time-series-area {
+    --time-series-area-fill-opacity: 0.28;
 
-    &.highlighted {
-      fill-opacity: 0.55;
+    &:is(:has(> .area.highlighted), .highlight-areas *) {
+      --time-series-area-fill-opacity: 0.55;
+    }
+  }
+
+  path.time-series-area.area {
+    fill: currentColor;
+    fill-opacity: var(--time-series-area-fill-opacity);
+    stroke: none;
+    transition: fill-opacity 0.18s ease;
+  }
+
+  path.time-series-area.line {
+    stroke-opacity: calc(
+      var(--time-series-area-fill-opacity) +
+      (1 - var(--time-series-area-fill-opacity)) * var(--time-series-area-line-strength, 1)
+    );
+    stroke-width: 1.25px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    transition: stroke-opacity 0.18s ease, display 0.18s allow-discrete;
+
+    &:not(.show-area-lines *) {
+      display: none;
     }
   }
 

@@ -2,7 +2,7 @@
   <DebugSection
     id="smoothing-hint"
     title="Подсказка о сглаживании"
-    description="Измените ряд или порог и сравните оценку с видом графика. Здесь сброс подсказки действует только в примере."
+    description="Измените ряд, масштаб графика или порог и сравните оценку с видом графика. Здесь сброс подсказки действует только в примере."
     source="src/shared/ui/chart/timeSeries/utils/timeSeriesNoise.ts">
     <div class="debug-row">
       <label class="debug-control">Ряд
@@ -72,7 +72,7 @@ import { TimeSeriesChart } from '@/shared/ui/chart/timeSeries/chart/TimeSeriesCh
 import { useLegend } from '@/shared/ui/chart/legend/useLegend'
 import { DAY, utcDayStart } from '@/shared/ui/chart/timeSeries/utils/timeSeriesTime'
 import { movingAveragePoints } from '@/shared/ui/chart/timeSeries/utils/movingAverage'
-import { smoothingNoiseThreshold, timeSeriesNoiseScore } from '@/shared/ui/chart/timeSeries/utils/timeSeriesNoise'
+import { smoothingNoiseThreshold } from '@/shared/ui/chart/timeSeries/utils/timeSeriesNoise'
 import { isAlwaysHidden } from '@/shared/uiKit/tipBubble/useTipBubble'
 import { resetBubbleKeys } from '../tipBubble/shared/storage'
 
@@ -117,7 +117,7 @@ const displayed = computed(() => {
 })
 watch(displayed, values => chart.setSeries([{ tag: 'sample', points: values }]), { immediate: true })
 
-const score = computed(() => timeSeriesNoiseScore(points.value))
+const score = chart.noiseScore
 const scoreLabel = computed(() => score.value === null ? 'недостаточно точек' : percent.format(score.value))
 const showHint = computed(() => {
   if (averageWindow.value !== null) return false

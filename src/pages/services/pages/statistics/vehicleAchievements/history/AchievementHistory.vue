@@ -20,7 +20,7 @@
       <HistoryToolbarOptions
         v-model:step="step"
         v-model:average-window="averageWindow"
-        :series="chart.series" />
+        :chart />
     </template>
 
     <template #actions>

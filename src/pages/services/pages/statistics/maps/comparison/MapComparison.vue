@@ -1,5 +1,10 @@
 <template>
-  <section class="map-comparison">
+  <section class="map-comparison"
+    :class="{
+      'highlight-areas': showBalanceTeams && enabledMapCount === 1,
+      'show-area-lines': showAreaLines,
+    }"
+    :style="{ '--time-series-area-line-strength': areaLineStrength }">
     <TimeSeriesPanel
       :chart
       :legend
@@ -21,7 +26,7 @@
         <HistoryToolbarOptions
           v-model:step="step"
           v-model:average-window="averageWindow"
-          :series="chart.series" />
+          :chart />
       </template>
 
       <template #actions>
@@ -121,10 +126,21 @@ const { chart, legend, histories, hasValues, status, retrySource, formatValue, a
   step: step.value,
   averageWindow: averageWindow.value,
 }), { annotationSettings, disabledTags, includeTooltipVersion: true, areaHoverDebounce: 10 })
+const enabledMapCount = computed(() => legend.enabled.value.length)
+const fullOutlineMapCount = 5
+const hiddenOutlineMapCount = 10
+const areaLineStrength = computed(() => {
+  const remaining = hiddenOutlineMapCount - enabledMapCount.value
+  const fadeRange = hiddenOutlineMapCount - fullOutlineMapCount
+  return Math.max(0, Math.min(1, remaining / fadeRange))
+})
+const showAreaLines = computed(() =>
+  showBalanceTeams.value && enabledMapCount.value > 0 && areaLineStrength.value > 0 &&
+  (chart.noiseScore.value ?? 0) < 0.04)
 
 const emptyMessage = computed(() => {
   if (status.value === loading || props.sources.some(source => source.resolution === 'loading')) return 'Загрузка истории…'
-  if (!legend.enabled.value.length) return 'Включите источники в легенде'
+  if (!enabledMapCount.value) return 'Включите источники в легенде'
   return 'По выбранным фильтрам нет данных для отображения'
 })
 const unavailableSources = computed(() => props.sources.filter(source => source.resolution === 'missing' || source.resolution === 'error'))
@@ -143,8 +159,14 @@ const emptySources = computed(() => props.sources.filter(source => {
   @include comparison-panel;
   @include history-chart-annotation-styles;
 
-  :deep(.time-series-panel:has(path.time-series-area.highlighted) path.time-series-area:not(.highlighted)) {
-    opacity: 0.25;
+  :deep(g.time-series-area) {
+    transition: opacity 0.18s ease;
+  }
+
+  &:not(.highlight-areas) :deep(.time-series-panel:has(.time-series-area.highlighted)) {
+    g.time-series-area:not(:has(> .highlighted)) {
+      opacity: 0.25;
+    }
   }
 }
 </style>

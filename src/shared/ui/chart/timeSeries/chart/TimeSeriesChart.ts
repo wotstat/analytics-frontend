@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { globalChartRenderManagerSteps4 } from '@/shared/ui/chart/VueChartRenderManager'
 import { ChartClip } from '@/shared/uiKit/chart/universalChart/defs/ChartClip'
 import { ChartTooltip, type TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
@@ -23,9 +23,11 @@ import { AutoLineArea } from '@/shared/uiKit/chart/universalChart/plot/line/auto
 import { AutoLineInteraction, type LinePointHit } from '@/shared/uiKit/chart/universalChart/plot/line/autoLine/AutoLineInteractionSource'
 import { TicksByLabels } from '@/shared/uiKit/chart/universalChart/ticks/TicksByLabels'
 import { UniversalChart } from '@/shared/uiKit/chart/universalChart/UniversalChart'
+import type { Bounds } from '@/shared/uiKit/chart/universalChart/utils/Bounds'
 import { PlotGroup } from '@/shared/uiKit/chart/universalChart/utils/PlotGroup'
 import { EventEmitter } from '@/shared/uiKit/chart/universalChart/utils/EventEmitter'
 import { timeLabels } from '../utils/timeLabels'
+import { timeSeriesNoiseScore } from '../utils/timeSeriesNoise'
 import type { TimeSeries, TimeSeriesPoint, TimeSeriesStep, TimeSeriesValueFormat, TimeSeriesZoomLimits } from './timeSeries'
 import { ChartMask } from '@/shared/uiKit/chart/universalChart/defs/ChartMask'
 
@@ -36,6 +38,11 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
   readonly onSeriesClick = new EventEmitter<{ tag: string, event: ClickInteractionEvent }>()
 
   private readonly seriesData = shallowRef<readonly TimeSeries<T>[]>([])
+  private readonly noiseFrame = shallowRef<{ series: readonly TimeSeries<T>[], bounds: Bounds } | null>(null)
+  readonly noiseScore = computed(() => {
+    const frame = this.noiseFrame.value
+    return frame ? timeSeriesNoiseScore(frame.series, frame.bounds) : null
+  })
   private readonly seriesState = new Map<string, {
     plot: AutoLine<T> | AutoLineArea<T>
     className: string
@@ -89,6 +96,16 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       .addSlot('left', this.labelsY, 'labels')
       .addPlot(this.interaction)
       .addDefs(clip, clipLeft, clipBottom, mask)
+
+    this.onAfterRender.on(({ space: { bounds, layout } }) => {
+      if (bounds.isEmpty() || layout.width <= 0 || layout.height <= 0) {
+        this.noiseFrame.value = null
+        return
+      }
+      const previous = this.noiseFrame.value
+      const series = this.series
+      if (previous?.series !== series || !previous.bounds.isEqualTo(bounds)) this.noiseFrame.value = { series, bounds }
+    })
   }
 
   setZoomLimits(limits?: TimeSeriesZoomLimits) {
@@ -147,7 +164,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
         const className = `time-series-series-${this.nextSeriesClass++}`
         const options = { interactionTag: item.tag, color: this.seriesColors.get(item.tag) }
         const plot = (() => {
-          if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className] })
+          if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className], lines: true })
           return new AutoLine<T>({ ...options, classes: ['time-series-line', className] })
         })()
 

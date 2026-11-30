@@ -75,7 +75,7 @@ const { series, status } = useMapHistoryData(() => ({
   beforeDay,
   step,
   averageWindow,
-  autoAverageThreshold: 0.1,
+  autoAverageThreshold: 0.04,
   minBattles: table.minBattles,
   slot: metric,
   delta: metric.delta === true,
