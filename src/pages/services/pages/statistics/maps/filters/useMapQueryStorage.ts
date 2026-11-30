@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { mapTableSettingsParams, type MapTableFilters } from '../table/mapTableSettings'
-import { mapFilterParams } from './mapFilterParams'
+import { mapFilterParams, mapFiltersFromParams } from './mapFilterParams'
 import type { MapFilters } from './mapFilters'
 
 export function useMapQueryStorage() {
@@ -9,12 +9,12 @@ export function useMapQueryStorage() {
   const p = storage.params
 
   const filters = computed<MapFilters>({
-    get: () => ({
-      regions: [...p.regions.value],
+    get: () => mapFiltersFromParams({
+      regions: p.regions.value,
       battleModes: p.battleModes.value,
-      tankTags: [...p.tankTags.value],
-      tankTypes: [...p.tankTypes.value],
-      tankLevels: [...p.tankLevels.value],
+      tankTags: p.tankTags.value,
+      tankTypes: p.tankTypes.value,
+      tankLevels: p.tankLevels.value,
     }),
     set: value => storage.patch({
       ...value,

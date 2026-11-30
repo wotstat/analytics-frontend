@@ -75,15 +75,17 @@ export const arenaPathCompactor: TagCompactor = {
     const pathId = packed * 2 + Number(hasPrefix)
     return Number.isSafeInteger(pathId) ? pathId : tag
   },
-  expand: (value, contextRegion) => {
-    if (typeof value === 'string') {
-      if (arenaPathPattern.test(value)) return { status: 'ready', value }
-      return { status: 'unresolved', reason: 'invalid' }
-    }
-    if (!Number.isSafeInteger(value) || value < 0) return { status: 'unresolved', reason: 'invalid' }
+  expand: expandArenaPath,
+}
 
-    const arena = arenaCompactor.expand(Math.floor(value / 2), contextRegion)
-    if (arena.status !== 'ready' || value % 2 === 0) return arena
-    return { status: 'ready', value: arenaPathPrefix + arena.value }
-  },
+export function expandArenaPath(value: CompactValue, contextRegion?: string, expand = arenaCompactor.expand): Expansion {
+  if (typeof value === 'string') {
+    if (arenaPathPattern.test(value)) return { status: 'ready', value }
+    return { status: 'unresolved', reason: 'invalid' }
+  }
+  if (!Number.isSafeInteger(value) || value < 0) return { status: 'unresolved', reason: 'invalid' }
+
+  const arena = expand(Math.floor(value / 2), contextRegion)
+  if (arena.status !== 'ready' || value % 2 === 0) return arena
+  return { status: 'ready', value: arenaPathPrefix + arena.value }
 }

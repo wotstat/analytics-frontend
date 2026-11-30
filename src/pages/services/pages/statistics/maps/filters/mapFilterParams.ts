@@ -3,8 +3,8 @@ import { regionQueryParam } from '@/shared/game/domain/region/regionQueryParam'
 import { vehicleLevels, vehicleTypes } from '@/shared/game/domain/vehicles/types'
 import { setOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
-import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
-import { mapTankTagPattern } from './mapFilters'
+import { defineParams, type QueryValues } from '@/shared/uiKit/queryStorage/useQueryStorage'
+import { mapTankTagPattern, type MapFilters } from './mapFilters'
 
 export const mapFilterParams = defineParams({
   regions: regionQueryParam,
@@ -15,3 +15,13 @@ export const mapFilterParams = defineParams({
   tankTypes: setOfParam(vehicleTypes, [], { label: 'type', key: 'maps.types', priority: 130 }),
   tankLevels: setOfParam(vehicleLevels, [], { label: 'level', key: 'maps.levels', priority: 120 }),
 })
+
+export function mapFiltersFromParams(params: QueryValues<typeof mapFilterParams>): MapFilters {
+  return {
+    regions: [...params.regions],
+    battleModes: params.battleModes,
+    tankTags: [...params.tankTags],
+    tankTypes: [...params.tankTypes],
+    tankLevels: [...params.tankLevels],
+  }
+}

@@ -86,7 +86,7 @@ import { battleStatisticsFromDay } from '../shared/history/period/battleStatisti
 import { useVehicleTableStatistics } from './table/useVehicleTableStatistics'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import StatisticsBackground from '../shared/StatisticsBackground.vue'
-import { useVehiclesPageMeta } from './meta/utils/pageMeta'
+import { useVehiclesPageMeta } from './meta/useVehiclesPageMeta'
 
 useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
 

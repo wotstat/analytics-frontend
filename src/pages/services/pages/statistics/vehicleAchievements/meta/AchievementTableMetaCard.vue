@@ -1,6 +1,12 @@
 <template>
-  <VehicleTableMetaLayout :label="params.region" :heading :labels
-    :rows :slots :sort="sorting.sortOrders.value" :state>
+  <VehicleTableMetaLayout
+    :label="params.region"
+    :heading
+    :labels
+    :rows
+    :slots
+    :sort="sorting.sortOrders.value"
+    :state>
     <template v-if="params.deltaPeriod !== 'none'" #detail="{ row, metric }">
       <AchievementDelta class="delta" :value="achievementDelta(row, metric, params.deltaPeriod)" />
     </template>
@@ -13,7 +19,7 @@ import type { RenderContext } from '@/meta/utils'
 import { vehicleCatalog } from '@/shared/game/domain/vehicles/catalog'
 import VehicleTableMetaLayout from '../../vehicles/meta/table/VehicleTableMetaLayout.vue'
 import { selectionLabelParts } from '../../vehicles/meta/utils/selectionLabels'
-import { useVehiclesMetaReady } from '../../vehicles/meta/utils/readiness'
+import { useStatisticsMetaReady } from '../../shared/meta/utils/useStatisticsMetaReady'
 import { useAchievementStatistics } from '../utils/useAchievementStatistics'
 import { useAchievementTableRows } from '../utils/useAchievementTableRows'
 import AchievementDelta from '../AchievementDelta.vue'
@@ -24,7 +30,7 @@ const props = defineProps<{ context: RenderContext, kind: AchievementKind, headi
 const params = readAchievementMetaParams(props.kind, new URL(props.context.url))
 const { statistics } = useAchievementStatistics(props.kind, ref(params.region))
 const { rows, slots, sorting } = useAchievementTableRows(props.kind, () => statistics.value.data, ref(params.sort), () => params.filters)
-const state = useVehiclesMetaReady(() => [statistics.value.status, vehicleCatalog.value.status])
+const state = useStatisticsMetaReady(() => [statistics.value.status, vehicleCatalog.value.status])
 
 const labels = selectionLabelParts(params.filters)
 if (params.search) labels.push({ text: `Поиск: ${params.search.slice(0, 60)}` })

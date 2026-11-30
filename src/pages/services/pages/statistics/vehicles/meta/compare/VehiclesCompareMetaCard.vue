@@ -24,7 +24,8 @@ import VehicleCompareMetaLayout from './VehicleCompareMetaLayout.vue'
 import MetaHistoryChart from './chart/MetaHistoryChart.vue'
 import { readVehiclesMetaParams } from '../utils/params'
 import { useCompareMeta } from '../utils/useCompareMeta'
-import { comparisonFilterLabels } from '../utils/labels'
+import { comparisonFilterLabels } from '../../../shared/meta/utils/labels'
+import { filterLabels } from '../utils/labels'
 
 const props = defineProps<{ context: RenderContext, background?: Component }>()
 const params = readVehiclesMetaParams(new URL(props.context.url))
@@ -36,7 +37,7 @@ const { series: sources, state } = useCompareMeta(params.sources, slot, beforeDa
 const metricLabel = availableSlots[slot].label
 const filterPresentation = computed(() => {
   const filters = sources.value.map(source => source.filters)
-  return comparisonFilterLabels(filters.length ? filters : [params.filters])
+  return comparisonFilterLabels(filters.length ? filters : [params.filters], filterLabels)
 })
 
 const lastRow = (history: VehicleHistoryPeriod[]) => history.findLast(row => Number.isFinite(row[slot]))

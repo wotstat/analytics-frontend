@@ -1,5 +1,5 @@
 import { LONG_CACHE, query } from '@/db'
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { computedAsync } from '@vueuse/core'
 import { GameVendor, regionToGame } from '../wot'
 
@@ -64,7 +64,17 @@ type ArenasLatest = {
   'poi.type': number[];                  // Array(UInt8)
 };
 
-export const arenas = computedAsync<Arena[]>(loadArenas, [], { lazy: true, onError: console.error })
+const evaluatingArenas = shallowRef(true)
+export const arenas = computedAsync<Arena[]>(loadArenas, [], {
+  lazy: true,
+  evaluating: evaluatingArenas,
+  onError: console.error,
+})
+export const arenaLayoutsLoading = computed(() => {
+  void arenas.value
+  return evaluatingArenas.value
+})
+
 const arenasMap = computed(() => new Map<string, Arena>(
   arenas.value.map((arena) => [arenaKey(arena.game, arena.tag, arena.gameplay), arena])
 ))

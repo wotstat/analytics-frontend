@@ -1,7 +1,7 @@
 import { defineMetaDefinition, everyDays } from '@/meta/utils'
 import VehiclesTableMetaCard from './table/VehiclesTableMetaCard.vue'
 import VehiclesCompareMetaCard from './compare/VehiclesCompareMetaCard.vue'
-import { vehiclesMetaCatalog } from './utils/catalog.ts'
+import { statisticsMetaCatalog } from '../../shared/meta/utils/catalog'
 import { vehiclesCompareMetaTags, vehiclesTableMetaTags } from './utils/tags.ts'
 
 const vehiclesPage = (url: URL) => /^\/(session\/vehicles|services(?:\/vehicles)?)\/?$/.test(url.pathname)
@@ -30,8 +30,8 @@ export default defineMetaDefinition({
     { name: 'Проценты и дробные значения', url: 'https://wotstat.info/session/vehicles?columns=winrate,survival,kills,spotted&sort=kills' },
     { name: 'Пустая выборка', url: 'https://wotstat.info/session/vehicles?search=несуществующий-танк' },
   ],
-  contexts: { vehiclesMetaCatalog },
-  meta: (url, { vehiclesMetaCatalog }) => vehiclesTableMetaTags(url, vehiclesMetaCatalog),
+  contexts: { statisticsMetaCatalog },
+  meta: (url, { statisticsMetaCatalog }) => vehiclesTableMetaTags(url, statisticsMetaCatalog),
   ...vehiclesMetaCache,
 })
 
@@ -55,7 +55,7 @@ export const compare = defineMetaDefinition({
     { name: 'Некорректная ссылка', url: 'https://wotstat.info/session/vehicles?region=RU&compare=invalid' },
   ]
   ,
-  contexts: { vehiclesMetaCatalog },
-  meta: (url, { vehiclesMetaCatalog }) => vehiclesCompareMetaTags(url, vehiclesMetaCatalog),
+  contexts: { statisticsMetaCatalog },
+  meta: (url, { statisticsMetaCatalog }) => vehiclesCompareMetaTags(url, statisticsMetaCatalog),
   ...vehiclesMetaCache,
 })

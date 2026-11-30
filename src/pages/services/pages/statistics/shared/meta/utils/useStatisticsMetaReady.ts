@@ -1,9 +1,10 @@
 import { ref, watch } from 'vue'
 import { isErrorStatus, loading, type Status } from '@/db'
 import { useMetaReady } from '@/meta/cards/useMetaReady'
+import type { StatisticsMetaState } from './types'
 
-export function useVehiclesMetaReady(statuses: () => Status[]) {
-  const state = ref<'loading' | 'ready' | 'error'>('loading')
+export function useStatisticsMetaReady(statuses: () => Status[]) {
+  const state = ref<StatisticsMetaState>('loading')
 
   useMetaReady(async ({ signal }) => {
     let cleanup = () => { }
@@ -32,7 +33,9 @@ export function useVehiclesMetaReady(statuses: () => Status[]) {
     } catch (error) {
       state.value = 'error'
       throw error
-    } finally { cleanup() }
+    } finally {
+      cleanup()
+    }
   })
 
   return state

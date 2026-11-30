@@ -3,10 +3,9 @@ import { LOCALE, localizationRegionsSql, localizationRegionPrioritySql } from '@
 import { arenaId, vehicleId } from '@/shared/game/encoding/utils/entityIds'
 import { indexRegionalTags } from '@/shared/game/encoding/utils/regionalTagLookup'
 
-type MetaVehicle = { region: string, tag: string, name: string }
-type MetaArena = { region: string, tag: string, name: string }
+type NamedTag = { region: string, tag: string, name: string }
 
-export function createVehiclesMetaCatalog(vehicles: readonly MetaVehicle[], arenas: readonly MetaArena[]) {
+export function createStatisticsMetaCatalog(vehicles: readonly NamedTag[], arenas: readonly NamedTag[]) {
   return {
     vehicleTags: indexRegionalTags(vehicles, vehicleId),
     arenaTags: indexRegionalTags(arenas, arenaId),
@@ -15,13 +14,13 @@ export function createVehiclesMetaCatalog(vehicles: readonly MetaVehicle[], aren
   }
 }
 
-export type VehiclesMetaCatalog = ReturnType<typeof createVehiclesMetaCatalog>
+export type StatisticsMetaCatalog = ReturnType<typeof createStatisticsMetaCatalog>
 
-export const vehiclesMetaCatalog = {
+export const statisticsMetaCatalog = {
   id: 'vehicles-meta-catalog',
   initialWaitMs: 3_000,
   refreshIntervalMs: 60 * 60 * 1000,
-  load: async ({ query, signal }): Promise<VehiclesMetaCatalog> => {
+  load: async ({ query, signal }): Promise<StatisticsMetaCatalog> => {
     const options = {
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
       cache: { ttl: 3600 },
@@ -30,7 +29,7 @@ export const vehiclesMetaCatalog = {
     } as const
 
     const [vehicles, arenas] = await Promise.all([
-      query<MetaVehicle>(`
+      query<NamedTag>(`
         WITH locales AS (
           SELECT tag, argMax(name, ${localizationRegionPrioritySql}) AS name
           FROM WOT.VehiclesLocalizationDictionary
@@ -50,7 +49,7 @@ export const vehiclesMetaCatalog = {
         LIMIT 50001
       `, options),
 
-      query<MetaArena>(`
+      query<NamedTag>(`
         WITH locales AS (
           SELECT tag, argMax(name, ${localizationRegionPrioritySql}) AS name
           FROM WOT.ArenasLocalizationDictionary
@@ -65,7 +64,7 @@ export const vehiclesMetaCatalog = {
       `, options),
     ])
 
-    if (vehicles.data.length > 50000 || arenas.data.length > 10000) throw new Error('Каталог метаданных техники превышает лимит')
-    return createVehiclesMetaCatalog(vehicles.data, arenas.data)
+    if (vehicles.data.length > 50000 || arenas.data.length > 10000) throw new Error('Каталог метаданных статистики превышает лимит')
+    return createStatisticsMetaCatalog(vehicles.data, arenas.data)
   },
 } satisfies MetaContextDefinition

@@ -37,7 +37,7 @@ import { timeSeriesTooltipRows } from '@/shared/ui/chart/timeSeries/panel/timeSe
 import { splitTooltipRows } from '@/shared/ui/chart/tooltip/seriesTooltip'
 import type { TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
 import HistoryTooltipHeader from '../../shared/history/tooltip/HistoryTooltipHeader.vue'
-import type { MapHistoryPoint } from '../history/useMapHistories'
+import type { MapHistoryPoint } from '../history/useMapHistoryData'
 import { formatMapWinRate } from '../metrics/formatMapMetricValue'
 
 const props = defineProps<{

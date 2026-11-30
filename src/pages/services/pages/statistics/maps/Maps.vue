@@ -64,8 +64,10 @@ import { useMapComparison } from './comparison/useMapComparison'
 import MapFilters from './filters/MapFilters.vue'
 import { useMapQueryStorage } from './filters/useMapQueryStorage'
 import MapTable from './table/MapTable.vue'
+import { useMapsPageMeta } from './meta/useMapsPageMeta'
 
 useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
+useMapsPageMeta()
 
 const { filters, localFilters, search, period, slots, sort } = useMapQueryStorage()
 const beforeDay = dateToDbDate(new Date())

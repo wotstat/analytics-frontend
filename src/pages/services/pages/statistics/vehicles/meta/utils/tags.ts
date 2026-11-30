@@ -10,24 +10,9 @@ import type { VehicleSelection } from '../../shared/vehicleGrouping'
 import type { SavedComparisonFilters, SavedComparisonSource } from '../../comparison/query/state'
 import { availableSlots, type Slot } from '../../metrics/catalog/vehicleMetrics'
 import { readVehiclesMetaParams, type VehiclesMetaParams } from './params'
-import type { VehiclesMetaCatalog } from './catalog'
-import { vehicleClassLabel } from './selectionLabels'
-
-const listFormatter = new Intl.ListFormat('ru')
-const list = (values: readonly string[]) => listFormatter.format(values)
-const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
-const shorten = (value: string, length: number) => {
-  if (value.length <= length) return value
-  return value.slice(0, length - 1).trimEnd() + '…'
-}
-
-export function summarize(values: readonly string[]) {
-  let count = Math.min(values.length, 3)
-  while (count > 1 && list(values.slice(0, count)).length > 85) count--
-  const selected = values.slice(0, count)
-  const text = shorten(values.length > count ? selected.join(', ') : list(selected), 85)
-  return values.length > count ? `${text} и ещё ${values.length - count}` : text
-}
+import type { StatisticsMetaCatalog } from '../../../shared/meta/utils/catalog'
+import { vehicleClassLabel } from '../../../shared/meta/utils/labels'
+import { capitalize, list, shorten, summarize } from '../../../shared/meta/utils/text'
 
 function selectionSubject(selection: VehicleSelection) {
   const types = selection.types.map(vehicleClassLabel)
@@ -43,7 +28,7 @@ function selectionSubject(selection: VehicleSelection) {
   return { name, genitive }
 }
 
-function resolveTag(value: CompactValue, regions: readonly string[], index?: VehiclesMetaCatalog['vehicleTags']) {
+function resolveTag(value: CompactValue, regions: readonly string[], index?: StatisticsMetaCatalog['vehicleTags']) {
   if (typeof value === 'string') return value
   const id = unpackRegionalId(value, singleRegion(regions))
   if (!id || !index) return
@@ -51,14 +36,14 @@ function resolveTag(value: CompactValue, regions: readonly string[], index?: Veh
   if (result.status === 'ready') return result.value
 }
 
-export function vehicleLabel(value: CompactValue, filters: SavedComparisonFilters, catalog?: VehiclesMetaCatalog) {
+export function vehicleLabel(value: CompactValue, filters: SavedComparisonFilters, catalog?: StatisticsMetaCatalog) {
   const tag = resolveTag(value, filters.regions, catalog?.vehicleTags)
   if (!tag) return
   const name = catalog?.vehicleNames.get(tag)?.trim()
   if (name && name !== '?empty?') return name
 }
 
-function filterParts(filters: SavedComparisonFilters, catalog?: VehiclesMetaCatalog) {
+function filterParts(filters: SavedComparisonFilters, catalog?: StatisticsMetaCatalog) {
   return {
     regions: [...filters.regions].sort().join(' / ') || 'Все регионы',
     battleModes: list([...filters.battleModes].sort().map(mode => battleModeSelection(mode).title)) || 'Все режимы',
@@ -73,7 +58,7 @@ function filterParts(filters: SavedComparisonFilters, catalog?: VehiclesMetaCata
   }
 }
 
-function filterPresentation(filters: SavedComparisonFilters[], catalog?: VehiclesMetaCatalog) {
+function filterPresentation(filters: SavedComparisonFilters[], catalog?: StatisticsMetaCatalog) {
   const parts = filters.map(source => filterParts(source, catalog))
   const first = filters[0]
   const firstParts = parts[0]
@@ -125,7 +110,7 @@ function tags(subject: string, description: string): MetaTags {
   return { title: subject, description, imageAlt: subject }
 }
 
-export function vehiclesTableMetaTags(url: URL, catalog?: VehiclesMetaCatalog): MetaTags {
+export function vehiclesTableMetaTags(url: URL, catalog?: StatisticsMetaCatalog): MetaTags {
   const { table, filters } = readVehiclesMetaParams(url)
   const subject = tableSubject(table)
 
@@ -166,7 +151,7 @@ const metricDescriptions: Partial<Record<Slot, string>> = {
   survival: 'выживаемости',
 }
 
-function sourceLabel(source: SavedComparisonSource, catalog?: VehiclesMetaCatalog) {
+function sourceLabel(source: SavedComparisonSource, catalog?: StatisticsMetaCatalog) {
   if ('tank' in source.target) return vehicleLabel(source.target.tank, source.filters, catalog)
   const { selection } = source.target
   let label = capitalize(selectionSubject(selection).name)
@@ -181,7 +166,7 @@ function sourceLabel(source: SavedComparisonSource, catalog?: VehiclesMetaCatalo
   return label
 }
 
-export function vehiclesCompareMetaTags(url: URL, catalog?: VehiclesMetaCatalog): MetaTags {
+export function vehiclesCompareMetaTags(url: URL, catalog?: StatisticsMetaCatalog): MetaTags {
   const params = readVehiclesMetaParams(url)
   const sources = params.sources.filter(source => source.enabled)
   const fallback = tags('Статистика техники', 'Динамика показателей техники по данным боёв с марта 2024 года.')

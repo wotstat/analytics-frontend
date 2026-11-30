@@ -20,8 +20,10 @@ export type MapAggregation = 'value' | Aggregation
 export type MapMetricSlot = { metric: MapMetric, aggregation: MapAggregation, delta?: true }
 export type MapMetricKey = `${MapMetric}:${MapAggregation}${'' | ':delta'}`
 
+export const mapBattleCountSlot = { metric: 'battles', aggregation: 'value' } as const satisfies MapMetricSlot
+
 export const defaultMapColumns: MapMetricSlot[] = [
-  { metric: 'battles', aggregation: 'value' },
+  mapBattleCountSlot,
   { metric: 'spawnBalance', aggregation: 'value' },
   { metric: 'spawnBalance', aggregation: 'value', delta: true },
   { metric: 'duration', aggregation: 'value' },
@@ -92,4 +94,14 @@ export function mapSlotFromKey(key: MapMetricKey): MapMetricSlot {
 
 export function sameMapSlot(left: MapMetricSlot, right: MapMetricSlot) {
   return left.metric === right.metric && left.aggregation === right.aggregation && left.delta === right.delta
+}
+
+export function orderMapSlots(slots: readonly MapMetricSlot[]) {
+  return mapMetricOrder.flatMap(metric => {
+    const selected = slots.filter(slot => slot.metric === metric)
+    const aggregations = new Set(selected.map(slot => slot.aggregation))
+    return [...aggregations].flatMap(aggregation => selected
+      .filter(slot => slot.aggregation === aggregation)
+      .sort((left, right) => Number(left.delta === true) - Number(right.delta === true)))
+  })
 }

@@ -48,7 +48,7 @@ src/
 
 Код конкретной страницы хранится рядом с ней; общий для раздела — внутри этого раздела. Переиспользуемый между разделами код находится в `shared/`. Переносимые UI-примитивы относятся к `uiKit/`, их настройка под сайт — к `ui/`. Компоненты называются `PascalCase.vue`, composable — `useXxx.ts`.
 
-[Карты](../src/pages/services/pages/statistics/maps/) и [техника](../src/pages/services/pages/statistics/vehicles/) организованы по папкам `filters/`, `table/`, `metrics/`, `history/` и `comparison/`. Отметки и знаки классности используют [один модуль](../src/pages/services/pages/statistics/vehicleAchievements/). Общий код этих страниц находится в [statistics/shared](../src/pages/services/pages/statistics/shared/).
+[Карты](../src/pages/services/pages/statistics/maps/) и [техника](../src/pages/services/pages/statistics/vehicles/) организованы по папкам `filters/`, `table/`, `metrics/`, `history/`, `comparison/` и `meta/`. Отметки и знаки классности используют [один модуль](../src/pages/services/pages/statistics/vehicleAchievements/). Общий код этих страниц находится в [statistics/shared](../src/pages/services/pages/statistics/shared/), макеты таблиц и графиков Open Graph — в [statistics/shared/meta](../src/pages/services/pages/statistics/shared/meta/).
 
 ## Точки входа
 

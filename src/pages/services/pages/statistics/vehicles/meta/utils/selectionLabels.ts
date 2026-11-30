@@ -1,11 +1,9 @@
 import { nationNames, type Nation } from '@/shared/game/domain/vehicles/nations'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
+import { vehicleClassLabel } from '../../../shared/meta/utils/labels'
 import type { VehicleSelection } from '../../shared/vehicleGrouping'
 
 export type SelectionLabel = { text: string, level?: boolean, types?: string[] }
-
-const vehicleClasses: Record<string, string> = { HT: 'ТТ', MT: 'СТ', LT: 'ЛТ', AT: 'ПТ-САУ', SPG: 'САУ' }
-export const vehicleClassLabel = (type: string) => vehicleClasses[type] ?? type
 
 export function selectionLabelParts(selection: VehicleSelection) {
   const labels: SelectionLabel[] = []

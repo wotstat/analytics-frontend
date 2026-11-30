@@ -7,8 +7,8 @@
 import { computed } from 'vue'
 import ToolbarOptions from '@/shared/ui/chart/timeSeries/toolbar/options/ToolbarOptions.vue'
 import type { ToolbarOption } from '@/shared/ui/chart/timeSeries/toolbar/options/toolbarOptions'
-import type { TimeSeries, TimeSeriesPoint } from '@/shared/ui/chart/timeSeries/chart/timeSeries'
-import { smoothingNoiseThreshold, timeSeriesNoiseScore } from '@/shared/ui/chart/timeSeries/utils/timeSeriesNoise'
+import type { TimeSeries } from '@/shared/ui/chart/timeSeries/chart/timeSeries'
+import { hasNoisyTimeSeries } from '@/shared/ui/chart/timeSeries/utils/timeSeriesNoise'
 import HistoryAverageOptions from './HistoryAverageOptions.vue'
 import type { HistoryAverageWindow, HistoryStep } from './historyStep'
 
@@ -22,23 +22,5 @@ const stepOptions = [
   { value: 'month', label: 'Месяц' },
 ] as const satisfies readonly ToolbarOption<HistoryStep>[]
 
-const noisyPoints = new WeakMap<readonly (TimeSeriesPoint | null)[], boolean>()
-
-function isNoisy(points: readonly (TimeSeriesPoint | null)[]) {
-  const cached = noisyPoints.get(points)
-  if (cached !== undefined) return cached
-
-  const score = timeSeriesNoiseScore(points)
-  const noisy = score !== null && score >= smoothingNoiseThreshold
-  noisyPoints.set(points, noisy)
-  return noisy
-}
-
-const showHint = computed(() => {
-  if (averageWindow.value !== null) return false
-  return props.series.some(({ enabled, points, area }) => {
-    if (enabled === false) return false
-    return isNoisy(points) || (area !== undefined && isNoisy(area))
-  })
-})
+const showHint = computed(() => averageWindow.value === null && hasNoisyTimeSeries(props.series))
 </script>

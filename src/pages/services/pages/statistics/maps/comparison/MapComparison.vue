@@ -87,7 +87,7 @@ import type { MapFilters } from '../filters/mapFilters'
 import { useMapHistories } from '../history/useMapHistories'
 import MapMetricSelector from '../metrics/MapMetricSelector.vue'
 import type { MapMetricSlot } from '../metrics/catalog/mapMetrics'
-import type { MapComparisonSource } from './useMapComparison'
+import type { MapComparisonSource } from './utils/resolveMapSource'
 import SpawnBalanceTooltip from './SpawnBalanceTooltip.vue'
 
 const props = defineProps<{ sources: readonly MapComparisonSource[], filters: MapFilters, beforeDay: string, minBattles: number }>()

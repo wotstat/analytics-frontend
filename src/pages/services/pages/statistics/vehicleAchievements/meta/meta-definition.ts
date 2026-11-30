@@ -1,7 +1,8 @@
 import { defineMetaDefinition, everyDays } from '@/meta/utils'
-import { vehiclesMetaCatalog, type VehiclesMetaCatalog } from '../../vehicles/meta/utils/catalog'
+import { statisticsMetaCatalog, type StatisticsMetaCatalog } from '../../shared/meta/utils/catalog'
 import { selectionLabels } from '../../vehicles/meta/utils/selectionLabels'
-import { summarize, vehicleLabel, vehicleMetaTitle } from '../../vehicles/meta/utils/tags'
+import { summarize } from '../../shared/meta/utils/text'
+import { vehicleLabel, vehicleMetaTitle } from '../../vehicles/meta/utils/tags'
 import { achievementLabel } from '../utils/achievementSeries'
 import type { AchievementKind } from '../utils/achievements'
 import AchievementTableMetaCard from './AchievementTableMetaCard.vue'
@@ -57,14 +58,14 @@ function compareDefinition(kind: AchievementKind) {
     id: `vehicle-${kind}-compare`, name: `Техника/${heading} · сравнение`, priority: 100,
     component: AchievementCompareMetaCard, props: { kind, heading },
     match: (url: URL) => matches(url, kind) && Boolean(url.searchParams.get('compare')?.trim()),
-    contexts: { vehiclesMetaCatalog }, cache, revisionKey,
+    contexts: { statisticsMetaCatalog }, cache, revisionKey,
     summary: 'Динамика выбранных планок по танкам и регионам.',
     examples: [
       { name: 'ИС-7 · все планки', url: `${base}?compare=HpeZ` },
       { name: 'Два танка · одна планка', url: `${base}?compare=4u2COGR&metric=${metric}` },
       { name: 'ИС-7 · RU и EU · по неделям', url: `${base}?compare=I6lztDPPLRlKi2EFqmqVPtLaZL4ZGpVq7IO&step=week` },
     ],
-    meta: (url: URL, { vehiclesMetaCatalog: catalog }: { vehiclesMetaCatalog?: VehiclesMetaCatalog }) => {
+    meta: (url: URL, { statisticsMetaCatalog: catalog }: { statisticsMetaCatalog?: StatisticsMetaCatalog }) => {
       const params = readAchievementMetaParams(kind, url)
       const sources = params.compare.filter(source => source.enabled)
       const regions = [...new Set(sources.flatMap(source => source.filters.regions))]

@@ -1,4 +1,4 @@
-import type { TimeSeriesPoint } from '../chart/timeSeries'
+import type { TimeSeries, TimeSeriesPoint } from '../chart/timeSeries'
 
 export const smoothingNoiseThreshold = 0.2
 const minSamples = 12
@@ -41,4 +41,22 @@ export function timeSeriesNoiseScore(points: readonly (TimeSeriesPoint | null)[]
 
   deviations.sort((a, b) => a - b)
   return Math.min(1, quantile(deviations, 0.5) / span)
+}
+
+const noiseScores = new WeakMap<readonly (TimeSeriesPoint | null)[], number | null>()
+
+function isNoisy(points: readonly (TimeSeriesPoint | null)[], threshold: number) {
+  let score = noiseScores.get(points)
+  if (score === undefined) {
+    score = timeSeriesNoiseScore(points)
+    noiseScores.set(points, score)
+  }
+  return score !== null && score >= threshold
+}
+
+export function hasNoisyTimeSeries(series: readonly TimeSeries[], threshold = smoothingNoiseThreshold) {
+  return series.some(({ enabled, points, area }) => {
+    if (enabled === false) return false
+    return isNoisy(points, threshold) || (area !== undefined && isNoisy(area, threshold))
+  })
 }

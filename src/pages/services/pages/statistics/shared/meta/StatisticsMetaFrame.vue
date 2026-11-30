@@ -1,5 +1,10 @@
 <template>
-  <MetaCard header-divider class="vehicles-meta-frame" specific-brand="ТЕХНИКА" :label :background>
+  <MetaCard
+    header-divider
+    class="statistics-meta-frame"
+    :specific-brand="brand"
+    :label
+    :background>
     <template v-if="$slots.background" #background>
       <slot name="background" />
     </template>
@@ -12,11 +17,11 @@
 import type { Component } from 'vue'
 import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
 
-defineProps<{ label: string, background?: Component }>()
+defineProps<{ brand: string, label: string, background?: Component }>()
 </script>
 
 <style scoped lang="scss">
-.vehicles-meta-frame {
+.statistics-meta-frame {
   --meta-card-padding: 32px 48px 0;
   gap: 24px;
 

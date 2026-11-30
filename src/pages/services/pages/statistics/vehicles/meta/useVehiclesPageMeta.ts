@@ -4,13 +4,13 @@ import { loading } from '@/db'
 import { usePageMeta } from '@/meta/pageMeta'
 import { vehicleCatalog } from '@/shared/game/domain/vehicles/catalog'
 import { arenaCatalog } from '@/shared/game/domain/arenas/catalog'
-import { createVehiclesMetaCatalog } from './catalog'
-import { readVehiclesMetaParams } from './params'
-import { vehiclesCompareMetaTags, vehiclesTableMetaTags } from './tags'
+import { createStatisticsMetaCatalog } from '../../shared/meta/utils/catalog'
+import { readVehiclesMetaParams } from './utils/params'
+import { vehiclesCompareMetaTags, vehiclesTableMetaTags } from './utils/tags'
 
 export function useVehiclesPageMeta() {
   const route = useRoute()
-  const catalog = computed(() => createVehiclesMetaCatalog(vehicleCatalog.value.data, arenaCatalog.value.data))
+  const catalog = computed(() => createStatisticsMetaCatalog(vehicleCatalog.value.data, arenaCatalog.value.data))
 
   usePageMeta(() => {
     const url = new URL(route.fullPath, location.origin)

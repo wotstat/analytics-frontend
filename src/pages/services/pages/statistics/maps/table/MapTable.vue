@@ -124,13 +124,12 @@
         <span v-if="showValueBars && Number.isFinite(metricValue(row, column.key))"
           class="value-bar"
           :style="valueBarStyle(row, column.key)"></span>
-        <span v-if="column.slot?.metric === 'spawnBalance' && Array.isArray(value)"
-          class="metric-value balance-value">
-          <span>{{ value[0] }}</span>
-          <span class="versus">VS</span>
-          <span>{{ value[1] }}</span>
+        <span class="metric-value">
+          <SpawnBalanceValue v-if="Array.isArray(value)"
+            :first="value[0]"
+            :second="value[1]" />
+          <template v-else>{{ value ?? '—' }}</template>
         </span>
-        <span v-else class="metric-value">{{ value ?? '—' }}</span>
       </template>
 
       <template #loading>
@@ -156,8 +155,6 @@ import type { IconType } from '@/shared/game/components/efficiencyIcon/utils'
 import Minimap from '@/shared/game/components/minimap/Minimap.vue'
 import MinimapTooltip from '@/shared/game/components/minimap/MinimapTooltip.vue'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
-import { regionToGame, type GameVendor } from '@/shared/game/domain/wot'
-import { getArenaName } from '@/shared/i18n/i18n'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import type { ComposableTableCellEvent, ComposableTableColumn } from '@/shared/ui/composableTable/types'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
@@ -178,24 +175,21 @@ import TableSettings from '../../shared/table/TableSettings.vue'
 import TableState from '../../shared/table/TableState.vue'
 import { useTablePreferences } from '../../shared/table/useTablePreferences'
 import { COMPARE_MIN_TABLE_WIDTH, EXPAND_MIN_TABLE_WIDTH, rowColumns } from '../../shared/table/utils/rowColumns'
-import { compareNullableNumbers, toggleTableSort } from '../../shared/table/utils/tableSorting'
+import { toggleTableSort } from '../../shared/table/utils/tableSorting'
 import { useColumnSelectionHeight } from '../../shared/table/utils/useColumnSelectionHeight'
 import DeltaIcon from '../metrics/delta.svg'
 import MapColumnSelector from './settings/MapColumnSelector.vue'
 import MapTimeSeries from '../history/MapTimeSeries.vue'
 import type { MapFilters } from '../filters/mapFilters'
-import { defaultMapColumns, mapMetricKey, mapMetricLabel, mapMetricOrder, mapMetrics, mapMetricShortLabel, mapSlotFromKey, sameMapSlot, type MapMetricKey, type MapMetricSlot } from '../metrics/catalog/mapMetrics'
-import { formatMapMetricValue, formatMapWinRate, spawnBalanceDifference } from '../metrics/formatMapMetricValue'
-import { defaultMapTableFilters, mapDefaultSort, type MapSortOrder, type MapTableFilters } from './mapTableSettings'
+import { defaultMapColumns, mapMetricKey, mapMetricLabel, orderMapSlots, mapMetrics, mapMetricShortLabel, mapSlotFromKey, sameMapSlot, type MapMetricKey, type MapMetricSlot } from '../metrics/catalog/mapMetrics'
+import { defaultMapTableFilters, type MapSortOrder, type MapTableFilters } from './mapTableSettings'
 import { useMapTableStatistics } from './useMapTableStatistics'
-
-type MapRow = { tag: string, name: string, game: GameVendor, gameplay: string, day: string, isActual: boolean }
+import { formatMapTableValue, mapBattleCountKey, mapMetricNumericValue, mapTableRow, matchesMapRow, normalizeMapSort, sortMapRows, type MapRow } from './utils/mapTableRows'
+import SpawnBalanceValue from '../metrics/SpawnBalanceValue.vue'
 type MapSortKey = 'name' | MapMetricKey
 type MapColumn = ComposableTableColumn<MapRow, MapSortKey | 'compare' | 'expand'> & {
   icon?: IconType, variant?: string, headingColor?: string, delta?: boolean, slot?: MapMetricSlot,
 }
-
-const battleCountKey = 'battles:value' satisfies MapMetricKey
 
 const props = defineProps<{ filters: MapFilters, comparedTags: ReadonlySet<string>, comparisonCount: number, beforeDay: string }>()
 const emit = defineEmits<{ compare: [tag: string], compareAll: [tags: readonly string[]] }>()
@@ -236,19 +230,13 @@ const visibleColumns = computed({
   },
 })
 
-const orderedSlots = computed(() => mapMetricOrder.flatMap(metric => {
-  const slots = visibleColumns.value.filter(slot => slot.metric === metric)
-  const aggregations = new Set(slots.map(slot => slot.aggregation))
-  return [...aggregations].flatMap(aggregation => slots
-    .filter(slot => slot.aggregation === aggregation)
-    .sort((left, right) => Number(left.delta === true) - Number(right.delta === true)))
-}))
+const orderedSlots = computed(() => orderMapSlots(visibleColumns.value))
 const selectedMetrics = computed(() => width.value > 0 ? orderedSlots.value : [])
 const requestedMetrics = computed(() => {
   const metrics = new Map<string, MapMetricSlot>(selectedMetrics.value.map(slot => [mapMetricKey(slot), slot]))
   if (width.value === 0) return metrics
   const sortKeys = sortOrders.value.flatMap(({ key }) => key === 'name' ? [] : [key])
-  if (sortKeys.length || localFilters.value.minBattles > 0) sortKeys.push(battleCountKey)
+  if (sortKeys.length || localFilters.value.minBattles > 0) sortKeys.push(mapBattleCountKey)
 
   for (const key of sortKeys) {
     if (metrics.has(key)) continue
@@ -280,13 +268,7 @@ const columns = computed<MapColumn[]>(() => {
       minWidth: slot.metric === 'spawnBalance' && !delta ? 108 : undefined,
       sortable: true,
       interactive: true,
-      value: (row: MapRow) => {
-        if (delta) return formatMapMetricValue(slot, metricValue(row, key))
-        const result = metricResult(row, key)
-        if (result?.value != null && result.team2WinRate != null)
-          return [formatMapWinRate(result.value), formatMapWinRate(result.team2WinRate)]
-        return formatMapMetricValue(slot, result?.value)
-      },
+      value: (row: MapRow) => formatMapTableValue(slot, metricResult(row, key)),
     }
   })
 
@@ -298,66 +280,25 @@ const columns = computed<MapColumn[]>(() => {
   ]
 })
 
-const maps = computed<MapRow[]>(() => mapStatistics.value.map(({ arenaTag, region, gameplay, day, isActual }) => ({
-  tag: arenaTag,
-  name: getArenaName(arenaTag),
-  game: regionToGame(region),
-  gameplay,
-  day,
-  isActual,
-})))
-
-const filteredMaps = computed(() => {
-  const { minBattles } = localFilters.value
-  const eligible = minBattles === 0 ? maps.value
-    : maps.value.filter(row => (metricResult(row, battleCountKey)?.value ?? 0) > minBattles)
-  const query = search.value.trim()
-  if (!query) return eligible
-  const tagQuery = query.toLowerCase()
-  return eligible.filter(row => highlight(row.name, query).highlight.length || row.tag.toLowerCase().includes(tagQuery))
-})
+const maps = computed(() => mapStatistics.value.map(mapTableRow))
+const filteredMaps = computed(() => maps.value.filter(row =>
+  matchesMapRow(row, values.value, search.value, localFilters.value.minBattles)))
 
 const valueBarStyle = useMetricValueBars<MapRow, MapColumn['key']>(
   filteredMaps, () => selectedMetrics.value.map(mapMetricKey), metricValue,
   { enabled: showValueBars, extendedPalette },
 )
 
-const rows = computed(() => {
-  const orders = sortOrders.value
-  const battles = orders.some(({ key }) => key !== 'name') ? values.value.get(battleCountKey) : undefined
-
-  return [...filteredMaps.value].sort((left, right) => {
-    if (pinCompared.value) {
-      const pinned = Number(props.comparedTags.has(right.tag)) - Number(props.comparedTags.has(left.tag))
-      if (pinned) return pinned
-    }
-
-    for (const { key, ascending } of orders) {
-      if (key === 'name') {
-        const order = left.name.localeCompare(right.name, 'ru')
-        if (order) return ascending ? order : -order
-        continue
-      }
-
-      const order = compareNullableNumbers(metricValue(left, key), metricValue(right, key), ascending)
-      if (order) return order
-    }
-
-    const byBattles = compareNullableNumbers(battles?.get(left.tag)?.value ?? null, battles?.get(right.tag)?.value ?? null, false)
-    return byBattles || left.tag.localeCompare(right.tag)
-  })
-})
+const rows = computed(() => sortMapRows(filteredMaps.value, values.value, sortOrders.value,
+  pinCompared.value ? props.comparedTags : undefined))
 
 function metricResult(row: MapRow, key: MapColumn['key']) {
   return values.value.get(key)?.get(row.tag)
 }
 
 function metricValue(row: MapRow, key: MapColumn['key']) {
-  const result = metricResult(row, key)
-  if (result?.value == null) return null
-  const metric = requestedMetrics.value.get(key)
-  if (metric?.metric === 'spawnBalance') return spawnBalanceDifference(result.value, result.team2WinRate)
-  return metric?.delta ? Math.abs(result.value) : result.value
+  if (key === 'name' || key === 'compare' || key === 'expand') return null
+  return mapMetricNumericValue(metricResult(row, key), key)
 }
 
 const comparisonCandidates = computed(() => rows.value.filter(row => !props.comparedTags.has(row.tag)).map(row => row.tag))
@@ -378,10 +319,8 @@ function onCellClick({ rowKey, column }: ComposableTableCellEvent<MapRow, MapCol
 }
 
 watch([selectedColumns, sortOrders], ([slots]) => {
-  const keys = new Set(slots.map(mapMetricKey))
-  const orders = sortOrders.value.filter(({ key }) => key === 'name' || keys.has(key))
-  if (orders.length && orders.length === sortOrders.value.length) return
-  sortOrders.value = orders.length ? orders : [mapDefaultSort]
+  const orders = normalizeMapSort(sortOrders.value, slots)
+  if (orders !== sortOrders.value) sortOrders.value = orders
 }, { immediate: true })
 
 watch(visibleColumns, slots => {
@@ -446,20 +385,6 @@ watch(visibleColumns, slots => {
   }
 
   @include history-compare-button;
-
-  .balance-value {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 4px;
-    font-variant-numeric: tabular-nums;
-
-    .versus {
-      color: rgba(255, 255, 255, 0.45);
-      font-size: 10px;
-      font-weight: 600;
-    }
-  }
 
   .column-icon {
     display: block;

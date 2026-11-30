@@ -10,7 +10,7 @@ import { useVehicleTableStatistics } from '../../table/useVehicleTableStatistics
 import { useVehicleSorting } from '../../table/utils/useVehicleSorting'
 import type { Slot } from '../../metrics/catalog/vehicleMetrics'
 import type { VehiclesMetaParams } from '../utils/params'
-import { useVehiclesMetaReady } from '../utils/readiness'
+import { useStatisticsMetaReady } from '../../../shared/meta/utils/useStatisticsMetaReady'
 import { selectMetaSlots } from './selectMetaSlots'
 
 export function useTableMeta(params: VehiclesMetaParams, beforeDay: string) {
@@ -28,7 +28,7 @@ export function useTableMeta(params: VehiclesMetaParams, beforeDay: string) {
   const plan = vehicleStatisticsQueries(filters, table.grouping, table.period, undefined, beforeDay)
   const statistics = useVehicleTableStatistics(plan, querySlots, table.grouping === 'tanks' && table.onlyActual, 0)
 
-  const state = useVehiclesMetaReady(() => {
+  const state = useStatisticsMetaReady(() => {
     const statuses: Status[] = [statistics.value.status]
     if (table.grouping === 'tanks') statuses.push(vehicleCatalog.value.status)
     if (filters.arenas.length) statuses.push(arenaCatalog.value.status)

@@ -11,7 +11,7 @@ import { battleStatisticsFromDay } from '../../../shared/history/period/battleSt
 import { useVehicleHistories } from '../../history/useVehicleHistories'
 import { applyHistoryFilters } from '../../history/historyValues'
 import { comparisonColor } from '../../../shared/comparison/palette'
-import { useVehiclesMetaReady } from './readiness'
+import { useStatisticsMetaReady } from '../../../shared/meta/utils/useStatisticsMetaReady'
 import type { SavedComparisonSource } from '../../comparison/query/state'
 import type { VehicleThresholds } from '../../shared/types'
 import type { Slot } from '../../metrics/catalog/vehicleMetrics'
@@ -56,7 +56,7 @@ export function useCompareMeta(saved: SavedComparisonSource[], slot: Slot, befor
   const readySources = computed(() => sources.value.filter(source => source.status === success))
   const { states } = useVehicleHistories(readySources, { beforeDay, step, slot })
 
-  const state = useVehiclesMetaReady(() => {
+  const state = useStatisticsMetaReady(() => {
     const statuses = sources.value.flatMap((source): Status[] => [source.status, states.get(source.tag)?.status ?? loading])
     if (saved.some(source => source.enabled && 'tank' in source.target)) statuses.push(vehicleCatalog.value.status)
     if (saved.some(source => source.enabled && source.filters.arenas.length)) statuses.push(arenaCatalog.value.status)

@@ -1,4 +1,3 @@
-import { battleModeSelection } from '@/shared/game/domain/battleModes/battleModeSelection'
 import { getArenaName } from '@/shared/i18n/i18n'
 import type { VehicleFilters } from '../../filters/types'
 import type { VehiclesMetaParams } from './params'
@@ -11,32 +10,6 @@ export function filterLabels(filters: VehicleFilters) {
   if (filters.result !== 'any') labels.push({ win: 'Победы', loss: 'Поражения', draw: 'Ничьи' }[filters.result])
   if (filters.battleLevel !== 'any') labels.push({ same: 'Одноуровневые бои', top: 'В топе', middle: 'В середине', bottom: 'Внизу списка' }[filters.battleLevel])
   return labels
-}
-
-export const regionLabel = (filters: VehicleFilters) => filters.regions.join(' / ') || 'Все регионы'
-export const modeLabel = (filters: VehicleFilters) => filters.battleModes.map(mode => battleModeSelection(mode).title).join(', ') || 'Все режимы'
-
-export function comparisonFilterLabels(filters: VehicleFilters[]) {
-  const modes = filters.map(modeLabel)
-  const commonMode = modes.every(mode => mode === modes[0]) ? modes[0] ?? '' : ''
-  const labels = filters.map(filterLabels)
-  const commonLabels = (labels[0] ?? []).filter(label => labels.every(source => source.includes(label)))
-
-  const regionKeys = filters.map(source => [...source.regions].sort().join(','))
-  const differentRegions = regionKeys.some(key => key !== regionKeys[0])
-  const regions = [...new Set(filters.flatMap(source => source.regions))]
-  let region = regions.join(' / ') || 'Все регионы'
-  if (filters.some(source => !source.regions.length)) region = 'Все регионы'
-
-  const sources = filters.map((source, index) => {
-    const details: string[] = []
-    if (differentRegions) details.push(regionLabel(source))
-    if (!commonMode) details.push(modes[index])
-    details.push(...labels[index].filter(label => !commonLabels.includes(label)))
-    return details.join(' · ')
-  })
-
-  return { region, mode: commonMode, labels: commonLabels, sources }
 }
 
 export function tableFilterLabels(params: VehiclesMetaParams) {
@@ -55,5 +28,3 @@ export const tableHeading = (params: VehiclesMetaParams) => ({
   classes: 'Статистика типов',
   classesByLevel: 'Типы по уровням',
 })[params.table.grouping]
-
-export const periodLabel = (days: number) => ({ 1: 'Последний день', 7: 'Последние 7 дней', 30: 'Последние 30 дней' })[days]
