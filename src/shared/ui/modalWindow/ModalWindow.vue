@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <Transition @before-enter="emit('before-open')" @after-leave="emit('after-close')">
+    <Transition appear @before-enter="emit('before-open')" @after-leave="emit('after-close')">
       <ModalWindowContent v-bind="$attrs" :title="title" v-if="display" @close="emit('close')"
         :style="{ '--margin-block-start': marginBlockStart ?? 0 }">
         <template #header v-if="slots['header']">
