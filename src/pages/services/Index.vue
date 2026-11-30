@@ -39,6 +39,7 @@ const sections = [
   {
     id: 'archive',
     title: 'Архив',
+    defaultCollapsed: true,
     links: [
       { to: '/services/compare-versions', label: 'Сравнение версий' },
       { to: '/services/bb25', label: 'Битва блогеров 2025' },

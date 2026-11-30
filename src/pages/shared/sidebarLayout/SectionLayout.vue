@@ -55,27 +55,47 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core'
 import { reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
 import SidebarLayout from './SidebarLayout.vue'
 
 type SectionLink = { to: string, label: string }
+type Section = {
+  id: string
+  title?: string
+  defaultCollapsed?: boolean
+  links: SectionLink[]
+}
 
-defineProps<{
+const props = defineProps<{
   title: string
   titleClass?: string
-  sections: { id: string, title?: string, links: SectionLink[] }[]
+  sections: Section[]
 }>()
 
 const [DefineMenu, SectionMenu] = createReusableTemplate<{ mobile?: boolean }>({
   props: { mobile: Boolean },
 })
-const collapsedOnDesktop = reactive(new Set<string>())
-const expandedOnMobile = ref<string>()
+const collapsedOnDesktop = reactive(new Set(props.sections.filter(section => section.defaultCollapsed).map(section => section.id)))
+const expandedOnMobile = ref(props.sections.find(section => section.title && section.defaultCollapsed === false)?.id)
 const menuOpen = ref(false)
 const route = useRoute()
+const router = useRouter()
 
-watch(() => route.path, () => menuOpen.value = false)
+watch(() => route.path, () => {
+  menuOpen.value = false
+
+  const record = route.matched.at(-1)
+  if (!record) return
+  const activeSection = props.sections.find(section => section.title && section.links.some(link => {
+    const linkRecord = router.resolve(link.to).matched.at(-1)
+    return (linkRecord?.aliasOf ?? linkRecord) === (record.aliasOf ?? record)
+  }))
+  if (!activeSection) return
+
+  collapsedOnDesktop.delete(activeSection.id)
+  expandedOnMobile.value = activeSection.id
+}, { immediate: true })
 
 function isSectionOpen(id: string, mobile: boolean) {
   return mobile ? expandedOnMobile.value === id : !collapsedOnDesktop.has(id)
