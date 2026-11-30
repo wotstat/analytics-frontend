@@ -6,6 +6,12 @@ const ONE_HOUR = 60 * 60 * 1000
 const ONE_DAY = 24 * ONE_HOUR
 const LESTA_SEASON_LENGTH = 49 * ONE_DAY
 const WG_SEASON_LENGTH = 40 * ONE_DAY
+
+export const comp7SeasonSchedule = [
+  // https://tanki.su/ru/news/game-events/onslaught-ice-falcon/
+  { region: 'RU', season: 'comp7_6_2', start: '2026-12-02T06:00:00+03:00', end: '2027-01-27' },
+]
+
 const SEASON_LENGTHS = {
   'ru:comp7_5_2': 14 * ONE_DAY, // более короткий тк запись модом началась не с начала натиска, а с середины сезона
   'eu:comp7_5_2': 40 * ONE_DAY,
@@ -22,7 +28,8 @@ const SEASON_LENGTHS = {
 
 const SEASON_SKILL_CHANGE = {
   'ru:comp7_5_4': true,
-  'ru:comp7_6_1': true
+  'ru:comp7_6_1': true,
+  'ru:comp7_6_2': true
 }
 
 export function isComp7SkillChangeSupported(region: string, season: string) {
@@ -62,6 +69,9 @@ const REGION_TIME_DAY_CHANGE_OFFSETS: Record<string, number> = {
 }
 
 export function getSeasonDuration(season: string, region: string) {
+  const scheduled = comp7SeasonSchedule.find(item => item.season === season && item.region === region.toUpperCase())
+  if (scheduled) return Date.parse(scheduled.end) - Date.parse(scheduled.start.slice(0, 10))
+
   const overrideLength = SEASON_LENGTHS[`${region.toLowerCase()}:${season}` as keyof typeof SEASON_LENGTHS]
 
   if (Array.isArray(overrideLength)) {

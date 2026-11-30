@@ -1,6 +1,9 @@
 <template>
   <div class="onslaught-page">
-    <Settings v-model:season="selectedSeason" v-model:region="selectedRegion" v-model:seasons="seasons" />
+    <Settings
+      v-model:season="selectedSeason"
+      v-model:region="selectedRegion"
+      v-model:seasons="seasons" />
 
     <section class="rank-distribution">
       <div class="header">
@@ -43,6 +46,7 @@ import { useOnslaughtQueryStorage } from '../shared/useOnslaughtQueryStorage'
 import RankDistributionChart from './rankDistribution/RankDistributionChart.vue'
 import type { RankDistributionItem } from './rankDistribution/types'
 import { useSeasonInterval } from '../shared/useSeasonInterval.ts'
+import type { OnslaughtSeason } from '../shared/utils/seasons'
 import { dateToDbDate, LONG_CACHE, query } from '@/db/index.ts'
 import { DivisionLetter, getRatingForDivision, isComp7SkillChangeSupported, Rank } from '@/shared/game/domain/comp7/utils'
 import { regionToGame } from '@/shared/game/domain/wot.ts'
@@ -62,7 +66,7 @@ import { onslaughtSelectionMetaTags } from '../meta/utils/params'
 useStableScrollbarGutter()
 setFeatureVisit('onslaught-general')
 
-const seasons = ref<{ region: string, season: string, start: string }[]>([])
+const seasons = ref<OnslaughtSeason[]>([])
 const { params: { season: selectedSeason, region: selectedRegion } } = useOnslaughtQueryStorage()
 
 usePageMeta(() => onslaughtSelectionMetaTags({

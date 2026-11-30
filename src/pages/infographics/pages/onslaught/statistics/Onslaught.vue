@@ -1,7 +1,12 @@
 <template>
   <div class="onslaught-page">
-    <Settings v-model:season="selectedSeason" v-model:nickname="nickname" v-model:region="selectedRegion"
-      v-model:seasons="seasons" :showNameInput="true" @clear-nickname="nicknameStorage.flush()" />
+    <Settings
+      v-model:season="selectedSeason"
+      v-model:nickname="nickname"
+      v-model:region="selectedRegion"
+      v-model:seasons="seasons"
+      :showNameInput="true"
+      @clear-nickname="nicknameStorage.flush()" />
 
     <div class="live-line">
       <Live :show="showLiveBadge" />
@@ -59,6 +64,7 @@ import Loader from '../shared/Loader.vue'
 import SecondaryStat from './secondaryStat/SecondaryStat.vue'
 import { refDebouncedCheck } from '@/shared/utils/refDebouncedCheck'
 import { useSeasonInterval } from '../shared/useSeasonInterval'
+import type { OnslaughtSeason } from '../shared/utils/seasons'
 import { BattleRes, useBattleResultTable } from './battleHistoryTable/useBattleHistory'
 import { ChannelsTypes, useAnalyticsRealtime } from '@/shared/external/realtime/useAnalyticsRealtime'
 import Live from './components/Live.vue'
@@ -77,7 +83,7 @@ const dayChart = useTemplateRef<HTMLElement>('dayChart')
 
 const selectedDayIndex = ref<number | null>(null)
 const { params: { season: selectedSeason, region: selectedRegion } } = useOnslaughtQueryStorage()
-const seasons = ref<{ region: string, season: string, start: string, end: string }[]>([])
+const seasons = ref<OnslaughtSeason[]>([])
 const nicknameStorage = useOnslaughtNicknameStorage()
 const { nickname } = nicknameStorage.params
 

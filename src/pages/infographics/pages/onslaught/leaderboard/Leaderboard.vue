@@ -1,8 +1,13 @@
 <template>
   <div class="onslaught-leaderboard-page">
 
-    <Settings v-model:season="selectedSeason" v-model:nickname="nickname" v-model:region="region"
-      v-model:seasons="seasons" :showNameInput="true" @clear-nickname="nicknameStorage.flush()" />
+    <Settings
+      v-model:season="selectedSeason"
+      v-model:nickname="nickname"
+      v-model:region="region"
+      v-model:seasons="seasons"
+      :showNameInput="true"
+      @clear-nickname="nicknameStorage.flush()" />
 
     <div class="search-result-animator" v-if="searchState != 'idle'" :class="{ 'height-animated': animateSearchHeight }"
       :style="{ height: searchResultHeight != null ? `${searchResultHeight}px` : undefined }">
@@ -205,6 +210,7 @@ import { refDebounced, useResizeObserver } from '@vueuse/core'
 import { watchWithAbortSignal } from '@/shared/utils/core'
 import PageSelector from './components/PageSelector.vue'
 import { useSeasonInterval } from '../shared/useSeasonInterval'
+import type { OnslaughtSeason } from '../shared/utils/seasons'
 import Live from './components/Live.vue'
 import RankIcon from '@/shared/game/components/comp7/rank/RankIcon.vue'
 import type { SelectedInterval } from './components/detail/types.ts'
@@ -220,7 +226,7 @@ useStableScrollbarGutter()
 const page = ref(1)
 const selectedName = ref<string | null>(null)
 
-const seasons = ref<{ region: string, season: string, start: string }[]>([])
+const seasons = ref<OnslaughtSeason[]>([])
 const { params: { season: selectedSeason, region: region } } = useOnslaughtQueryStorage()
 const nicknameStorage = useOnslaughtNicknameStorage()
 const { nickname } = nicknameStorage.params

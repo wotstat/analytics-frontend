@@ -1,6 +1,6 @@
 import type { MetaContextDefinition } from '@/meta/context/utils/types'
-
-export type OnslaughtSeason = { region: string, season: string, start: string }
+import { getRegionIsoHourOffset } from '@/shared/game/domain/comp7/utils'
+import { mergeOnslaughtSeasons, type OnslaughtSeason } from '../../shared/utils/seasons'
 
 export const onslaughtQueryOptions = {
   cache: { ttl: 15 * 60 },
@@ -29,6 +29,12 @@ export const onslaughtSeasons = {
       cache: { ttl: 3600 },
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     })
-    return data
+
+    const observedSeasons = data.map(item => {
+      const offset = getRegionIsoHourOffset(item.region) * 3_600_000
+      const start = new Date(Date.parse(`${item.start}Z`) + offset)
+      return { ...item, start: start.toISOString().slice(0, 10) }
+    })
+    return mergeOnslaughtSeasons(observedSeasons)
   },
 } satisfies MetaContextDefinition
