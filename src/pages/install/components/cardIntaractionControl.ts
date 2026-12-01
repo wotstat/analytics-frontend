@@ -2,7 +2,7 @@ import { closeContextMenu, isContextMenuOpen } from '@/shared/uiKit/contextMenu/
 import { checkboxItem, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
 import { useLocalStorage } from '@vueuse/core'
 
-export const show3dEffect = useLocalStorage('card-hover-3d-effect', true)
+export const show3dEffect = useLocalStorage('card-hover-3d-effect', false)
 export const showGlowEffect = useLocalStorage('card-hover-glow-effect', true)
 
 let contextMenuId = -1
