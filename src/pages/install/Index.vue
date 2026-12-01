@@ -192,9 +192,8 @@
         <table v-for="group in displayedModGroups" :key="group.title">
           <colgroup>
             <col class="selection">
-            <col class="name">
-            <col class="author">
             <col>
+            <col class="author">
             <col class="version">
             <col class="source">
             <col class="action">
@@ -203,7 +202,6 @@
             <tr>
               <th class="group-title" colspan="2">{{ group.title }}</th>
               <th class="author">Автор</th>
-              <th class="description-label">Описание</th>
               <th class="version">Версия</th>
               <th>Источник</th>
               <th></th>
@@ -223,20 +221,16 @@
                   @update:model-value="toggleMod(mod.tag)"
                   @click.stop />
               </td>
-              <td class="name">
-                {{ t(`name:${mod.tag}`) }}
-              </td>
-              <td class="author">{{ t(`author:${mod.tag}`) }}</td>
               <td>
-                <p class="inline-name">{{ t(`name:${mod.tag}`) }}</p>
-                <p>
+                <p class="name">
+                  {{ t(`name:${mod.tag}`) }}
                   <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
                     preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
                     preferredGameVendor == 'mt' && mod.support == 'wot-only')">
                     {{ mod.support == 'mt-only' ? 'Только Lesta' : 'Только WG' }}
                   </span>
-                  <span>{{ t(`description:${mod.tag}`) }}</span>
                 </p>
+                <p>{{ t(`description:${mod.tag}`) }}</p>
 
                 <div class="badge" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)">
                   {{ checkedMods.get(mod.tag) }}
@@ -246,6 +240,7 @@
                   <CheckmarkShield class="checkmark-shield" />
                 </div>
               </td>
+              <td class="author">{{ t(`author:${mod.tag}`) }}</td>
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name }}</a>
@@ -1136,6 +1131,7 @@ onMounted(() => {
       margin-top: 0.75rem;
       border-collapse: collapse;
       table-layout: fixed;
+      font-size: 14px;
 
       & + table {
         margin-top: 2.5rem;
@@ -1143,11 +1139,7 @@ onMounted(() => {
 
       col {
         &.selection {
-          width: 34px;
-        }
-
-        &.name {
-          width: 20%;
+          width: 41px;
         }
 
         &.author {
@@ -1171,7 +1163,6 @@ onMounted(() => {
         th {
           padding: 0.5em;
           text-align: left;
-          font-size: 14px;
         }
 
         .group-title {
@@ -1219,10 +1210,15 @@ onMounted(() => {
 
       td {
         &:first-child {
-          padding-left: 0;
+          // Учитываем расстояние от начала текстового блока до первой буквы.
+          padding-left: 1.5px;
           padding-right: 0;
           border-top-left-radius: 10px;
           border-bottom-left-radius: 10px;
+        }
+
+        &:nth-child(2) {
+          padding-left: 0;
         }
 
         &:last-child {
@@ -1286,29 +1282,31 @@ onMounted(() => {
       }
 
       .checkbox {
-        margin-left: 0.9em;
+        width: fit-content;
+        margin-inline: auto;
       }
 
-      .inline-name {
+      .name {
+        font-size: 16px;
         font-weight: bold;
-        display: none;
+
+        .badge {
+          display: inline-flex;
+          float: none;
+          margin-top: 0;
+          font-size: 0.7em;
+          vertical-align: middle;
+          white-space: nowrap;
+        }
       }
 
       @media screen and (max-width: 800px) {
-        .name,
-        .author,
-        .description-label {
+        .author {
           display: none;
-        }
-
-        .inline-name {
-          display: block;
         }
       }
 
       @media screen and (max-width: 500px) {
-        font-size: 14px;
-
         .version {
           display: none;
         }
