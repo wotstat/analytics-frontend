@@ -1,5 +1,5 @@
 import { INSTALL_URL } from '@/shared/external/externalUrl'
-import { latestModsMap } from '../mods/mods'
+import { getModFile } from '../mods/mods'
 import { ref } from 'vue'
 import { GameVendor } from '@/shared/game/domain/wot'
 
@@ -12,7 +12,7 @@ type State = { type: 'begin' } |
 
 function getModsUrls(tags: string[], vendor: GameVendor) {
   return tags
-    .map(tag => latestModsMap.value.get(tag)?.[vendor === 'mt' ? 'mtmod' : 'wotmod']?.url)
+    .map(tag => getModFile(tag, vendor)?.url)
     .filter(t => t !== undefined)
     .map(t => `${INSTALL_URL}/${t}`)
 }

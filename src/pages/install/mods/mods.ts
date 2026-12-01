@@ -1,4 +1,5 @@
 import { INSTALL_URL } from '@/shared/external/externalUrl'
+import type { GameVendor } from '@/shared/game/domain/wot'
 import { useFetch } from '@vueuse/core'
 import { ref, watch } from 'vue'
 
@@ -109,6 +110,15 @@ export const latestModsMap = ref(new Map<string, { mtmod?: Mod, wotmod?: Mod }>(
 export const lestaLatestMods = ref(new Map<string, Mod>())
 export const wotLatestMods = ref(new Map<string, Mod>())
 
+export function supportsGame(tag: string, vendor: GameVendor) {
+  const support = otherModsUnionMap.get(tag)?.support
+  return !support || support === `${vendor}-only`
+}
+
+export function getModFile(tag: string, vendor: GameVendor) {
+  if (!supportsGame(tag, vendor)) return
+  return latestModsMap.value.get(tag)?.[vendor === 'mt' ? 'mtmod' : 'wotmod']
+}
 
 watch(latestMods.data, data => {
   if (!data) {

@@ -356,8 +356,10 @@
       </div>
     </div>
 
-    <ExportArchive v-if="downloadPopupShown" @close="downloadPopupShown = false" :mods="targetInstallMods"
-      :vendor="preferredGameVendor == 'unknown' ? 'mt' : preferredGameVendor" />
+    <ExportArchive v-if="archiveDownload"
+      :mods="archiveDownload.mods"
+      :vendor="archiveDownload.vendor"
+      @close="archiveDownload = null" />
 
     <InstallMods v-if="installPopupShown" @close="installPopupShown = false" :mods="targetInstallMods"
       :install-mod="installMod" :vendor="preferredGameVendor == 'unknown' ? 'mt' : preferredGameVendor" />
@@ -397,7 +399,10 @@ import AnalyticsBack2 from './assets/mods/analytics-back-2.webp'
 
 import ModCard from './components/modCard/ModCard.vue'
 import { type Component, computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
-import { analyticsMod, latestMods, latestModsMap, lestaMods, ModInfo, otherModsUnion, otherModsUnionMap, positionsMod, wgMods, widgetsMod, } from './mods/mods'
+import {
+  analyticsMod, getModFile, latestMods, lestaMods, type Mod, type ModInfo,
+  otherModsUnion, otherModsUnionMap, positionsMod, supportsGame, wgMods, widgetsMod,
+} from './mods/mods'
 import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { useLocalStorage } from '@vueuse/core'
@@ -450,19 +455,12 @@ const displayedModsList = computed<{
 
   if (preferredGameVendor.value === 'unknown')
     return otherModsUnion.map(mod => {
-      const latestMod = latestModsMap.value.get(mod.tag)
-      if (!latestMod) return null
-
-      const mtmod = latestMod.mtmod
-      const wotmod = latestMod.wotmod
-
-      if (!mtmod && !wotmod) return null
+      const mtmod = getModFile(mod.tag, 'mt')
+      const wotmod = getModFile(mod.tag, 'wot')
 
       const latest = (() => {
-        if (!mtmod && wotmod) return wotmod
-        if (!wotmod && mtmod) return mtmod
-
-        return dotSeparatedCompare(mtmod!.version, wotmod!.version) === 1 ? mtmod : wotmod
+        if (!mtmod || !wotmod) return mtmod ?? wotmod
+        return dotSeparatedCompare(mtmod.version, wotmod.version) === 1 ? mtmod : wotmod
       })()
 
       if (!latest) return null
@@ -478,11 +476,11 @@ const displayedModsList = computed<{
     }).filter(m => m !== null)
 
 
-  const targetModsCollection = preferredGameVendor.value === 'mt' ? lestaMods : wgMods
-  const targetModExtension = preferredGameVendor.value === 'mt' ? 'mtmod' : 'wotmod'
+  const vendor = preferredGameVendor.value
+  const targetModsCollection = vendor === 'mt' ? lestaMods : wgMods
 
   return targetModsCollection.map(m => {
-    const target = latestModsMap.value.get(m.tag)?.[targetModExtension]
+    const target = getModFile(m.tag, vendor)
     if (!target) return null
 
     return {
@@ -515,38 +513,21 @@ const detailComponent = computed(() => {
   return mdDescriptions[path]?.VueComponent || null
 })
 
-const dependencies = computed(() => {
-  return dependenciesForMods([...enabledMods.value.entries()]
-    .filter(([k, v]) => v)
-    .map(([k, v]) => k)
-  )
-})
+const selectedMods = computed(() => [...enabledMods.value]
+  .filter(([tag, enabled]) => enabled && modsNames.includes(tag))
+  .map(([tag]) => tag)
+)
 
-const targetInstallMods = computed(() => {
-  const targetMods = new Set<string>()
-  for (const [tag, enabled] of enabledMods.value.entries()) if (enabled) targetMods.add(tag)
-  for (const dep of dependencies.value) targetMods.add(dep)
+const dependencies = computed(() => dependenciesForMods(selectedMods.value, preferredGameVendor.value))
+const targetInstallMods = computed(() =>
+  filterModsForGame([...selectedMods.value, ...dependencies.value], preferredGameVendor.value)
+)
 
-  return [...targetMods.values()]
-    .filter(tag => {
-      if (!modsNames.includes(tag)) return false
+function filterModsForGame(mods: string[], vendor: GameVendor | 'unknown') {
+  return mods.filter(tag => modsNames.includes(tag) && (vendor === 'unknown' || supportsGame(tag, vendor)))
+}
 
-      const mod = otherModsUnionMap.get(tag)
-      if (!mod) return true
-
-      const support = mod.support
-      if (!support) return true
-
-      if (preferredGameVendor.value === 'unknown') return true
-
-      if (support === 'mt-only' && preferredGameVendor.value === 'mt') return true
-      if (support === 'wot-only' && preferredGameVendor.value === 'wot') return true
-
-      return false
-    })
-})
-
-function dependenciesForMods(mods: string[]) {
+function dependenciesForMods(mods: string[], vendor: GameVendor | 'unknown') {
   const dependencies = new Set<string>()
   const stack = [mods]
 
@@ -561,11 +542,9 @@ function dependenciesForMods(mods: string[]) {
           'mt': depInfo.lestaRequired,
           'wot': depInfo.wgRequired,
           'unknown': depInfo.required
-        }[preferredGameVendor.value]
+        }[vendor]
 
-        if (depInfo && targetRequired) {
-          stack.push(targetRequired)
-        }
+        stack.push(targetRequired)
       }
     }
   }
@@ -580,10 +559,9 @@ function toggleMod(tag: string) {
 }
 
 function version(tag: string) {
-  const mod = latestModsMap.value.get(tag)
-  if (!mod) return null
-
-  return preferredGameVendor.value === 'wot' ? mod.wotmod?.version : mod.mtmod?.version
+  const vendor = preferredGameVendor.value
+  if (vendor !== 'unknown') return getModFile(tag, vendor)?.version
+  return (getModFile(tag, 'mt') ?? getModFile(tag, 'wot'))?.version
 }
 
 function canUpdate(tag: string) {
@@ -606,16 +584,11 @@ async function install() {
 }
 
 function onClickDownload(event: MouseEvent, tag: string) {
-  const mod = latestModsMap.value.get(tag)
-  if (!mod) return console.warn(`Mod ${tag} not found in latest mods`)
+  const mtmod = getModFile(tag, 'mt')
+  const wotmod = getModFile(tag, 'wot')
 
-  function beginDownload() {
-    if (preferredGameVendor.value === 'unknown') return console.warn('Game vendor is unknown, cannot download mod')
-    if (!mod) return console.warn(`Mod ${tag} not found in latest mods`)
-
-    const target = mod[preferredGameVendor.value == 'wot' ? 'wotmod' : 'mtmod']
-
-    if (!target) return console.warn(`Mod ${tag} does not have a target for ${preferredGameVendor.value}`)
+  function beginDownload(target: Mod | undefined) {
+    if (!target) return console.warn(`Mod ${tag} does not have an available file for ${preferredGameVendor.value}`)
 
     const url = `${INSTALL_URL}/${target.url}`
     const a = document.createElement('a')
@@ -624,58 +597,60 @@ function onClickDownload(event: MouseEvent, tag: string) {
     a.click()
   }
 
-  if (preferredGameVendor.value === 'unknown') {
+  if (preferredGameVendor.value !== 'unknown')
+    return beginDownload(preferredGameVendor.value === 'mt' ? mtmod : wotmod)
 
-    simpleContextMenu({
-      position: (event.currentTarget as HTMLElement).getBoundingClientRect(),
-      alignY: 'bottom'
-    }, [
-      button('Lesta', () => {
-        preferredGameVendor.value = 'mt'
-        beginDownload()
-      }),
-      button('Wargaming', () => {
-        preferredGameVendor.value = 'wot'
-        beginDownload()
-      }),
-    ])
+  if (!mtmod || !wotmod)
+    return beginDownload(mtmod ?? wotmod)
 
-    return
-  }
-
-  beginDownload()
-
+  simpleContextMenu({
+    position: (event.currentTarget as HTMLElement).getBoundingClientRect(),
+    alignY: 'bottom'
+  }, [
+    button('Lesta', () => {
+      preferredGameVendor.value = 'mt'
+      beginDownload(mtmod)
+    }),
+    button('Wargaming', () => {
+      preferredGameVendor.value = 'wot'
+      beginDownload(wotmod)
+    }),
+  ])
 }
 
-const downloadPopupShown = ref(false)
+const archiveDownload = ref<{ mods: string[], vendor: GameVendor } | null>(null)
+
 function downloadArchive(event: MouseEvent) {
+  function beginDownload(vendor: GameVendor) {
+    const required = dependenciesForMods(selectedMods.value, vendor)
+    const mods = filterModsForGame([...selectedMods.value, ...required], vendor)
 
-  function beginDownload() {
-    downloadPopupShown.value = true
+    archiveDownload.value = { mods, vendor }
   }
 
-  if (preferredGameVendor.value === 'unknown') {
+  if (preferredGameVendor.value !== 'unknown')
+    return beginDownload(preferredGameVendor.value)
 
-    simpleContextMenu({
-      position: { x: event.clientX, y: event.clientY }
-    }, [
-      button('Lesta', () => {
-        preferredGameVendor.value = 'mt'
-        beginDownload()
-      }),
-      button('Wargaming', () => {
-        preferredGameVendor.value = 'wot'
-        beginDownload()
-      }),
-    ])
+  const lestaAvailable = selectedMods.value.every(tag => getModFile(tag, 'mt'))
+  const wargamingAvailable = selectedMods.value.every(tag => getModFile(tag, 'wot'))
+  if (lestaAvailable !== wargamingAvailable)
+    return beginDownload(lestaAvailable ? 'mt' : 'wot')
 
-    return
-  }
-
-  beginDownload()
+  simpleContextMenu({
+    position: { x: event.clientX, y: event.clientY }
+  }, [
+    button('Lesta', () => {
+      preferredGameVendor.value = 'mt'
+      beginDownload('mt')
+    }),
+    button('Wargaming', () => {
+      preferredGameVendor.value = 'wot'
+      beginDownload('wot')
+    }),
+  ])
 }
 
-const anyPopupShown = computed(() => downloadPopupShown.value || installPopupShown.value || selectFolderErrorRootHandle.value !== null)
+const anyPopupShown = computed(() => archiveDownload.value !== null || installPopupShown.value || selectFolderErrorRootHandle.value !== null)
 
 
 const route = useRoute()
