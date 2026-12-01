@@ -21,6 +21,9 @@
           :tag="ingredient.tag"
           :kind="ingredient.kind"
           :variant="ingredient.variant" />
+
+        <img :src="IngredientCheck" class="checkmark" />
+
       </button>
     </div>
   </div>
@@ -29,6 +32,9 @@
 <script setup lang="ts">
 import GameResource from '../gameResource/GameResource.vue'
 import { ingredientOptions } from '../gameResource/resourceCatalog'
+
+import IngredientCheck from './ingredient-check.png'
+
 
 const selected = defineModel<string[]>({ required: true })
 
@@ -75,26 +81,55 @@ function toggleIngredient(key: string) {
 
     .option {
       position: relative;
-      display: grid;
-      grid-template: minmax(0, 1fr) / min(100%, 72px);
-      justify-content: center;
-      box-sizing: border-box;
       aspect-ratio: 1;
       min-width: 0;
-      padding: 4px;
-      border: 2px solid #cc8e6833;
-      border-radius: 6px;
-      background: #1b1411a6;
+      border: 2px solid transparent;
+      border-radius: 15px;
+      background-color: #1b1411a6;
 
-      &.selected::after {
+      transition: background-color 0.2s ease;
+
+      &::before {
         content: '';
+        position: absolute;
+        inset: -2px;
+        padding: 2px;
+        border-radius: inherit;
+        background: linear-gradient(160deg, #e9b38db9, #744e3566);
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      &:hover {
+        background-color: #542d1b32;
+
+        &::before {
+          // opacity: 1;
+        }
+      }
+
+      .checkmark {
         position: absolute;
         bottom: -1px;
         left: 50%;
         width: 18px;
         height: 18px;
-        background: url('./ingredient-check.png') center / contain no-repeat;
         transform: translate(-50%, 50%);
+        pointer-events: none;
+        user-select: none;
+        display: none;
+        filter: drop-shadow(0 0px 5px #0ca40c) drop-shadow(0 0px 2px #060d06);
+      }
+
+      &.selected {
+
+        background-color: #542d1ba6;
+
+        .checkmark {
+          display: block;
+        }
       }
     }
   }
