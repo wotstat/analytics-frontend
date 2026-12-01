@@ -288,12 +288,10 @@
             </div>
           </div>
         </div>
-        <div class="detail nice-scrollbar" ref="detailContentContainer" :class="{ 'has-scroll': hasScrollY }">
-          <div class="markdown">
-            <template v-if="detailDescription">
-              <h1 v-if="detailDescription.attributes.title">{{ detailDescription.attributes.title }}</h1>
-              <component :is="detailDescription.VueComponent" />
-            </template>
+        <div class="detail">
+          <h1 v-if="detailDescription?.attributes.title">{{ detailDescription.attributes.title }}</h1>
+          <div class="markdown nice-scrollbar" :key="selectedModInDetail?.tag">
+            <component :is="detailDescription.VueComponent" v-if="detailDescription" />
             <div v-else>
               {{ selectedModInDetail }}
             </div>
@@ -404,7 +402,6 @@ import {
 import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { useLocalStorage } from '@vueuse/core'
-import { useHasScroll } from '@/shared/composition/useHasScroll'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModDetailsFooter from './components/ModDetailsFooter.vue'
@@ -424,14 +421,11 @@ setFeatureVisit('mod-installer')
 
 const modCheckboxColors = { accentColor: '#34ff59', checkmarkColor: '#102b19' }
 
-const detailContentContainer = useTemplateRef<HTMLElement>('detailContentContainer')
 const displayType = useLocalStorage<'detail' | 'table'>('install:otherModsDisplayType', 'table')
 const preferredGameVendor = ref<GameVendor | 'unknown'>('unknown')
 const enabledMods = useLocalStorage('install:enabledMods', new Map<string, boolean>())
 const selectedModTag = ref<string>()
 const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
-
-const { hasScrollY } = useHasScroll(detailContentContainer)
 
 const { t } = useI18n(i18n)
 
@@ -1438,29 +1432,32 @@ onMounted(() => {
       }
 
       .detail {
+        display: flex;
+        flex-direction: column;
         flex: 1;
+        min-width: 0;
         height: 800px;
-        overflow-y: auto;
 
-        &.has-scroll {
-          padding-right: 5px;
+        h1 {
+          flex: none;
+          margin: 0 0 0.5em;
+          font-size: 1.4em;
         }
 
-        :deep(.markdown) {
-          h1 {
-            margin-top: 0;
-          }
+        .markdown {
+          min-height: 0;
+          overflow-y: auto;
+          scrollbar-gutter: stable;
+          padding-right: 5px;
 
-          blockquote {
+          :deep(blockquote) {
             background-color: rgba(255, 255, 255, 0.04);
           }
         }
 
         .footer-info {
+          flex: none;
           border-top: 1px solid #353535;
-          background-color: var(--background-color);
-          position: sticky;
-          bottom: 0;
           margin-top: 1em;
           padding-top: 1em;
         }
