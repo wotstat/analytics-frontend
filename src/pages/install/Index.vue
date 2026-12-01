@@ -506,6 +506,8 @@ const targetInstallMods = computed(() => {
 
   return [...targetMods.values()]
     .filter(tag => {
+      if (!modsNames.includes(tag)) return false
+
       const mod = otherModsUnionMap.get(tag)
       if (!mod) return true
 

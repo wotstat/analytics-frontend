@@ -25,9 +25,8 @@ export const widgetsMod: ModInfo = {
 }
 
 export const lestaMods: ModInfo[] = [
-  { tag: 'wotstat.lootbox-open-multiplier', source: { url: 'https://github.com/wotstat/lootbox-open-multiplier', name: 'GitHub' } },
+  { tag: 'wotstat.lootbox-open-multiplier', source: { url: 'https://github.com/wotstat/lootbox-open-multiplier', name: 'GitHub' }, required: ['net.openwg.gameface'] },
   { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
-  { tag: 'panikaxa.quick_demount', source: { url: 'http://forum.tanki.su/index.php?/topic/2204705-13610-quick-demount-20-быстрый-демонтаж-оборудования-20/', name: 'Forum' } },
   { tag: 'izeberg.modssettingsapi', source: { url: 'https://github.com/IzeBerg/modssettingsapi', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
   { tag: 'me.poliroid.modslistapi', source: { url: 'https://gitlab.com/wot-public-mods/mods-list', name: 'GitLab' } },
   { tag: 'net.openwg.gameface', source: { url: 'https://gitlab.com/openwg/wot.gameface', name: 'GitLab' } },
@@ -36,7 +35,6 @@ export const lestaModsMap = new Map<string, ModInfo>(lestaMods.map(mod => [mod.t
 
 export const wgMods: ModInfo[] = [
   { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
-  { tag: 'panikaxa.quick_demount', source: { url: 'https://wgmods.net/7365/', name: 'WGMods' } },
   { tag: 'izeberg.modssettingsapi', source: { url: 'https://github.com/IzeBerg/modssettingsapi', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
   { tag: 'me.poliroid.modslistapi', source: { url: 'https://gitlab.com/wot-public-mods/mods-list', name: 'GitLab' }, required: ['net.openwg.gameface'] },
   { tag: 'net.openwg.gameface', source: { url: 'https://gitlab.com/openwg/wot.gameface', name: 'GitLab' } },
