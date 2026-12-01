@@ -288,7 +288,7 @@
         </div>
         <div class="detail">
           <h1 v-if="detailDescription?.attributes.title">{{ detailDescription.attributes.title }}</h1>
-          <div class="markdown nice-scrollbar" :key="selectedModInDetail?.tag">
+          <div class="markdown nice-scrollbar-transparent" :key="selectedModInDetail?.tag">
             <component :is="detailDescription.VueComponent" v-if="detailDescription" />
             <div v-else>
               {{ selectedModInDetail }}
