@@ -25,6 +25,7 @@ const sections = [
       { to: '/services/maps', label: 'Статистика карт' },
       { to: '/services/marks', label: 'Отметки' },
       { to: '/services/mastery', label: 'Мастера' },
+      // { to: '/services/raccoon-recipes', label: 'Рецепты енота' },
     ],
   },
   {

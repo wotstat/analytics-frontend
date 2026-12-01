@@ -1,0 +1,146 @@
+[
+  {
+    "kind": "token",
+    "tag": "nyLootboxFragment",
+    "label": "Фрагмент Легендарного контейнера",
+    "icon": "nyLootboxFragment.png",
+    "options": [{ "componentId": 1, "amount": 1 }]
+  },
+  {
+    "kind": "currency",
+    "tag": "gold",
+    "label": "Золото",
+    "icon": "gold.png",
+    "options": [
+      { "componentId": 2, "amount": 10 },
+      { "componentId": 3, "amount": 50 },
+      { "componentId": 4, "amount": 250 }
+    ]
+  },
+  {
+    "kind": "currency",
+    "tag": "credits",
+    "label": "Серебро",
+    "icon": "credits.png",
+    "options": [
+      { "componentId": 7, "amount": 10000 },
+      { "componentId": 8, "amount": 50000 }
+    ]
+  },
+  {
+    "kind": "currency",
+    "tag": "freeXP",
+    "label": "Свободный опыт",
+    "icon": "freeXP.png",
+    "options": [
+      { "componentId": 11, "amount": 50 },
+      { "componentId": 13, "amount": 1500 }
+    ]
+  },
+  {
+    "kind": "currency",
+    "tag": "crystal",
+    "label": "Боны",
+    "icon": "crystal.png",
+    "options": [
+      { "componentId": 17, "amount": 25 },
+      { "componentId": 18, "amount": 100 }
+    ]
+  },
+  {
+    "kind": "currency",
+    "tag": "equipCoin",
+    "label": "Компоненты",
+    "icon": "equipCoin.png",
+    "options": [
+      { "componentId": 22, "amount": 100 },
+      { "componentId": 23, "amount": 400 }
+    ]
+  },
+  {
+    "kind": "equip",
+    "tag": "demountKit",
+    "variant": "common",
+    "label": "Демонтажный набор",
+    "icon": "demountKit_common.png",
+    "options": [{ "componentId": 26, "amount": 3 }]
+  },
+  {
+    "kind": "equip",
+    "tag": "recertificationForm",
+    "label": "Бланк переподготовки",
+    "icon": "recertificationForm.png",
+    "options": [
+      { "componentId": 28, "amount": 1 },
+      { "componentId": 29, "amount": 3 }
+    ]
+  },
+  {
+    "kind": "booster",
+    "tag": "booster_credits",
+    "time": 3600,
+    "value": 50,
+    "label": "Личный резерв к серебру",
+    "icon": "booster_credits.png",
+    "options": [{ "componentId": 32, "amount": 5 }]
+  },
+  {
+    "kind": "booster",
+    "tag": "booster_xp",
+    "time": 3600,
+    "value": 100,
+    "label": "Личный резерв к боевому опыту",
+    "icon": "booster_xp.png",
+    "options": [
+      { "componentId": 33, "amount": 1 },
+      { "componentId": 34, "amount": 3 }
+    ]
+  },
+  {
+    "kind": "booster",
+    "tag": "booster_free_xp_and_crew_xp",
+    "time": 3600,
+    "value": 300,
+    "label": "Личный резерв к свободному опыту и опыту экипажа",
+    "icon": "booster_free_xp_and_crew_xp.png",
+    "options": [{ "componentId": 36, "amount": 1 }]
+  },
+  {
+    "kind": "crewBook",
+    "tag": "brochure:ussr",
+    "label": "Учебная брошюра (СССР)",
+    "icon": "brochure_ussr.png",
+    "options": [{ "componentId": 45, "amount": 5 }]
+  },
+  {
+    "kind": "item",
+    "tag": "modernizedAimDrivesAimingStabilizer1",
+    "label": "Система управления огнём Т1",
+    "icon": "modernizedAimDrivesAimingStabilizer1.png",
+    "options": [{ "componentId": 46, "amount": 1 }]
+  },
+  {
+    "kind": "item",
+    "tag": "modernizedTurbochargerRotationMechanism1",
+    "label": "Система повышения мобильности Т1",
+    "icon": "modernizedTurbochargerRotationMechanism1.png",
+    "options": [{ "componentId": 48, "amount": 1 }]
+  },
+  {
+    "kind": "item",
+    "tag": "xpDirectivesBattleBooster1",
+    "label": "Руководство по тактике, тип 1",
+    "icon": "xpDirectivesBattleBooster1.png",
+    "options": [{ "componentId": 57, "amount": 3 }]
+  },
+  {
+    "kind": "item",
+    "tag": "improvedConfigurationBattleBooster",
+    "label": "Предбоевое ТО",
+    "icon": "improvedConfigurationBattleBooster.png",
+    "options": [
+      { "componentId": 88, "amount": 1 },
+      { "componentId": 89, "amount": 5 }
+    ]
+  }
+]
