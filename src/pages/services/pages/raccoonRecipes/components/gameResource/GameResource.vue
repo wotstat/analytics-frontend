@@ -28,10 +28,10 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
 <style scoped lang="scss">
 .resource {
   display: grid;
-  grid-template-rows: var(--game-resource-height, auto);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   justify-items: center;
-  width: min(100%, var(--game-resource-width, 72px));
-  margin-inline: auto;
+  width: 100%;
+  height: 100%;
 
   .icon,
   .unknown,
@@ -41,8 +41,10 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
 
   .icon {
     width: 100%;
-    height: var(--game-resource-height, auto);
+    height: 100%;
     object-fit: contain;
+    pointer-events: none;
+    user-select: none;
 
     &.equipCoin {
       scale: 0.9;

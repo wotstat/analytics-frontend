@@ -76,7 +76,8 @@ function toggleIngredient(key: string) {
     .option {
       position: relative;
       display: grid;
-      place-items: center;
+      grid-template: minmax(0, 1fr) / min(100%, 72px);
+      justify-content: center;
       box-sizing: border-box;
       aspect-ratio: 1;
       min-width: 0;

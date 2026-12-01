@@ -108,8 +108,6 @@ const discovererUrl = computed(() => {
   }
 
   .combination {
-    --game-resource-width: clamp(72px, 20cqw, 108px);
-    --game-resource-height: calc(var(--game-resource-width) * 0.75);
     --recipe-slot-gap: 12px;
 
     display: grid;
@@ -117,6 +115,19 @@ const discovererUrl = computed(() => {
     grid-template-areas: 'ingredients ingredients ingredients ingredients ingredients equals result';
     align-items: start;
     flex: 1;
+
+    .ingredient,
+    .reward,
+    .equals {
+      height: clamp(54px, 15cqw, 81px);
+    }
+
+    .ingredient,
+    .reward {
+      display: grid;
+      grid-template: minmax(0, 1fr) / min(100%, clamp(72px, 20cqw, 108px));
+      justify-content: center;
+    }
 
     .ingredients {
       display: grid;
@@ -133,7 +144,6 @@ const discovererUrl = computed(() => {
     .operator {
       display: grid;
       place-items: center;
-      height: var(--game-resource-height);
       color: #b7a89d;
       font-size: 22px;
       font-weight: 700;
@@ -141,7 +151,7 @@ const discovererUrl = computed(() => {
 
       &.plus {
         position: absolute;
-        top: 0;
+        inset-block: 0;
         inset-inline-end: calc(-1 * var(--recipe-slot-gap));
         width: var(--recipe-slot-gap);
       }
