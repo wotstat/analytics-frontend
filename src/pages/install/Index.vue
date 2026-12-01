@@ -216,8 +216,11 @@
               :class="`mod-${mod.tag.replace('.', '-')}`"
               @click="toggleMod(mod.tag)">
               <td>
-                <SmallCheckbox class="checkbox" :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                  :class="{ 'is-dependency': dependencies.has(mod.tag) }" @update:model-value="toggleMod(mod.tag)"
+                <Checkbox
+                  v-bind="modCheckboxColors"
+                  :class="{ 'is-dependency': dependencies.has(mod.tag) }"
+                  :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
+                  @update:model-value="toggleMod(mod.tag)"
                   @click.stop />
               </td>
               <td class="name">
@@ -265,9 +268,12 @@
                   class="element"
                   :class="{ selected: selectedModInDetail?.tag === mod.tag, [`mod-${mod.tag.replace('.', '-')}`]: true }"
                   @click="selectedModTag = mod.tag">
-                  <SmallCheckbox class="checkbox" :class="{ 'is-dependency': dependencies.has(mod.tag) }"
+                  <Checkbox
+                    v-bind="modCheckboxColors"
+                    :class="{ 'is-dependency': dependencies.has(mod.tag) }"
                     :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                    @update:model-value="toggleMod(mod.tag)" @click.stop />
+                    @update:model-value="toggleMod(mod.tag)"
+                    @click.stop />
                   {{ t(`name:${mod.tag}`) }}
                   <div class="badges">
                     <div class="can-update" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"></div>
@@ -401,7 +407,7 @@ import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { useLocalStorage } from '@vueuse/core'
 import { useHasScroll } from '@/shared/composition/useHasScroll'
-import SmallCheckbox from './components/SmallCheckbox.vue'
+import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import { INSTALL_URL, POSITIONS_URL } from '@/shared/external/externalUrl'
 import { showContextMenu } from './components/cardIntaractionControl'
 import { button, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
@@ -416,6 +422,7 @@ import { GameVendor } from '@/shared/game/domain/wot'
 
 setFeatureVisit('mod-installer')
 
+const modCheckboxColors = { accentColor: '#34ff59', checkmarkColor: '#102b19' }
 
 const detailContentContainer = useTemplateRef<HTMLElement>('detailContentContainer')
 const displayType = useLocalStorage<'detail' | 'table'>('install:otherModsDisplayType', 'table')
@@ -1279,9 +1286,7 @@ onMounted(() => {
       }
 
       .checkbox {
-        --accent-color: #34ff59;
         margin-left: 0.9em;
-        cursor: pointer;
       }
 
       .inline-name {
@@ -1357,10 +1362,8 @@ onMounted(() => {
             align-items: center;
 
             .checkbox {
-              --accent-color: #34ff59;
               margin-left: -0.2em;
-              margin-right: 0.4em;
-              cursor: pointer;
+              margin-right: 0.7em;
             }
 
             .badges {
@@ -1522,8 +1525,17 @@ onMounted(() => {
       }
     }
 
-    .checkbox.is-dependency {
-      opacity: 0.4;
+    .checkbox {
+      min-height: 0;
+      padding: 0;
+      transition: opacity 0.15s ease-in;
+
+      &.is-dependency {
+        --checkbox-border-transition-duration: 0s;
+
+        opacity: 0.4;
+        transition-duration: 0s;
+      }
     }
   }
 

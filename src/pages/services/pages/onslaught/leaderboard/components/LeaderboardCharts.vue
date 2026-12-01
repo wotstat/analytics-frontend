@@ -78,7 +78,7 @@
         <p>
           Шум графика это не баг WotStat. Такие же колебания присутствуют в игровой таблице лидеров.
         </p>
-        <OnslaughtCheckbox v-model="usePlaceBoundary" class="smooth-toggle">Сглаживать шум</OnslaughtCheckbox>
+        <Checkbox v-model="usePlaceBoundary" class="smooth-toggle">Сглаживать шум</Checkbox>
       </div>
     </Transition>
   </div>
@@ -101,7 +101,7 @@ import HeaderTooltip from '@/shared/ui/chart/tooltip/HeaderTooltip.vue'
 import TriangleUp from '../assets/triangle-up.svg'
 import TipZoomChart from './tips/TipZoomChart.vue'
 import { useDisposer } from '@/shared/ui/disposer/disposer.ts'
-import OnslaughtCheckbox from '../../shared/Checkbox.vue'
+import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import { useLocalStorage } from '@vueuse/core'
 import { LEADERBOARD_QUERY_OPTIONS } from '../utils/cache'
 

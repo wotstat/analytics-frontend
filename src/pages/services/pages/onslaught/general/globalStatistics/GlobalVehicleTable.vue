@@ -3,7 +3,7 @@
     <div class="header">
       <h3>Статистика танков</h3>
       <div class="actions">
-        <OnslaughtCheckbox v-if="props.allowSkillToggle" v-model="groupBySkill">Учитывать навык</OnslaughtCheckbox>
+        <Checkbox v-if="props.allowSkillToggle" v-model="groupBySkill">Учитывать навык</Checkbox>
         <button class="more" type="button" :disabled="!canShowMore" @click="showMore = !showMore">
           {{ showMore ? 'Меньше' : 'Больше' }}
         </button>
@@ -76,7 +76,7 @@ import VehicleLevel from '@/shared/game/components/vehicles/vehicleLevel/Vehicle
 import type { GameVendor } from '@/shared/game/domain/wot'
 import { getTankName } from '@/shared/i18n/i18n'
 import { createFixedSpaceProcessor, createLogProcessor, createPercentProcessor } from '@/shared/utils/processors/processors'
-import OnslaughtCheckbox from '../../shared/Checkbox.vue'
+import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import Loader from '../../shared/Loader.vue'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import { useTableSorting, statisticsColumns } from '../../shared/useTableSorting'
