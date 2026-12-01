@@ -169,95 +169,116 @@
 
     <div class="large-space"></div>
 
-    <div class="other-mods" v-if="displayedModsList.length > 0">
-
+    <div class="other-mods" v-if="displayedModGroups.length">
       <div class="line flex">
         <h4 class="flex-1">Другие моды</h4>
         <div class="switcher">
-          <button class="detail header-button" @click="displayType = 'detail'"
-            :class="{ active: displayType === 'detail' }">
+          <button
+            class="detail header-button"
+            :class="{ active: displayType === 'detail' }"
+            @click="displayType = 'detail'">
             <SidebarIcon />
           </button>
-          <button class="table header-button" @click="displayType = 'table'"
-            :class="{ active: displayType === 'table' }">
+          <button
+            class="table header-button"
+            :class="{ active: displayType === 'table' }"
+            @click="displayType = 'table'">
             <ListIcon />
           </button>
         </div>
       </div>
 
-      <table v-if="displayType === 'table'">
-        <thead>
-          <tr>
-            <td></td>
-            <td class="name">Название</td>
-            <td>Автор</td>
-            <td>Описание</td>
-            <td>Версия</td>
-            <td>Источник</td>
-            <td></td>
-          </tr>
-        </thead>
+      <template v-if="displayType === 'table'">
+        <table v-for="group in displayedModGroups" :key="group.title">
+          <colgroup>
+            <col class="selection">
+            <col class="name">
+            <col class="author">
+            <col>
+            <col class="version">
+            <col class="source">
+            <col class="action">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="group-title" colspan="2">{{ group.title }}</th>
+              <th class="author">Автор</th>
+              <th class="description-label">Описание</th>
+              <th class="version">Версия</th>
+              <th>Источник</th>
+              <th></th>
+            </tr>
+          </thead>
 
-        <tbody>
-          <tr v-for="mod in displayedModsList" @click="toggleMod(mod.tag)" :class="`mod-${mod.tag.replace('.', '-')}`">
-            <td>
-              <SmallCheckbox class="checkbox" :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                :class="{ 'is-dependency': dependencies.has(mod.tag) }" @update:model-value="toggleMod(mod.tag)"
-                @click.stop />
-            </td>
-            <td class="name">
-              {{ t(`name:${mod.tag}`) }}
-            </td>
-            <td>{{ t(`author:${mod.tag}`) }}</td>
-            <td>
-              <p class="inline-name">{{ t(`name:${mod.tag}`) }}</p>
-              <p>
-                <span>{{ t(`description:${mod.tag}`) }}</span>
-                <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
-                  preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
-                  preferredGameVendor == 'mt' && mod.support == 'wot-only')">
-                  {{ mod.support == 'mt-only' ? 'Только Lesta' : 'Только WG' }}
-                </span>
-              </p>
+          <tbody>
+            <tr v-for="mod in group.mods"
+              :key="mod.tag"
+              :class="`mod-${mod.tag.replace('.', '-')}`"
+              @click="toggleMod(mod.tag)">
+              <td>
+                <SmallCheckbox class="checkbox" :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
+                  :class="{ 'is-dependency': dependencies.has(mod.tag) }" @update:model-value="toggleMod(mod.tag)"
+                  @click.stop />
+              </td>
+              <td class="name">
+                {{ t(`name:${mod.tag}`) }}
+              </td>
+              <td class="author">{{ t(`author:${mod.tag}`) }}</td>
+              <td>
+                <p class="inline-name">{{ t(`name:${mod.tag}`) }}</p>
+                <p>
+                  <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
+                    preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
+                    preferredGameVendor == 'mt' && mod.support == 'wot-only')">
+                    {{ mod.support == 'mt-only' ? 'Только Lesta' : 'Только WG' }}
+                  </span>
+                  <span>{{ t(`description:${mod.tag}`) }}</span>
+                </p>
 
-              <div class="badge" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)">
-                {{ checkedMods.get(mod.tag) }}
-                <ArrowRight class="arrow-right" />
-              </div>
-              <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
-                <CheckmarkShield class="checkmark-shield" />
-              </div>
-            </td>
-            <td>{{ mod.version }}</td>
-            <td>
-              <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name }}</a>
-            </td>
-            <td>
-              <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                <div class="badge" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)">
+                  {{ checkedMods.get(mod.tag) }}
+                  <ArrowRight class="arrow-right" />
+                </div>
+                <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
+                  <CheckmarkShield class="checkmark-shield" />
+                </div>
+              </td>
+              <td class="version">{{ mod.version }}</td>
+              <td>
+                <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name }}</a>
+              </td>
+              <td>
+                <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
 
       <div v-else class="detailed">
         <div class="info">
           <div class="list">
-            <template v-for="mod in displayedModsList">
-              <div class="element" @click="selectedModInDetail = mod"
-                :class="{ selected: selectedModInDetail?.tag === mod.tag, [`mod-${mod.tag.replace('.', '-')}`]: true }">
-                <SmallCheckbox class="checkbox" :class="{ 'is-dependency': dependencies.has(mod.tag) }"
-                  :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                  @update:model-value="toggleMod(mod.tag)" @click.stop />
-                {{ t(`name:${mod.tag}`) }}
-                <div class="badges">
-                  <div class="can-update" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"></div>
-                  <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
-                    <CheckmarkShield class="checkmark-shield" />
+            <div class="group" v-for="group in displayedModGroups" :key="group.title">
+              <h5 class="group-heading">{{ group.title }}</h5>
+              <template v-for="mod in group.mods" :key="mod.tag">
+                <div
+                  class="element"
+                  :class="{ selected: selectedModInDetail?.tag === mod.tag, [`mod-${mod.tag.replace('.', '-')}`]: true }"
+                  @click="selectedModTag = mod.tag">
+                  <SmallCheckbox class="checkbox" :class="{ 'is-dependency': dependencies.has(mod.tag) }"
+                    :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
+                    @update:model-value="toggleMod(mod.tag)" @click.stop />
+                  {{ t(`name:${mod.tag}`) }}
+                  <div class="badges">
+                    <div class="can-update" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"></div>
+                    <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
+                      <CheckmarkShield class="checkmark-shield" />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="separator"></div>
-            </template>
+                <div class="separator"></div>
+              </template>
+            </div>
           </div>
         </div>
         <div class="detail nice-scrollbar" ref="detailContentContainer" :class="{ 'has-scroll': hasScrollY }">
@@ -400,7 +421,7 @@ const detailContentContainer = useTemplateRef<HTMLElement>('detailContentContain
 const displayType = useLocalStorage<'detail' | 'table'>('install:otherModsDisplayType', 'table')
 const preferredGameVendor = ref<GameVendor | 'unknown'>('unknown')
 const enabledMods = useLocalStorage('install:enabledMods', new Map<string, boolean>())
-const selectedModInDetail = ref<(ModInfo & { version: string, date: string, support: 'mt-only' | 'wot-only' | undefined } & {}) | null>(null)
+const selectedModTag = ref<string>()
 const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
 
 const { hasScrollY } = useHasScroll(detailContentContainer)
@@ -459,10 +480,9 @@ const displayedModsList = computed<{
   const targetModExtension = preferredGameVendor.value === 'mt' ? 'mtmod' : 'wotmod'
 
   return targetModsCollection.map(m => {
-    const latestMod = latestModsMap.value.get(m.tag)
-    if (!latestMod) return null
+    const target = latestModsMap.value.get(m.tag)?.[targetModExtension]
+    if (!target) return null
 
-    const target = latestMod[targetModExtension]!
     return {
       tag: m.tag,
       source: m.source,
@@ -474,15 +494,16 @@ const displayedModsList = computed<{
 
 })
 
-if (displayedModsList.value.length == 0) {
-  const unwatch = watch(displayedModsList, mods => {
-    if (mods.length === 0) return
-    if (!selectedModInDetail.value) selectedModInDetail.value = mods.at(0) || null
-    if (selectedModInDetail.value) unwatch()
-  })
-} else {
-  if (!selectedModInDetail.value) selectedModInDetail.value = displayedModsList.value.at(0) || null
-}
+const serviceModTags = new Set(['izeberg.modssettingsapi', 'me.poliroid.modslistapi', 'net.openwg.gameface'])
+
+const displayedModGroups = computed(() => [
+  { title: 'От WotStat', mods: displayedModsList.value.filter(mod => !serviceModTags.has(mod.tag)) },
+  { title: 'Служебные', mods: displayedModsList.value.filter(mod => serviceModTags.has(mod.tag)) },
+].filter(group => group.mods.length > 0))
+
+const selectedModInDetail = computed(() =>
+  displayedModsList.value.find(mod => mod.tag === selectedModTag.value) ?? displayedModGroups.value[0]?.mods[0] ?? null
+)
 
 const mdDescriptions = import.meta.glob<{ VueComponent: Component }>('./mods/details/*/*.md', { eager: true })
 const detailComponent = computed(() => {
@@ -1105,14 +1126,49 @@ onMounted(() => {
   .other-mods {
     table {
       width: 100%;
+      margin-top: 0.75rem;
       border-collapse: collapse;
+      table-layout: fixed;
+
+      & + table {
+        margin-top: 2.5rem;
+      }
+
+      col {
+        &.selection {
+          width: 34px;
+        }
+
+        &.name {
+          width: 20%;
+        }
+
+        &.author {
+          width: 6rem;
+        }
+
+        &.version {
+          width: 4.5rem;
+        }
+
+        &.source {
+          width: 5rem;
+        }
+
+        &.action {
+          width: 2.5rem;
+        }
+      }
 
       thead {
-        td {
+        th {
           padding: 0.5em;
-          font-weight: bold;
           text-align: left;
           font-size: 14px;
+        }
+
+        .group-title {
+          padding-left: 0;
         }
       }
 
@@ -1160,7 +1216,6 @@ onMounted(() => {
           padding-right: 0;
           border-top-left-radius: 10px;
           border-bottom-left-radius: 10px;
-          width: 34px;
         }
 
         &:last-child {
@@ -1229,34 +1284,27 @@ onMounted(() => {
         cursor: pointer;
       }
 
-      tbody,
-      thead {
-        .inline-name {
-          font-weight: bold;
-          display: none;
-        }
-
-        @media screen and (max-width: 800px) {
-          td.name {
-            display: none;
-          }
-
-          .inline-name {
-            display: block;
-          }
-        }
+      .inline-name {
+        font-weight: bold;
+        display: none;
       }
 
       @media screen and (max-width: 800px) {
-        td:nth-child(3) {
+        .name,
+        .author,
+        .description-label {
           display: none;
+        }
+
+        .inline-name {
+          display: block;
         }
       }
 
       @media screen and (max-width: 500px) {
         font-size: 14px;
 
-        td:nth-child(5) {
+        .version {
           display: none;
         }
       }
@@ -1287,6 +1335,18 @@ onMounted(() => {
           flex-direction: column;
           position: sticky;
           top: calc(var(--header-height) + 20px);
+
+          .group + .group {
+            margin-top: 0.75em;
+          }
+
+          .group-heading {
+            margin: 0;
+            padding: 0.5em 1rem;
+            color: #b8b8b8;
+            font-size: 0.875rem;
+            font-weight: 600;
+          }
 
           .element {
             border-radius: 10px;
