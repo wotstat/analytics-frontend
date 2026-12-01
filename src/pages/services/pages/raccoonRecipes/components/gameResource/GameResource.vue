@@ -1,5 +1,5 @@
 <template>
-  <span class="resource" :class="{ currency: resource.isCurrency }">
+  <span class="resource mt-font" :class="{ currency: resource.isCurrency }">
     <img v-if="resource.icon"
       :src="resource.icon"
       :alt="resource.label"
@@ -43,6 +43,33 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     width: 100%;
     height: var(--game-resource-height, auto);
     object-fit: contain;
+
+    &.equipCoin {
+      scale: 0.9;
+    }
+
+    &.gold,
+    &.credits {
+      scale: 1.15;
+    }
+
+    &.nyLootboxFragment {
+      scale: 1.15;
+      transform: translateY(5%);
+    }
+
+    &.recertificationForm {
+      scale: 0.9;
+    }
+
+    &.demountKit {
+      scale: 0.9;
+      transform: translateY(5%);
+    }
+
+    &.booster_xp {
+      scale: 0.95;
+    }
   }
 
   .unknown {
@@ -56,12 +83,12 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     align-self: end;
     justify-self: end;
     max-width: 100%;
-    margin-bottom: -3px;
+    margin-bottom: -5px;
     color: #fff0db;
-    font-size: clamp(12px, 4.4cqw, 13px);
+    font-size: clamp(12px, 4.4cqw, 14px);
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 3px #140b07;
+    text-shadow: 0 1px 5px #140b07;
     overflow-wrap: anywhere;
   }
 

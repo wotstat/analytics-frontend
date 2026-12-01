@@ -74,7 +74,7 @@ export function formatResourceAmount(amount: string | number | undefined, isCurr
   if (text === '1') return ''
   if (!/^\d+$/.test(text)) return text
   const formatted = numberFormatter.format(BigInt(text))
-  return isCurrency ? formatted : `×${formatted}`
+  return isCurrency ? formatted : `x${formatted}`
 }
 
 function resourceName(kind: string | undefined, tag: string) {

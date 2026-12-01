@@ -81,7 +81,7 @@ function toggleIngredient(key: string) {
       aspect-ratio: 1;
       min-width: 0;
       padding: 4px;
-      border: 1px solid #cc8e6833;
+      border: 2px solid #cc8e6833;
       border-radius: 6px;
       background: #1b1411a6;
 
