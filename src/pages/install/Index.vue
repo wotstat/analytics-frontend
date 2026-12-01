@@ -90,11 +90,8 @@
 
     <div class="space"></div>
 
-    <div class="line flex main-mods-header">
-      <h4 class="flex-1">Основные моды</h4>
-      <button class="detail header-button" @click="t => showContextMenu(t.currentTarget as HTMLElement)">
-        <Points />
-      </button>
+    <div class="line flex">
+      <h4>Основные моды</h4>
     </div>
 
     <div class="main-mods">
@@ -249,7 +246,8 @@
               <td class="author">{{ t(`author:${mod.tag}`) }}</td>
               <td class="version">{{ mod.version }}</td>
               <td>
-                <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name }}</a>
+                <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
+                }}</a>
               </td>
               <td>
                 <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
@@ -377,7 +375,6 @@ import SidebarIcon from './assets/sidebar.svg'
 import Github from './assets/github.svg'
 import OpenExternal from './assets/open-external.svg'
 import Download from './assets/download.svg?component'
-import Points from './assets/points.svg'
 import ArrowRight from './assets/arrow-right.svg'
 import CheckmarkShield from './assets/checkmark-shield.svg'
 import XIcon from '@/assets/icons/x.svg'
@@ -394,6 +391,8 @@ import AnalyticsBack2 from './assets/mods/analytics-back-2.webp'
 
 
 import ModCard from './components/modCard/ModCard.vue'
+import InstallBackground from './components/InstallBackground.vue'
+import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import { type Component, computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
 import {
   analyticsMod, getModFile, latestMods, lestaMods, type Mod, type ModInfo,
@@ -406,7 +405,6 @@ import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModDetailsFooter from './components/ModDetailsFooter.vue'
 import { INSTALL_URL, POSITIONS_URL } from '@/shared/external/externalUrl'
-import { showContextMenu } from './components/cardIntaractionControl'
 import { button, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
 import { latestGameVersion } from '@/shared/game/domain/gameVersion'
 import ExportArchive from './components/exportArchive/ExportArchive.vue'
@@ -418,6 +416,7 @@ import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 import { GameVendor } from '@/shared/game/domain/wot'
 
 setFeatureVisit('mod-installer')
+useBackground(InstallBackground, { placement: 'page' })
 
 const modCheckboxColors = { accentColor: '#34ff59', checkmarkColor: '#102b19' }
 
@@ -856,10 +855,19 @@ onMounted(() => {
 
 
 .page {
+  --install-card-surface: linear-gradient(125deg, rgb(160 187 173 / 10%), rgb(149 171 162 / 5%));
+  --install-card-outline-color: rgb(172 195 183 / 12%);
+  --install-card-outline: inset 0 0 0 1px var(--install-card-outline-color);
+
   max-width: 1000px;
   margin: auto;
   padding: 1em;
   padding-bottom: 10px;
+
+  >.card {
+    background: var(--install-card-surface);
+    box-shadow: var(--install-card-outline), 0 1px 2px #0002;
+  }
 
   h3 {
     margin: 0;
@@ -1054,14 +1062,6 @@ onMounted(() => {
     }
   }
 
-  .main-mods-header {
-    align-items: center;
-
-    .header-button {
-      padding: 0 6px;
-    }
-  }
-
   .main-mods {
     display: flex;
     gap: 1em;
@@ -1075,9 +1075,6 @@ onMounted(() => {
         border-top-left-radius: 15px;
         border-top-right-radius: 15px;
         overflow: hidden;
-        border-left: 1px solid #353535;
-        border-right: 1px solid #353535;
-        border-top: 1px solid #353535;
 
         img {
           display: block;
@@ -1123,7 +1120,7 @@ onMounted(() => {
       table-layout: fixed;
       font-size: 14px;
 
-      & + table {
+      &+table {
         margin-top: 2.5rem;
       }
 
@@ -1335,7 +1332,7 @@ onMounted(() => {
           position: sticky;
           top: calc(var(--header-height) + 20px);
 
-          .group + .group {
+          .group+.group {
             margin-top: 0.75em;
           }
 
@@ -1481,11 +1478,11 @@ onMounted(() => {
   .install-footer {
     position: sticky;
     bottom: 10px;
-    background: #353535;
+    background: linear-gradient(110deg, #18212c, #212b2d);
     padding: 1em;
     z-index: 100;
     border-radius: 15px;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    box-shadow: inset 0 0 0 1px rgb(166 185 198 / 12%), 0 4px 20px #0004;
     display: flex;
     gap: 1em;
 

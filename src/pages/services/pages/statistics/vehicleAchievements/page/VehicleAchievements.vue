@@ -47,7 +47,7 @@
 <script setup lang="ts">
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import RegionSelector from '@/shared/game/components/selectors/region/RegionSelector.vue'
-import StatisticsBackground from '../../shared/StatisticsBackground.vue'
+import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
 import AchievementHistory from '../history/AchievementHistory.vue'
 import AchievementTable from '../AchievementTable.vue'
 import type { AchievementKind } from '../utils/achievements'
@@ -62,7 +62,7 @@ const {
 const { statistics, retry } = useAchievementStatistics(props.kind, region)
 const beforeDay = new Date().toISOString().slice(0, 10)
 
-useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
+useBackground(DarkPageBackground, { backgroundKey: 'services-vehicles' })
 </script>
 
 <style scoped lang="scss">

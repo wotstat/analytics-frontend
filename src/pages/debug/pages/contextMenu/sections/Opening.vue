@@ -27,8 +27,7 @@
 
     <div class="debug-row">
       <button class="debug-btn" @click="openByRect($event)">по DOMRect кнопки</button>
-      <button class="debug-btn" :class="{ active: toggleOpen }" @click="openToggle($event)">тоггл (как в
-        /install)</button>
+      <button class="debug-btn" :class="{ active: toggleOpen }" @click="openToggle($event)">тоггл</button>
       <button class="debug-btn" @click="openWithoutToggle($event)">без тоггла: кликни дважды</button>
     </div>
 
@@ -90,7 +89,7 @@
     </p>
 
     <p class="debug-note">
-      <b>Тоггл.</b> Кнопка повторяет боевой приём из /install: <span class="debug-value">isContextMenuOpen(id)</span>
+      <b>Тоггл.</b> Кнопка проверяет <span class="debug-value">isContextMenuOpen(id)</span>
       → <span class="debug-value">closeContextMenu(id)</span>. Работает он на тонкости: клик мимо и повторный клик по
       кнопке сначала запускают закрытие по <span class="debug-value">pointerdown</span>, но
       <span class="debug-value">currentContextMenu</span> обнуляется только через 90 мс (анимация исчезновения),

@@ -58,7 +58,7 @@
 <script setup lang="ts">
 import { dateToDbDate } from '@/db'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
-import StatisticsBackground from '../shared/StatisticsBackground.vue'
+import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
 import MapComparison from './comparison/MapComparison.vue'
 import { useMapComparison } from './comparison/useMapComparison'
 import MapFilters from './filters/MapFilters.vue'
@@ -66,7 +66,7 @@ import { useMapQueryStorage } from './filters/useMapQueryStorage'
 import MapTable from './table/MapTable.vue'
 import { useMapsPageMeta } from './meta/useMapsPageMeta'
 
-useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
+useBackground(DarkPageBackground, { backgroundKey: 'services-vehicles' })
 useMapsPageMeta()
 
 const { filters, localFilters, search, period, slots, sort } = useMapQueryStorage()

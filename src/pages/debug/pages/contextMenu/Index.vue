@@ -48,9 +48,8 @@
 
       <p class="debug-note">
         Проектной обёртки над меню нет: в <span class="debug-value">src/shared/ui/</span> контекстных меню нет,
-        страницы вызывают базовый слой напрямую. Единственное боевое использование —
-        <span class="debug-path">src/pages/install/components/cardIntaractionControl.ts</span> (меню-настройки с
-        чекбоксами и тогглом по кнопке); на него ссылаются секции «открытие» и «чекмарки».
+        страницы вызывают базовый слой напрямую. Например, на <span class="debug-value">/install</span> через
+        контекстное меню можно выбрать версию игры при скачивании мода.
       </p>
 
       <p class="debug-note">

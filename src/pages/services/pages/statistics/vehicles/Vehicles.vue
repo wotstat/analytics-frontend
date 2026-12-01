@@ -85,10 +85,10 @@ import { vehicleStatisticsQueries } from './shared/vehicleStatisticsQuery'
 import { battleStatisticsFromDay } from '../shared/history/period/battleStatisticsDates'
 import { useVehicleTableStatistics } from './table/useVehicleTableStatistics'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
-import StatisticsBackground from '../shared/StatisticsBackground.vue'
+import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
 import { useVehiclesPageMeta } from './meta/useVehiclesPageMeta'
 
-useBackground(StatisticsBackground, { backgroundKey: 'services-vehicles' })
+useBackground(DarkPageBackground, { backgroundKey: 'services-vehicles' })
 
 const { filters, localFilters, search, grouping, period, slots, sort } = useVehicleQueryStorage()
 const visibleSlots = ref<Slot[]>([])

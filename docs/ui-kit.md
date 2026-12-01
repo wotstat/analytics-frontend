@@ -29,7 +29,7 @@
 | Собственный график: линии, столбцы, оси, интерактив | [UniversalChart](../src/shared/uiKit/chart/universalChart/) | `/debug/chart/plots`, `/debug/chart/axis`, `/debug/chart/interaction` |
 | Легенда, цвета и подсказки рядов | [legend/](../src/shared/ui/chart/legend/), [tooltip/](../src/shared/ui/chart/tooltip/) | `/debug/series-tooltip` |
 | Выбор цвета | [colorPicker/](../src/shared/uiKit/colorPicker/) | — |
-| Фон страницы | [pageBackground/](../src/shared/uiKit/pageBackground/): `useBackground`, `DefineBackground` | `/debug/page-background` |
+| Фон страницы | [pageBackground/](../src/shared/uiKit/pageBackground/) — `useBackground` и `DefineBackground`, [DarkPageBackground](../src/shared/ui/components/DarkPageBackground.vue) — тёмный градиент разделов | `/debug/page-background` |
 | Анимация чисел | [tween/](../src/shared/ui/tween/): `TweenValue`, `SimpleTweenValue`, `useTweenRef` | `/debug/tween` |
 | Индикаторы загрузки | [loaders/](../src/shared/ui/loaders/) | `/debug/misc` |
 | Изображение с запасным вариантом | [FallbackImg](../src/shared/uiKit/fallbackImg/FallbackImg.vue) | `/debug/misc` |

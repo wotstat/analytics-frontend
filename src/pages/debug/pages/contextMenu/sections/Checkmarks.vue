@@ -83,8 +83,7 @@
     <p class="debug-note">
       <b>closeOnAction.</b> По умолчанию <span class="debug-value">true</span>: после выбора меню закрывается с
       задержкой 150 мс, чтобы успела мигнуть подсветка строки. Для меню-настроек, где щёлкают несколько галочек
-      подряд, нужен <span class="debug-value">false</span> — так сделано в единственном боевом вызове
-      (<span class="debug-path">src/pages/install/components/cardIntaractionControl.ts</span>).
+      подряд, нужен <span class="debug-value">false</span>.
     </p>
   </DebugSection>
 </template>

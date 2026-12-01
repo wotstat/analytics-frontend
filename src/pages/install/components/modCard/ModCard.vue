@@ -37,10 +37,6 @@
         <CheckMark class="checkmark" />
       </button>
     </div>
-
-    <div class="blink-container">
-      <div class="back"></div>
-    </div>
   </div>
 </template>
 
@@ -123,10 +119,21 @@ const elementMousePositionStyleThrottled = useNextAnimationFrameThrottle(element
 
 
 <style lang="scss" scoped>
+@property --install-mod-fill-radius {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 $content-border: 2px;
 $image-border-radius: calc(15px - $content-border);
+$selection-transition: 300ms ease-out;
+$fill-transition: --install-mod-fill-radius $selection-transition;
 
 .mod {
+  --install-card-outline: inset 0 0 0 #{$content-border} var(--install-card-outline-color);
+  --install-mod-fill-radius: 0%;
+
   flex: 1;
   padding: 0;
   position: relative;
@@ -135,15 +142,27 @@ $image-border-radius: calc(15px - $content-border);
   user-select: none;
   container: mod-container / inline-size;
 
+  background:
+    var(--install-card-surface),
+    radial-gradient(circle farthest-corner at 50% 100%,
+      rgb(101 153 117 / 7%) var(--install-mod-fill-radius),
+      rgb(101 153 117 / 13%) calc(var(--install-mod-fill-radius) * 1.12),
+      transparent calc(var(--install-mod-fill-radius) * 1.35));
+  transition: $fill-transition;
   transform: perspective(400px) rotateX(var(--x-rotation)) rotateY(var(--y-rotation));
-  box-shadow: calc(var(--x-offset) * -2) calc(var(--y-offset) * -2) 10px 0 rgba(0, 0, 0, var(--shadow-opacity));
+  box-shadow: var(--install-card-outline),
+    calc(var(--x-offset) * -2) calc(var(--y-offset) * -2) 10px 0 rgb(0 0 0 / var(--shadow-opacity));
+
+  &:has(.checkbox-container.checked) {
+    --install-mod-fill-radius: 100%;
+  }
 
   &.simple {
-    transition: box-shadow 0.2s ease-out, background-color 0.2s ease-out;
+    transition: $fill-transition, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
 
     &:hover {
-      background-color: rgba(255, 255, 255, 0.3);
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      background-color: rgb(157 187 170 / 8%);
+      box-shadow: var(--install-card-outline), 0 0 10px #0004;
     }
   }
 
@@ -260,7 +279,7 @@ $image-border-radius: calc(15px - $content-border);
       border-radius: 1px;
 
       width: 0%;
-      transition: width 0.2s ease-out;
+      transition: width $selection-transition;
       background-color: rgb(31, 229, 93);
       height: 2px;
     }
@@ -270,7 +289,7 @@ $image-border-radius: calc(15px - $content-border);
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      background: #1a1a1a;
+      background: #1c2522;
 
       border: 1.5px solid rgb(31, 229, 93);
       width: 30px;
@@ -286,7 +305,7 @@ $image-border-radius: calc(15px - $content-border);
       transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
       &:hover {
-        background-color: rgb(29, 29, 29);
+        background-color: #25312b;
         filter: drop-shadow(0 0 10px rgba(24, 254, 97, 0.05));
         border-color: rgb(24, 254, 97);
       }
@@ -312,31 +331,17 @@ $image-border-radius: calc(15px - $content-border);
     }
   }
 
-  .blink-container {
+  &:not(.simple)::before {
+    content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: 15px;
-    overflow: hidden;
-
-    .back {
-      position: absolute;
-      inset: 2px;
-      background: #353535;
-      border-radius: $image-border-radius;
-
-      &::before {
-        content: '';
-        position: absolute;
-        width: 100px;
-        height: 100px;
-        z-index: -1;
-        top: calc(var(--element-y) - 50px);
-        left: calc(var(--element-x) - 50px);
-        background: rgba(255, 255, 255, 0.204);
-        filter: blur(20px);
-      }
-    }
+    border-radius: inherit;
+    padding: $content-border;
+    pointer-events: none;
+    background: radial-gradient(circle 82px at var(--element-x) var(--element-y), rgb(207 227 215 / 32%), transparent);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
   }
 
 

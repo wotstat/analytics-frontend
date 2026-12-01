@@ -1,9 +1,9 @@
 import { closeContextMenu, isContextMenuOpen } from '@/shared/uiKit/contextMenu/createContextMenu'
 import { checkboxItem, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
-import { useLocalStorage } from '@vueuse/core'
+import { ref } from 'vue'
 
-export const show3dEffect = useLocalStorage('card-hover-3d-effect', false)
-export const showGlowEffect = useLocalStorage('card-hover-glow-effect', true)
+export const show3dEffect = ref(false)
+export const showGlowEffect = ref(true)
 
 let contextMenuId = -1
 export function showContextMenu(element: HTMLElement) {

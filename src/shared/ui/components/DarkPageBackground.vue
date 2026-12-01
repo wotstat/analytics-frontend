@@ -1,9 +1,9 @@
 <template>
-  <div class="vehicles-background"></div>
+  <div class="dark-page-background"></div>
 </template>
 
 <style scoped lang="scss">
-.vehicles-background {
+.dark-page-background {
   position: absolute;
   inset: 0;
   overflow: hidden;
