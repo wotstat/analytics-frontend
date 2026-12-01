@@ -23,11 +23,13 @@ export function verticalRangeContains(x: number, range: SectionRange, width: num
 export class VerticalRangeMarker {
   readonly target: SVGRectElement
   private readonly masks: SVGRectElement[]
+  private readonly maskPadding: number
   private classes?: string
 
   constructor(root: Element, targetMasks: readonly Element[], classes: string, width: number, maskWidth: number) {
     this.target = this.createRect(root, width, 'currentColor')
-    const masks = maskWidth > width ? targetMasks : []
+    this.maskPadding = (maskWidth - width) / 2
+    const masks = this.maskPadding > 0 ? targetMasks : []
     this.masks = masks.map(mask => this.createRect(mask, maskWidth, 'black'))
     this.setClasses(classes)
   }
@@ -50,7 +52,9 @@ export class VerticalRangeMarker {
     const height = rangeHeight(range)
     const top = (start + end - height) / 2
     this.place(this.target, x, top, height)
-    for (const mask of this.masks) this.place(mask, x, top, height)
+
+    const { maskPadding } = this
+    for (const mask of this.masks) this.place(mask, x, top - maskPadding, height + 2 * maskPadding)
   }
 
   dispose() {
