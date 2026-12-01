@@ -28,7 +28,6 @@
     stroke-opacity: var(--time-series-area-line-strength, 1);
     stroke-linejoin: round;
     stroke-linecap: round;
-    transition: stroke-opacity 0.18s ease, display 0.18s allow-discrete;
 
     &:not(.show-area-lines *) {
       display: none;
