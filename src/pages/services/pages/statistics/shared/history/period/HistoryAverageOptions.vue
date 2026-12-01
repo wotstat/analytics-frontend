@@ -23,7 +23,7 @@ import type { ToolbarOption } from '@/shared/ui/chart/timeSeries/toolbar/options
 import TipBubbleText from '@/shared/ui/tipBubble/TipBubbleText.vue'
 import type { HistoryAverageWindow } from './historyStep'
 
-const props = withDefaults(defineProps<{ showHint?: boolean, hintKey?: string }>(), {
+withDefaults(defineProps<{ showHint?: boolean, hintKey?: string }>(), {
   hintKey: 'history-smoothing-hint',
 })
 const averageWindow = defineModel<HistoryAverageWindow>({ required: true })
@@ -37,7 +37,7 @@ const averageOptions = ([3, 5, 7] as const).map(window => ({
 })) satisfies readonly ToolbarOption<NonNullable<HistoryAverageWindow>>[]
 
 function select(window: HistoryAverageWindow) {
-  if (window !== null && averageWindow.value === null && props.showHint) {
+  if (window !== null) {
     hint.value?.accept()
     emit('acceptHint')
   }
