@@ -120,7 +120,7 @@ export const battleMetricCatalog = [
         ...ratio('piercingEnemyHits', 'shots', 100), format: 'percent',
       }),
       defineStatisticMetric('receivedPenetrationRate', {
-        icon: 'piercing', label: 'Доля входящих пробитий', headingLabel: 'Вх.%', subtitle: 'Пробития / попадания',
+        icon: 'received-piercing', label: 'Доля входящих пробитий', headingLabel: 'Вх.%', subtitle: 'Пробития / попадания',
         ...ratio('piercingsReceived', 'directHitsReceived', 100), format: 'percent',
       }),
     ],
