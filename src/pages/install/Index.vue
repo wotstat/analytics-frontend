@@ -230,7 +230,13 @@
                     {{ mod.support == 'mt-only' ? 'Только Lesta' : 'Только WG' }}
                   </span>
                 </p>
-                <p>{{ t(`description:${mod.tag}`) }}</p>
+                <p>
+                  {{ t(`description:${mod.tag}`) }}
+                  <button v-if="getModDetails(mod.tag)"
+                    type="button"
+                    class="details-link"
+                    @click.stop="openModDetails(mod.tag)">Подробнее…</button>
+                </p>
 
                 <div class="badge" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)">
                   {{ checkedMods.get(mod.tag) }}
@@ -284,45 +290,20 @@
         </div>
         <div class="detail nice-scrollbar" ref="detailContentContainer" :class="{ 'has-scroll': hasScrollY }">
           <div class="markdown">
-            <component :is="detailComponent" v-if="detailComponent" />
+            <template v-if="detailDescription">
+              <h1 v-if="detailDescription.attributes.title">{{ detailDescription.attributes.title }}</h1>
+              <component :is="detailDescription.VueComponent" />
+            </template>
             <div v-else>
               {{ selectedModInDetail }}
             </div>
           </div>
-          <div class="footer-info" v-if="selectedModInDetail">
-            <p>
-              <span>{{ t(`author:${selectedModInDetail.tag}`) }}</span>
-              <span> • </span>
-              <a :href="selectedModInDetail.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{
-                selectedModInDetail.source.name }}</a>
-              <span> • </span>
-              <span v-if="!canUpdate(selectedModInDetail.tag)">v{{ selectedModInDetail.version }} ({{
-                selectedModInDetail.date }})</span>
-              <span v-else class="update-badge">
-                Можно обновить
-                {{ checkedMods.get(selectedModInDetail.tag) }}
-                <ArrowRight class="arrow-right" />
-                {{ selectedModInDetail.version }}
-              </span>
-
-              <template v-if="!canUpdate(selectedModInDetail.tag) && checkedMods.get(selectedModInDetail.tag)">
-                <span> • </span>
-                <span class="already-installed">Установлен</span>
-              </template>
-
-              <template v-if="preferredGameVendor == 'unknown' && selectedModInDetail.support == 'mt-only'">
-                <span> • </span>
-                <span class="bold">Только Lesta</span>
-              </template>
-
-              <template v-if="preferredGameVendor == 'unknown' && selectedModInDetail.support == 'wot-only'">
-                <span> • </span>
-                <span class="bold">Только WG</span>
-              </template>
-            </p>
-
-            <Download class="download" @click.stop="e => onClickDownload(e, selectedModInDetail!.tag)" />
-          </div>
+          <ModDetailsFooter
+            v-if="selectedModInDetail"
+            :mod="selectedModInDetail"
+            :installed-version="checkedMods.get(selectedModInDetail.tag)"
+            :can-update="canUpdate(selectedModInDetail.tag)"
+            @download="onClickDownload" />
         </div>
       </div>
     </div>
@@ -355,6 +336,23 @@
           :disabled="gameInfo == null || targetInstallMods.length === 0 || latestMods.isFetching.value">Установить</button>
       </div>
     </div>
+
+    <ModalWindow
+      :display="modDetailsOpen"
+      :title="popupTitle"
+      class="mod-details-popup"
+      @close="modDetailsOpen = false">
+      <div class="markdown" v-if="popupDescription">
+        <component :is="popupDescription.VueComponent" />
+      </div>
+      <template v-if="popupMod" #footer-content>
+        <ModDetailsFooter
+          :mod="popupMod"
+          :installed-version="checkedMods.get(popupMod.tag)"
+          :can-update="canUpdate(popupMod.tag)"
+          @download="onClickDownload" />
+      </template>
+    </ModalWindow>
 
     <ExportArchive v-if="archiveDownload"
       :mods="archiveDownload.mods"
@@ -408,6 +406,8 @@ import i18n from './mods/i18n.json'
 import { useLocalStorage } from '@vueuse/core'
 import { useHasScroll } from '@/shared/composition/useHasScroll'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
+import ModDetailsFooter from './components/ModDetailsFooter.vue'
 import { INSTALL_URL, POSITIONS_URL } from '@/shared/external/externalUrl'
 import { showContextMenu } from './components/cardIntaractionControl'
 import { button, simpleContextMenu } from '@/shared/uiKit/contextMenu/simpleContextMenu'
@@ -505,13 +505,32 @@ const selectedModInDetail = computed(() =>
   displayedModsList.value.find(mod => mod.tag === selectedModTag.value) ?? displayedModGroups.value[0]?.mods[0] ?? null
 )
 
-const mdDescriptions = import.meta.glob<{ VueComponent: Component }>('./mods/details/*/*.md', { eager: true })
-const detailComponent = computed(() => {
-  if (!selectedModInDetail.value) return null
-  const modTag = selectedModInDetail.value.tag
-  const path = `./mods/details/ru/${modTag}.md`
-  return mdDescriptions[path]?.VueComponent || null
+const mdDescriptions = import.meta.glob<{
+  VueComponent: Component
+  attributes: { title?: string }
+}>('./mods/details/ru/*.md', { eager: true })
+const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
+const modDetailsOpen = ref(false)
+const popupModTag = ref<string>()
+const popupMod = computed(() => displayedModsList.value.find(mod => mod.tag === popupModTag.value))
+const popupDescription = computed(() => getModDetails(popupModTag.value))
+const popupTitle = computed(() => {
+  const tag = popupModTag.value
+  if (!tag) return ''
+  return popupDescription.value?.attributes.title ?? t(`name:${tag}`)
 })
+
+function getModDetails(tag?: string) {
+  if (!tag) return
+  return mdDescriptions[`./mods/details/ru/${tag}.md`]
+}
+
+function openModDetails(tag: string) {
+  if (!getModDetails(tag)) return
+
+  popupModTag.value = tag
+  modDetailsOpen.value = true
+}
 
 const selectedMods = computed(() => [...enabledMods.value]
   .filter(([tag, enabled]) => enabled && modsNames.includes(tag))
@@ -650,7 +669,9 @@ function downloadArchive(event: MouseEvent) {
   ])
 }
 
-const anyPopupShown = computed(() => archiveDownload.value !== null || installPopupShown.value || selectFolderErrorRootHandle.value !== null)
+const anyPopupShown = computed(() =>
+  modDetailsOpen.value || archiveDownload.value !== null || installPopupShown.value || selectFolderErrorRootHandle.value !== null
+)
 
 
 const route = useRoute()
@@ -1172,13 +1193,19 @@ onMounted(() => {
           padding: 0.7em 0.5em;
           border-bottom: 1px solid transparent;
 
-          a {
+          a,
+          .details-link {
             color: #4a90e2;
             text-decoration: none;
 
             &:hover {
               text-decoration: underline;
             }
+          }
+
+          .details-link {
+            display: inline-block;
+            font: inherit;
           }
         }
       }
@@ -1436,64 +1463,6 @@ onMounted(() => {
           bottom: 0;
           margin-top: 1em;
           padding-top: 1em;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 1em;
-
-          p {
-            flex: 1;
-          }
-
-          .download {
-            width: 20px;
-            height: 20px;
-            float: right;
-            fill: currentColor;
-            cursor: pointer;
-            transition: filter 0.2s ease-out;
-            padding: 5px;
-            margin: -5px 0;
-
-            &:hover {
-              background-color: rgba(255, 255, 255, 0.1);
-              border-radius: 5px;
-            }
-          }
-
-          .update-badge {
-            padding: 0.2em 0.5em;
-            background-color: #4a90e2;
-            color: white;
-            border-radius: 5px;
-            font-size: 0.8em;
-            font-weight: bold;
-            line-height: 1.2;
-            display: inline-flex;
-            align-items: center;
-
-            .arrow-right {
-              width: 12px;
-              height: 12px;
-              fill: currentColor;
-              display: block;
-              margin: 0 0.2em;
-              margin-bottom: -1.5px;
-            }
-          }
-
-          .already-installed {
-            // badge
-            padding: 0.2em 0.5em;
-            background-color: #2cb030;
-            color: white;
-            border-radius: 5px;
-            font-size: 0.8em;
-            font-weight: bold;
-            line-height: 1.2;
-            display: inline-flex;
-            align-items: center;
-          }
         }
       }
     }
@@ -1572,6 +1541,16 @@ onMounted(() => {
       align-items: flex-end;
     }
   }
+}
+
+@media screen and (min-width: 701px) {
+  :global(.mod-details-popup.modal-window > .modal) {
+    height: auto;
+  }
+}
+
+.mod-details-popup .footer-info {
+  padding: 10px 15px 15px;
 }
 
 button {
