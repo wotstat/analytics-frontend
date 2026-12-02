@@ -259,7 +259,9 @@ const sortedRecipes = computed(() => {
   }
 
   @container content (width >=980px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    &:has(> :nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 }
 
