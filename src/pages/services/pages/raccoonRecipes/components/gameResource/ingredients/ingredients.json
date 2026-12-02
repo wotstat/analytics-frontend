@@ -200,7 +200,7 @@
   },
   {
     "id": "fire-control-1",
-    "sortOrder": 510,
+    "sortOrder": 560,
     "kind": "item",
     "tag": "modernizedAimDrivesAimingStabilizer1",
     "label": "Система управления огнём Т1",
@@ -219,7 +219,7 @@
   },
   {
     "id": "mobility-1",
-    "sortOrder": 520,
+    "sortOrder": 562,
     "kind": "item",
     "tag": "modernizedTurbochargerRotationMechanism1",
     "label": "Система повышения мобильности Т1",
@@ -237,7 +237,7 @@
     "options": [{ "componentId": 49, "amount": 1 }]
   },
   {
-    "sortOrder": 530,
+    "sortOrder": 564,
     "kind": "item",
     "tag": "modernizedExtraHealthReserveAntifragmentationLining1",
     "label": "Комплекс улучшения выживаемости Т1",
@@ -255,7 +255,7 @@
     "options": [{ "componentId": 51, "amount": 1 }]
   },
   {
-    "sortOrder": 540,
+    "sortOrder": 566,
     "kind": "item",
     "tag": "modernizedDamageVentilation1",
     "label": "Расточка каморы Т1",
@@ -273,7 +273,7 @@
     "options": [{ "componentId": 53, "amount": 1 }]
   },
   {
-    "sortOrder": 550,
+    "sortOrder": 568,
     "kind": "item",
     "tag": "modernizedTankRammerSights1",
     "label": "Многозубая каретка досылателя Т1",
@@ -328,7 +328,7 @@
     ]
   },
   {
-    "sortOrder": 350,
+    "sortOrder": 1000,
     "kind": "item",
     "tag": "camouflageBattleBooster",
     "label": "Укрытия на местности",
@@ -340,7 +340,7 @@
     ]
   },
   {
-    "sortOrder": 352,
+    "sortOrder": 1002,
     "kind": "item",
     "tag": "smoothTurretBattleBooster",
     "label": "Без резких движений",
@@ -352,7 +352,7 @@
     ]
   },
   {
-    "sortOrder": 354,
+    "sortOrder": 1004,
     "kind": "item",
     "tag": "virtuosoBattleBooster",
     "label": "Полоса препятствий",
@@ -364,7 +364,7 @@
     ]
   },
   {
-    "sortOrder": 356,
+    "sortOrder": 1006,
     "kind": "item",
     "tag": "smoothDrivingBattleBooster",
     "label": "Тонкости работы КПП",
@@ -376,7 +376,7 @@
     ]
   },
   {
-    "sortOrder": 358,
+    "sortOrder": 1008,
     "kind": "item",
     "tag": "fireFightingBattleBooster",
     "label": "Искусство сбивать пламя",
@@ -388,7 +388,7 @@
     ]
   },
   {
-    "sortOrder": 360,
+    "sortOrder": 1010,
     "kind": "item",
     "tag": "sixthSenseBattleBooster",
     "label": "Повышенное внимание",
@@ -400,7 +400,7 @@
     ]
   },
   {
-    "sortOrder": 362,
+    "sortOrder": 1012,
     "kind": "item",
     "tag": "rancorousBattleBooster",
     "label": "Концентрация на цели",
@@ -412,7 +412,7 @@
     ]
   },
   {
-    "sortOrder": 364,
+    "sortOrder": 1014,
     "kind": "item",
     "tag": "pedantBattleBooster",
     "label": "Разложить снаряды",
@@ -424,7 +424,7 @@
     ]
   },
   {
-    "sortOrder": 366,
+    "sortOrder": 1016,
     "kind": "item",
     "tag": "lastEffortBattleBooster",
     "label": "Долг превыше всего",
@@ -436,7 +436,7 @@
     ]
   },
   {
-    "sortOrder": 368,
+    "sortOrder": 982,
     "kind": "item",
     "tag": "turbochargerBattleBooster",
     "label": "Замена топливных фильтров",
@@ -448,7 +448,7 @@
     ]
   },
   {
-    "sortOrder": 370,
+    "sortOrder": 984,
     "kind": "item",
     "tag": "improvedSightsBattleBooster",
     "label": "Очистка линз",
@@ -460,7 +460,7 @@
     ]
   },
   {
-    "sortOrder": 372,
+    "sortOrder": 986,
     "kind": "item",
     "tag": "additInvisibilityDeviceBattleBooster",
     "label": "Асбестовая обмотка",
@@ -474,7 +474,7 @@
   },
   {
     "id": "pre-battle-maintenance",
-    "sortOrder": 340,
+    "sortOrder": 980,
     "kind": "item",
     "tag": "improvedConfigurationBattleBooster",
     "label": "Предбоевое ТО",
@@ -488,7 +488,7 @@
     ]
   },
   {
-    "sortOrder": 380,
+    "sortOrder": 988,
     "kind": "item",
     "tag": "improvedVentilationBattleBooster",
     "label": "Продувка воздуховодов",
@@ -502,7 +502,7 @@
     ]
   },
   {
-    "sortOrder": 384,
+    "sortOrder": 990,
     "kind": "item",
     "tag": "rammerBattleBooster",
     "label": "Рациональная боеукладка",
@@ -515,7 +515,7 @@
     ]
   },
   {
-    "sortOrder": 386,
+    "sortOrder": 992,
     "kind": "item",
     "tag": "coatedOpticsBattleBooster",
     "label": "Калибровка оптики",
@@ -529,7 +529,7 @@
     ]
   },
   {
-    "sortOrder": 390,
+    "sortOrder": 994,
     "kind": "item",
     "tag": "aimingStabilizerBattleBooster",
     "label": "Смазка стабилизаторов",
@@ -543,7 +543,7 @@
     ]
   },
   {
-    "sortOrder": 394,
+    "sortOrder": 996,
     "kind": "item",
     "tag": "enhancedAimDrivesBattleBooster",
     "label": "Настройка прицела",

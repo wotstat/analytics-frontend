@@ -5,40 +5,59 @@
       <slot />
     </div>
 
-    <div class="options">
-      <button v-for="option in options"
-        :key="option.key"
+    <template v-for="(group, index) in groups" :key="group.key">
+      <button v-if="index === collapseAfter"
         type="button"
-        class="option"
-        :class="{ selected: selected.has(option.key) }"
-        v-tooltip:recipeResource="option.label"
-        @click="toggleOption(option.key)">
-        <GameResource
-          :tag="option.tag"
-          :kind="option.kind"
-          :variant="option.variant"
-          :fallback-label="showNames ? option.label : undefined" />
-        <img v-if="selected.has(option.key)"
-          :src="SelectionCheck"
-          class="checkmark"
-          alt="">
+        class="toggle-groups"
+        @click="expanded = !expanded">
+        {{ expanded ? 'Скрыть' : 'Показать ещё' }}
+        <span v-if="hiddenSelectedCount">· {{ hiddenSelectedCount }} выбрано</span>
       </button>
-    </div>
+      <div v-if="expanded || collapseAfter === undefined || index < collapseAfter" class="options">
+        <button v-for="option in group.options"
+          :key="option.key"
+          type="button"
+          class="option"
+          :class="{ selected: selected.has(option.key) }"
+          v-tooltip:recipeResource="option.label"
+          @click="toggleOption(option.key)">
+          <GameResource
+            :tag="option.tag"
+            :kind="option.kind"
+            :variant="option.variant"
+            :fallback-label="showNames ? option.label : undefined" />
+          <img v-if="selected.has(option.key)"
+            :src="SelectionCheck"
+            class="checkmark"
+            alt="">
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import GameResource from '../gameResource/GameResource.vue'
 import type { ResourceFilterOption } from '../gameResource/resourceCatalog'
 import SelectionCheck from './selection-check.png'
 
-defineProps<{
+const props = defineProps<{
   heading: string
-  options: readonly ResourceFilterOption[]
+  groups: readonly { key: string, options: readonly ResourceFilterOption[] }[]
+  collapseAfter?: number
   showNames?: boolean
 }>()
 
 const selected = defineModel<Set<string>>({ required: true })
+const expanded = ref(false)
+const hiddenSelectedCount = computed(() => {
+  if (expanded.value || props.collapseAfter === undefined) return 0
+  return props.groups.slice(props.collapseAfter)
+    .flatMap(group => group.options)
+    .filter(option => selected.value.has(option.key))
+    .length
+})
 
 function toggleOption(key: string) {
   const selection = new Set(selected.value)
@@ -64,10 +83,32 @@ function toggleOption(key: string) {
     }
   }
 
+  .toggle-groups {
+    display: block;
+    margin: 16px auto 0;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background-color: #39251d;
+    color: #fff0db;
+    font-size: 14px;
+
+    &:hover {
+      background-color: #542d1b;
+    }
+
+    &+.options {
+      margin-top: 16px;
+    }
+  }
+
   .options {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(60px, 8cqw, 96px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(60px, 7cqw, 96px), 1fr));
     gap: 12px 6px;
+
+    &+.options {
+      margin-top: 20px;
+    }
 
     .option {
       position: relative;

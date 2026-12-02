@@ -26,6 +26,16 @@ export type ResourceFilterOption = {
   label: string
 }
 
+type IngredientGroup = 'economy' | 'other' | 'crewBooks' | 'equipment' | 'directives'
+
+const economyIngredientTags = new Set([
+  'nyLootboxFragment',
+  'xp',
+  'tankmenXP',
+  'recertificationForm',
+  'demountKit',
+])
+
 const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './rewards/*.png'], {
   eager: true,
   import: 'default',
@@ -89,10 +99,7 @@ const sortOrderByKind: Partial<Record<string, number>> = {
 const numberFormatter = new Intl.NumberFormat('ru-RU')
 
 export function getResource(tag: string, kind?: string, variant?: string) {
-  const resource = resources.find(resource =>
-    resource.tag === tag &&
-    (kind === undefined || resource.kind === kind) &&
-    (variant === undefined || (resource.variant ?? '') === variant))
+  const resource = findResource(tag, kind, variant)
 
   return {
     label: resource?.label ?? resourceName(kind, tag),
@@ -101,6 +108,41 @@ export function getResource(tag: string, kind?: string, variant?: string) {
     isCurrency: (resource?.kind ?? kind) === 'currency',
     sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
+}
+
+function findResource(tag: string, kind?: string, variant?: string) {
+  return resources.find(resource =>
+    resource.tag === tag &&
+    (kind === undefined || resource.kind === kind) &&
+    (variant === undefined || (resource.variant ?? '') === variant))
+}
+
+export function groupIngredientOptions(options: readonly ResourceFilterOption[]) {
+  const groups: Record<IngredientGroup, ResourceFilterOption[]> = {
+    economy: [],
+    other: [],
+    crewBooks: [],
+    equipment: [],
+    directives: [],
+  }
+  for (const option of options)
+    groups[ingredientGroup(option)].push(option)
+
+  return [
+    { key: 'resources', options: [...groups.economy, ...groups.other, ...groups.crewBooks] },
+    { key: 'equipment', options: groups.equipment },
+    { key: 'directives', options: groups.directives },
+  ].filter(group => group.options.length > 0)
+}
+
+function ingredientGroup({ kind, tag, variant }: ResourceFilterOption): IngredientGroup {
+  if (kind === 'currency' || economyIngredientTags.has(tag)) return 'economy'
+  if (kind === 'crewBook') return 'crewBooks'
+
+  const overlay = findResource(tag, kind, variant)?.overlay
+  if (resourceOverlays.get(overlay ?? '')?.kind === 'modernization') return 'equipment'
+  if (overlay === 'skillBooster' || (overlay === 'equipmentBooster' && tag.endsWith('BattleBooster'))) return 'directives'
+  return 'other'
 }
 
 export function compareResourceOptions(a: ResourceFilterOption, b: ResourceFilterOption) {

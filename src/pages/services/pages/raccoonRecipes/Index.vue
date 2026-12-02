@@ -23,7 +23,7 @@
       <ResourceFilter v-if="rewardOptions.length > 0"
         v-model="selectedRewards"
         heading="Результаты"
-        :options="rewardOptions"
+        :groups="[{ key: 'rewards', options: rewardOptions }]"
         show-names
         class="reward-filter" />
     </div>
