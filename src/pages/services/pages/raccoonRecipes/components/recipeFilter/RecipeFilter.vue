@@ -58,7 +58,7 @@
 
   <ResponsivePanelPopover
     v-model="open"
-    class="deep-nice-scrollbar-transparent"
+    class="recipe-filter-panel deep-nice-scrollbar-transparent"
     :target
     :width="600"
     :placement="['bottom-start', 'top-start']">
@@ -427,6 +427,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
       padding: 3px;
       border-radius: 8px;
       background: #1b1411a6;
+      text-wrap: nowrap;
       transition: background-color 0.2s ease;
 
       &::before {
@@ -471,8 +472,13 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
 </style>
 
 <style lang="scss">
-#popover-root .popover-card:has(.recipe-filter-choices) {
+.recipe-filter-panel {
   --popover-background-color: #302019;
   --popover-border-color: #825438;
+
+  &.modal-window.responsive-panel-popup > .modal {
+    background-color: var(--popover-background-color);
+    border-color: var(--popover-border-color);
+  }
 }
 </style>
