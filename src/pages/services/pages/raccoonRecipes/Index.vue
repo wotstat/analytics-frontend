@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { DEFAULT_CACHE, isErrorStatus, loading, queryAsync } from '@/db'
+import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
@@ -67,14 +67,14 @@ import { recipeRewardValue } from './rewardValue'
 import { recipeFilterParams, recipeSortOptions } from './utils/recipeFilterParams'
 import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
 
-const recipes = queryAsync<RaidRecipe>(recipesQuery, {
-  cache: DEFAULT_CACHE,
-  settings: { max_execution_time: 10, max_rows_to_read: '100000' },
-})
-
 const ingredientsPerRecipe = 3
 const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
 const { ingredients: selectedIngredients, match: ingredientMatchMode, rewards: selectedRewards, sort } = params
+
+const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
+  cache: DEFAULT_CACHE,
+  settings: { max_execution_time: 10, max_rows_to_read: '100000' },
+})
 
 const canMatchAll = computed(() => selectedIngredients.value.size <= ingredientsPerRecipe)
 

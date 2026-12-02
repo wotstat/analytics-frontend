@@ -1,3 +1,4 @@
+import { queryRegions } from '@/shared/game/domain/region/regions'
 import { oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
@@ -15,6 +16,7 @@ const ingredientIdByKey = new Map(baseIngredientOptions.map(({ key, id }) => [ke
 const ingredientKeyById = new Map(baseIngredientOptions.map(({ key, id }) => [id, key]))
 
 export const recipeFilterParams = defineParams({
+  region: oneOfParam(queryRegions, 'RU', { key: 'raccoonRecipes.region' }),
   ingredients: setParam({
     serialize: (key: string) => ingredientIdByKey.get(key) ?? key,
     deserialize: raw => {

@@ -1,3 +1,5 @@
+import type { QueryRegion } from '@/shared/game/domain/region/regions'
+
 export type RaidResource = [
   kind: string,
   tag: string,
@@ -18,7 +20,7 @@ export type RaidRecipe = {
   baseDuration: number
 }
 
-export const recipesQuery = `
+export const recipesQuery = (region: QueryRegion) => `
 SELECT
     -- Сайт читает ресурсы как позиционные массивы в JSON.
     CAST(outcomes.ingredients AS Array(Tuple(String, String, String, Float64, Float64, String))) AS ingredients,
@@ -37,7 +39,7 @@ FROM
         countMerge(raidCount) AS outcomeRaids,
         argMinMerge(firstReport) AS discovery
     FROM WOT.RaccoonRecipeOutcomes
-    WHERE region = 'RU' AND season = 'ny27' AND length(ingredients) = 3
+    WHERE region = '${region}' AND season = 'ny27' AND length(ingredients) = 3
     GROUP BY ingredients, rewards
 ) AS outcomes
 ORDER BY discoveredAt DESC, outcomes.ingredients, outcomes.rewards
