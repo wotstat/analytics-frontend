@@ -61,7 +61,7 @@ function playWobble(art: HTMLImageElement) {
     { transform: `rotate(${-tilt * 5}deg) scale(0.97)`, offset: 0.46 },
     { transform: `rotate(${tilt * 3}deg) scale(0.99)`, offset: 0.73 },
     { transform: 'none' },
-  ], { duration: 420, easing: 'ease-out' })
+  ], { duration: 600, easing: 'ease-out' })
 }
 
 function react() {
