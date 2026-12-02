@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core'
 import { onBeforeUnmount, onDeactivated, shallowRef, useTemplateRef } from 'vue'
 import GrowingHeart from './hearts/growing.png'
 import PinkHeart from './hearts/pink.png'
@@ -41,6 +42,7 @@ const maxHearts = 64
 const figure = useTemplateRef<HTMLElement>('figure')
 const image = useTemplateRef<HTMLImageElement>('image')
 const hearts = shallowRef<Heart[]>([])
+const clickCount = useLocalStorage('raccoon-recipes:mascot-clicks', 0)
 
 let lastClickAt = -Infinity
 let nextHeartId = 0
@@ -67,6 +69,7 @@ function react() {
   const frame = figure.value
   if (!art || !frame) return
 
+  clickCount.value++
   const now = performance.now()
   const interval = now - lastClickAt
   const count = 3 + Math.floor(10 * Math.max(0, 1 - interval / 450))
@@ -156,6 +159,7 @@ onBeforeUnmount(clearReaction)
     width: 100%;
     height: 100%;
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 
     &::after {
       content: '';

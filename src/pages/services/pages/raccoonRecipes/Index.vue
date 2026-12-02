@@ -283,6 +283,10 @@ const sortedRecipes = computed(() => {
 </style>
 
 <style lang="scss">
+.sidebar-layout-container:has(> .content > .raccoon-recipes-body) {
+  overflow-x: clip;
+}
+
 .sidebar-layout-container>.content:has(> .raccoon-recipes-body) {
   display: flex;
   flex-direction: column;
