@@ -52,7 +52,7 @@
 import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../gameResource/GameResource.vue'
-import type { RaidRecipe } from '../../data/recipesQuery'
+import type { RaidRecipe } from '../../utils/recipesQuery'
 import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
 
 const props = defineProps<{ recipe: RaidRecipe }>()

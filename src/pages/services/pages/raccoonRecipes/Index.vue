@@ -22,7 +22,10 @@
   <template v-else>
     <div class="recipe-toolbar">
       <span>Сортировка</span>
-      <OptionsSelect v-model="sort" :options="recipeSortOptions" align="right" />
+      <OptionsSelect
+        v-model="sort"
+        :options="recipeSortOptions"
+        align="right" />
     </div>
     <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
     <div v-else class="recipe-list">
@@ -45,10 +48,10 @@ import { compareResourceOptions, getResource, resourceKey, rewardFilterId, type 
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
-import { recipesQuery, type RaidRecipe } from './data/recipesQuery'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
-import { recipeFilterParams, recipeSortOptions } from './recipeFilterParams'
 import { recipeRewardValue } from './rewardValue'
+import { recipeFilterParams, recipeSortOptions } from './utils/recipeFilterParams'
+import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
 
 const recipes = queryAsync<RaidRecipe>(recipesQuery, {
   cache: DEFAULT_CACHE,
@@ -63,7 +66,8 @@ const canMatchAll = computed(() => selectedIngredients.value.size <= ingredients
 
 function modeForSelection(ingredients: Set<string>) {
   const mode = ingredientMatchMode.value
-  return mode === 'all' && ingredients.size > ingredientsPerRecipe ? 'only' : mode
+  if (mode === 'all' && ingredients.size > ingredientsPerRecipe) return 'only'
+  return mode
 }
 
 function updateIngredients(ingredients: Set<string>) {
@@ -77,6 +81,7 @@ watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
 
 const rewardOptions = computed(() => {
   const options = new Map<string, ResourceFilterOption>()
+
   for (const { rewards } of recipes.value.data) {
     for (const [kind, tag, , , , variant] of rewards) {
       const key = rewardFilterId(kind, tag, variant)
@@ -85,6 +90,7 @@ const rewardOptions = computed(() => {
       options.set(key, { key, kind, tag, variant, label, sortOrder })
     }
   }
+
   return [...options.values()].sort(compareResourceOptions)
 })
 
@@ -101,6 +107,7 @@ const recipesMatchingIngredients = computed(() => {
 
   const requiredKeys = canMatchAll.value ? [...selection] : []
   const mode = modeForSelection(selection)
+
   return data.filter(recipe => {
     const keys = recipe.ingredients.map(([kind, tag, , , , variant]) => resourceKey(kind, tag, variant))
     if (mode === 'any') return keys.some(key => selection.has(key))
@@ -128,10 +135,18 @@ const sortedRecipes = computed(() => {
   if (sortMode === 'newest') return [...data].sort(compareDiscoveryDate)
 
   const selection = activeRewards.value
-  return data.map(recipe => ({ recipe, value: recipeRewardValue(recipe.rewards, selection) }))
+  const valuedRecipes = data.map(recipe => ({
+    recipe,
+    value: recipeRewardValue(recipe.rewards, selection),
+  }))
+
+  return valuedRecipes
     .sort((a, b) => {
-      const durationOrder = sortMode === 'duration' ? a.recipe.baseDuration - b.recipe.baseDuration : 0
-      if (durationOrder) return durationOrder
+      if (sortMode === 'duration') {
+        const durationOrder = a.recipe.baseDuration - b.recipe.baseDuration
+        if (durationOrder) return durationOrder
+      }
+
       if (a.value === b.value) return compareDiscoveryDate(a.recipe, b.recipe)
       return a.value > b.value ? -1 : 1
     })

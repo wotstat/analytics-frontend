@@ -16,8 +16,9 @@ export function formatRaidDuration(seconds: number) {
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor(total / 60) % 60
   const remainder = total % 60
-  return [hours && `${hours} ч`, minutes && `${minutes} мин`, remainder && `${remainder} с`]
-    .filter(Boolean).join(' ') || '0 с'
+
+  const parts = [hours && `${hours} ч`, minutes && `${minutes} мин`, remainder && `${remainder} с`]
+  return parts.filter(Boolean).join(' ') || '0 с'
 }
 
 export function formatOutcomeChance(count: number, total: number) {

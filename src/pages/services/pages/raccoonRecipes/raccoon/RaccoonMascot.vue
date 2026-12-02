@@ -1,7 +1,7 @@
 <template>
   <div class="mascot">
     <div ref="figure" class="figure">
-      <div v-if="hearts.length" class="raccoon-hearts">
+      <div v-if="hearts.length" class="hearts">
         <img v-for="heart in hearts"
           :key="heart.id"
           :src="heart.image"
@@ -12,7 +12,12 @@
           @animationend="removeHeart(heart.id)">
       </div>
       <button type="button" class="hit-area" @click="react">
-        <img ref="image" src="./raid.webp" class="art" alt="Матрас" draggable="false">
+        <img
+          ref="image"
+          src="./raid.webp"
+          class="art"
+          alt="Матрас"
+          draggable="false">
       </button>
     </div>
   </div>
@@ -43,7 +48,8 @@ let tilt = 1
 let wobble: Animation | undefined
 
 function playWobble(art: HTMLImageElement) {
-  const initial = wobble?.playState === 'running' ? getComputedStyle(art).transform : 'none'
+  const isWobbling = wobble?.playState === 'running'
+  const initial = isWobbling ? getComputedStyle(art).transform : 'none'
   wobble?.cancel()
   tilt = -tilt
 
@@ -71,6 +77,7 @@ function react() {
   const scale = bounds.width / width
   const viewportLeft = -bounds.left / scale
   const viewportRight = (document.documentElement.clientWidth - bounds.left) / scale
+
   const burst = Array.from({ length: count }, (_, index): Heart => {
     const id = nextHeartId++
     const angle = Math.PI * (0.08 + 0.84 * (index + Math.random()) / count)
@@ -78,9 +85,12 @@ function react() {
     const startX = width * (0.42 + Math.random() * 0.13)
     const startY = height * (0.18 + Math.random() * 0.17)
     const size = 14 + Math.random() * 16
+
     const margin = size * Math.SQRT1_2 + 6
-    const travelX = Math.min(viewportRight - margin - startX,
-      Math.max(viewportLeft + margin - startX, Math.cos(angle) * distance * 1.4))
+    const travelX = Math.min(
+      viewportRight - margin - startX,
+      Math.max(viewportLeft + margin - startX, Math.cos(angle) * distance * 1.4),
+    )
     const travelY = -(18 + Math.sin(angle) * distance * 0.68)
 
     return {
@@ -165,19 +175,19 @@ onBeforeUnmount(clearReaction)
     transform-origin: center 78%;
     pointer-events: none;
   }
-}
 
-.raccoon-hearts {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-
-  .heart {
+  .hearts {
     position: absolute;
-    width: var(--heart-size);
-    height: var(--heart-size);
-    filter: drop-shadow(0 1px 5px #36150a88);
-    animation: heart-flight var(--heart-duration) cubic-bezier(0.25, 0.3, 0.48, 1) both;
+    inset: 0;
+    pointer-events: none;
+
+    .heart {
+      position: absolute;
+      width: var(--heart-size);
+      height: var(--heart-size);
+      filter: drop-shadow(0 1px 5px #36150a88);
+      animation: heart-flight var(--heart-duration) cubic-bezier(0.25, 0.3, 0.48, 1) both;
+    }
   }
 }
 

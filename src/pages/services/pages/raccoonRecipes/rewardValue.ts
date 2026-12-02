@@ -1,5 +1,5 @@
 import { rewardFilterId } from './components/gameResource/resourceCatalog'
-import type { RaidResource } from './data/recipesQuery'
+import type { RaidResource } from './utils/recipesQuery'
 
 const silverPerGold = 400n
 const silverPerComponent = silverPerGold

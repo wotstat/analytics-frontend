@@ -10,17 +10,21 @@
       :disabled-options="canMatchAll ? undefined : ['all']"
       class="match-modes"
       v-slot="{ option }">
-      <span class="mode-label" v-tooltip:ingredientMatchMode="{
-        text: matchModeDetails[option].description,
-        placement: ['top-float', 'bottom-float'],
-      }">{{ matchModeDetails[option].label }}</span>
+      <span
+        class="mode-label"
+        v-tooltip:ingredientMatchMode="{
+          text: matchModeDetails[option].description,
+          placement: ['top-float', 'bottom-float'],
+        }">
+        {{ matchModeDetails[option].label }}
+      </span>
     </OptionButtons>
   </ResourceFilter>
 </template>
 
 <script setup lang="ts">
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
-import { ingredientMatchModes } from '../../recipeFilterParams'
+import { ingredientMatchModes } from '../../utils/recipeFilterParams'
 import { ingredientOptions } from '../gameResource/resourceCatalog'
 import ResourceFilter from '../resourceFilter/ResourceFilter.vue'
 

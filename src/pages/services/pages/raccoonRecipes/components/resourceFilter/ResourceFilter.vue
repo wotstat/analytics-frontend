@@ -18,7 +18,10 @@
           :kind="option.kind"
           :variant="option.variant"
           :fallback-label="showNames ? option.label : undefined" />
-        <img v-if="selected.has(option.key)" :src="SelectionCheck" class="checkmark" alt="">
+        <img v-if="selected.has(option.key)"
+          :src="SelectionCheck"
+          class="checkmark"
+          alt="">
       </button>
     </div>
   </div>
