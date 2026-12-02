@@ -1,7 +1,16 @@
 <template>
   <div class="recipe-filter">
     <template v-for="(slot, index) in slots" :key="index">
-      <span v-if="index > 0" class="operator">{{ index === rewardSlot ? '=' : '+' }}</span>
+      <svg v-if="index > 0"
+        class="operator"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="square">
+        <path v-if="index === rewardSlot" d="M3 5h10M3 11h10" />
+        <path v-else d="M8 3v10M3 8h10" />
+      </svg>
       <div class="slot-container">
         <button
           class="slot"
@@ -12,7 +21,15 @@
           }"
           type="button"
           @click="toggleSlot(index, $event)">
-          <span v-if="slot.preview.length === 0" class="add">+</span>
+          <svg v-if="slot.preview.length === 0"
+            class="add"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="square">
+            <path d="M12 4v16M4 12h16" />
+          </svg>
           <span v-else class="selection" :class="{ multiple: slot.compact }">
             <GameResource v-for="option in slot.preview.slice(0, previewLimit)"
               :key="option.key"
@@ -208,10 +225,9 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
   max-width: 624px;
 
   .operator {
+    width: clamp(9px, 1.75cqw, 16px);
+    aspect-ratio: 1;
     color: #dec8b6;
-    font-size: clamp(14px, 2.8cqw, 26px);
-    font-weight: 700;
-    line-height: 1;
   }
 
   .slot-container {
@@ -294,10 +310,9 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
 
     .add {
       place-self: center;
+      width: clamp(18px, 3.8cqw, 38px);
+      aspect-ratio: 1;
       color: #d7ad88;
-      font-size: clamp(25px, 5cqw, 52px);
-      font-weight: 300;
-      line-height: 1;
       transition: scale 0.22s ease;
     }
 
