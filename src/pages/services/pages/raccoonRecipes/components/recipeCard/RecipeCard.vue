@@ -11,7 +11,7 @@
         </a>
         <strong v-else>{{ recipe.discoverer }}</strong>
       </div>
-      <strong>{{ formatRaidDuration(recipe.baseDuration) }}</strong>
+      <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
     </div>
 
     <div class="combination">
@@ -69,11 +69,10 @@ const discovererUrl = computed(() => {
   container-type: inline-size;
   height: 100%;
   padding: 12px 14px 14px;
-  // border: 1px solid #cc8e6852;
   border-radius: 15px;
   background:
     url('./recipe-pattern.png') center top / 100% auto no-repeat,
-    linear-gradient(180deg, #39251de8, #251b17f5);
+    linear-gradient(180deg, #39251de8, #241a16f5);
 
   .metadata {
     display: flex;
@@ -104,6 +103,10 @@ const discovererUrl = computed(() => {
           text-underline-offset: 2px;
         }
       }
+    }
+
+    strong {
+      font-size: 14px;
     }
   }
 
@@ -144,7 +147,7 @@ const discovererUrl = computed(() => {
     .operator {
       display: grid;
       place-items: center;
-      color: #b7a89d;
+      color: #cdb5a3;
       font-size: 22px;
       font-weight: 700;
       line-height: 1;
@@ -165,7 +168,7 @@ const discovererUrl = computed(() => {
     .outcomes {
       grid-area: result;
 
-      .outcome + .outcome {
+      .outcome+.outcome {
         margin-top: 8px;
         padding-top: 8px;
         border-top: 1px dashed #d5ab7c40;

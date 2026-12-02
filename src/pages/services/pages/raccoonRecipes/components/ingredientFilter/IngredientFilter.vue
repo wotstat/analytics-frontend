@@ -95,7 +95,7 @@ function toggleIngredient(key: string) {
         inset: -2px;
         padding: 2px;
         border-radius: inherit;
-        background: linear-gradient(160deg, #e9b38db9, #744e3566);
+        background: linear-gradient(160deg, #e9b38db9, #5a240b);
         mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
         mask-composite: exclude;
         pointer-events: none;
