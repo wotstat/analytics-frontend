@@ -1,4 +1,4 @@
-import { rewardFilterId } from './components/gameResource/resourceCatalog'
+import { matchesResource, splitFilterOptionKey } from './utils/recipeFilter'
 import type { RaidResource } from './utils/recipesQuery'
 
 const silverPerGold = 400n
@@ -64,11 +64,12 @@ function silverPerUnit(kind: string, tag: string, variant: string) {
 }
 
 export function recipeRewardValue(rewards: readonly RaidResource[], selection: ReadonlySet<string>) {
-  const sortByAmount = selection.size === 1
+  const sortByAmount = new Set([...selection].map(key => splitFilterOptionKey(key).id)).size === 1
   let value = 0n
 
-  for (const [kind, tag, amount, , , variant] of rewards) {
-    if (selection.size > 0 && !selection.has(rewardFilterId(kind, tag, variant))) continue
+  for (const reward of rewards) {
+    if (selection.size > 0 && !matchesResource(selection, reward)) continue
+    const [kind, tag, amount, , , variant] = reward
     if (!/^\d+$/.test(amount)) continue
 
     const count = BigInt(amount)

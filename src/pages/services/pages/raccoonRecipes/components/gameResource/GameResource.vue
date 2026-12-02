@@ -1,8 +1,16 @@
 <template>
-  <span class="resource mt-font" :class="{ currency: resource.isCurrency }">
-    <span v-if="resource.icon" class="picture" :class="{ layered: resource.overlay }">
+  <span
+    class="resource mt-font"
+    :class="{ 'center-quantity': resource.isCurrency || centerQuantity }">
+    <span v-if="resource.icon"
+      class="picture"
+      :class="{ layered: resource.overlay }">
       <span class="artwork">
-        <img :src="resource.icon" :alt="resource.label" :class="[tag, props.kind]" class="icon">
+        <img
+          :src="resource.icon"
+          :alt="resource.label"
+          :class="[tag, props.kind]"
+          class="icon">
         <img v-if="resource.overlay"
           :src="resource.overlay.icon"
           :class="resource.overlay.kind"
@@ -24,13 +32,15 @@ import { formatResourceAmount, getResource } from './resourceCatalog'
 const props = defineProps<{
   tag: string
   amount?: string | number
+  quantityLabel?: string
+  centerQuantity?: boolean
   kind?: string
   variant?: string
   fallbackLabel?: string
 }>()
 
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
-const quantity = computed(() => formatResourceAmount(props.amount, resource.value.isCurrency))
+const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value.isCurrency))
 </script>
 
 <style scoped lang="scss">
@@ -174,12 +184,12 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     align-self: end;
     justify-self: end;
     max-width: 100%;
-    margin-bottom: -5px;
+    margin-bottom: var(--resource-quantity-margin-bottom, -5px);
     color: #fff0db;
-    font-size: clamp(12px, 4.4cqw, 14px);
+    font-size: var(--resource-quantity-font-size, clamp(12px, 4.4cqw, 14px));
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 5px #140b07;
+    text-shadow: var(--resource-quantity-shadow, 0 1px 5px #140b07);
     overflow-wrap: anywhere;
   }
 
@@ -188,7 +198,7 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     margin-bottom: 0;
   }
 
-  &.currency .quantity {
+  &.center-quantity .quantity {
     justify-self: center;
   }
 }

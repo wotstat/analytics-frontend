@@ -16,6 +16,7 @@
           class="count mt-font"
           v-tooltip:recipeOutcomeCount="outcomeCountTooltip">
           <Checkmark v-if="recipe.isMastered" class="mastered-mark" />
+          <PlayerIcon class="player-icon" />
           {{ formatOutcomeCount(recipe.outcomeRaids) }}
         </span>
         <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
@@ -24,11 +25,16 @@
 
     <div class="combination">
       <div class="ingredients">
-        <div v-for="([kind, tag, amount, , , variant], slot) in recipe.ingredients"
+        <div v-for="([kind, tag, amount, , , variant], slot) in ingredients"
           :key="slot"
           class="ingredient">
-          <GameResource :tag :kind :variant :amount :fallback-label="tag" />
-          <span v-if="slot < recipe.ingredients.length - 1" class="operator plus">+</span>
+          <GameResource
+            :tag
+            :kind
+            :variant
+            :amount
+            :fallback-label="tag" />
+          <span v-if="slot < ingredients.length - 1" class="operator plus">+</span>
         </div>
       </div>
 
@@ -48,7 +54,8 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="!recipe.isMastered && recipe.outcomeRaids < recipe.totalRaids" class="chance mt-font">
+        <span v-if="!recipe.isMastered && recipe.outcomeRaids < recipe.totalRaids"
+          class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
       </div>
@@ -61,10 +68,14 @@ import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import GameResource from '../gameResource/GameResource.vue'
-import type { RaidRecipe } from '../../utils/recipesQuery'
+import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
+import PlayerIcon from './player.svg'
 import { formatDiscoveryDate, formatOutcomeChance, formatOutcomeCount, formatRaidDuration } from './recipeFormatting'
 
-const props = defineProps<{ recipe: RaidRecipe }>()
+const props = defineProps<{
+  recipe: RaidRecipe
+  ingredients: readonly RaidResource[]
+}>()
 
 const outcomeCountTooltip = computed(() => {
   const { isMastered, outcomeRaids } = props.recipe
@@ -140,6 +151,12 @@ const discovererUrl = computed(() => {
         border-radius: 5px;
         background: #714b3ba6;
         font-weight: bold;
+        cursor: help;
+
+        .player-icon {
+          width: 11px;
+          height: 11px;
+        }
 
         .mastered-mark {
           width: 10px;

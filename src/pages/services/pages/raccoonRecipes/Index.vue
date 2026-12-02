@@ -13,19 +13,13 @@
         <br>
         <i>Приношу извинения тем, кто был введен в заблуждение</i>
       </section>
-      <IngredientFilter
-        :model-value="selectedIngredients"
-        :options="ingredientOptions"
-        v-model:match-mode="ingredientMatchMode"
-        :can-match-all
-        @update:model-value="updateIngredients" />
+      <RecipeFilter
+        v-model:ingredients="selectedIngredients"
+        v-model:rewards="selectedRewards"
+        :ingredient-options
+        :reward-options
+        :empty-rewards-label="emptyRewardsLabel" />
       <RaccoonMascot class="raccoon" />
-      <ResourceFilter v-if="rewardOptions.length > 0"
-        v-model="selectedRewards"
-        heading="Результаты"
-        :groups="[{ key: 'rewards', options: rewardOptions }]"
-        show-names
-        class="reward-filter" />
     </div>
 
     <PageLoader v-if="recipes.status === loading" />
@@ -45,7 +39,7 @@
             {{ recipeModeDetails[option].label }}
           </span>
         </OptionButtons>
-        <span class="count">Всего: {{ filteredRecipes.length.toLocaleString('ru-RU') }}</span>
+        <span class="count">Всего: {{ filteredRecipes.size.toLocaleString('ru-RU') }}</span>
         <div class="sort">
           <span>Сортировка</span>
           <OptionsSelect
@@ -54,11 +48,12 @@
             align="right" />
         </div>
       </div>
-      <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
+      <p v-if="filteredRecipes.size === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <div v-else class="recipe-list">
         <RecipeCard v-for="recipe in visibleRecipes"
           :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
-          :recipe />
+          :recipe
+          :ingredients="filteredRecipes.get(recipe) ?? recipe.ingredients" />
       </div>
       <button v-if="remainingRecipes > 0"
         class="load-more"
@@ -90,16 +85,15 @@ import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
-import { baseIngredientOptions, compareResourceOptions, getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
-import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
-import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
+import RecipeFilter from './components/recipeFilter/RecipeFilter.vue'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
+import { recipeFilterParams, recipeModes, recipeSortOptions } from './recipeFilterParams'
 import { recipeRewardValue } from './rewardValue'
-import { recipeFilterParams, recipeModes, recipeSortOptions } from './utils/recipeFilterParams'
-import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
+import { matchesResource, orderMatchingIngredients, type IngredientSlots } from './utils/recipeFilter'
+import { getFilterOption, recipeFilterOptions } from './utils/recipeFilterOptions'
+import { recipesQuery, type RaidRecipe, type RaidResource } from './utils/recipesQuery'
 
-const ingredientsPerRecipe = 3
 const recipePageSize = 50
 const recipeShiftPageSize = 300
 const recipeModeDetails = {
@@ -119,99 +113,58 @@ const recipeModeDetails = {
 
 const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
 const {
-  ingredients: selectedIngredients,
-  match: ingredientMatchMode,
-  rewards: selectedRewards,
+  rewards: storedRewards,
   mode: recipeMode,
   sort,
 } = params
+
+const selectedIngredients = computed({
+  get: (): IngredientSlots => [params.ingredient1.value, params.ingredient2.value, params.ingredient3.value],
+  set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
+})
 
 const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
   cache: DEFAULT_CACHE,
   settings: { max_execution_time: 10, max_rows_to_read: '100000' },
 })
 
-const canMatchAll = computed(() => selectedIngredients.value.size <= ingredientsPerRecipe)
-
-function modeForSelection(ingredients: Set<string>) {
-  const mode = ingredientMatchMode.value
-  if (mode === 'all' && ingredients.size > ingredientsPerRecipe) return 'only'
-  return mode
-}
-
-function updateIngredients(ingredients: Set<string>) {
-  patch({ ingredients, match: modeForSelection(ingredients) })
-}
-
-watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
-  const match = modeForSelection(ingredients)
-  if (match !== mode) patch({ match }, { history: 'replace' })
-}, { immediate: true })
-
-const ingredientOptions = computed(() => {
-  const options = new Map<string, ResourceFilterOption>(baseIngredientOptions.map(option => [option.key, option]))
-
-  for (const { ingredients } of recipes.value.data) {
-    for (const [kind, tag, , , , variant] of ingredients) {
-      const key = resourceKey(kind, tag, variant)
-      if (options.has(key)) continue
-      const { icon, label, sortOrder } = getResource(tag, kind, variant)
-      options.set(key, { key, kind, tag, variant, label: icon ? label : tag, sortOrder })
-    }
-  }
-
-  return [...options.values()].sort(compareResourceOptions)
-})
-
-const rewardOptions = computed(() => {
-  const options = new Map<string, ResourceFilterOption>()
-
-  for (const { rewards } of recipes.value.data) {
-    for (const [kind, tag, , , , variant] of rewards) {
-      const key = rewardFilterId(kind, tag, variant)
-      if (options.has(key)) continue
-      const { label, sortOrder } = getResource(tag, kind, variant)
-      options.set(key, { key, kind, tag, variant, label, sortOrder })
-    }
-  }
-
-  return [...options.values()].sort(compareResourceOptions)
-})
-
-const activeRewards = computed(() => {
-  const selection = selectedRewards.value
-  if (selection.size === 0) return selection
-  return new Set(rewardOptions.value.map(option => option.key).filter(key => selection.has(key)))
-})
-
-const recipesMatchingIngredients = computed(() => {
+const recipesInMode = computed(() => {
   const { data } = recipes.value
-  const selection = selectedIngredients.value
-  if (selection.size === 0) return data
+  const mode = recipeMode.value
+  if (mode === 'mastered') return data.filter(recipe => recipe.isMastered)
+  if (mode === 'verified') {
+    return data.filter(({ outcomeRaids, totalRaids }) => outcomeRaids > 1 && outcomeRaids === totalRaids)
+  }
+  return data
+})
 
-  const requiredKeys = canMatchAll.value ? [...selection] : []
-  const mode = modeForSelection(selection)
+const ingredientOptions = computed(() => recipeFilterOptions(recipes.value.data, 'ingredients'))
+const rewardOptions = computed(() => recipeFilterOptions(recipes.value.data, 'rewards'))
+const emptyRewardsLabel = computed(() => recipes.value.status === loading
+  ? 'Загрузка результатов…'
+  : 'Нет доступных результатов.')
 
-  return data.filter(recipe => {
-    const keys = recipe.ingredients.map(([kind, tag, , , , variant]) => resourceKey(kind, tag, variant))
-    if (mode === 'any') return keys.some(key => selection.has(key))
-    if (!requiredKeys.every(key => keys.includes(key))) return false
-    return mode === 'all' || keys.every(key => selection.has(key))
-  })
+const selectedRewards = computed({
+  get: () => {
+    const selection = storedRewards.value
+    if (selection.size === 0) return selection
+    return new Set([...selection].filter(key => getFilterOption(rewardOptions.value, key)))
+  },
+  set: selection => { storedRewards.value = selection },
 })
 
 const filteredRecipes = computed(() => {
-  const data = recipesMatchingIngredients.value
-  const selection = activeRewards.value
-  const mode = recipeMode.value
-  if (selection.size === 0 && mode === 'all') return data
+  const slots = selectedIngredients.value
+  const rewards = selectedRewards.value
+  const matching = new Map<RaidRecipe, readonly RaidResource[]>()
 
-  return data.filter(({ isMastered, outcomeRaids, totalRaids, rewards }) => {
-    if (mode === 'mastered' && !isMastered) return false
-    if (mode === 'verified' && (outcomeRaids <= 1 || outcomeRaids !== totalRaids)) return false
-    return selection.size === 0 ||
-      rewards.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))
-  })
+  for (const recipe of recipesInMode.value) {
+    if (rewards.size > 0 && !recipe.rewards.some(reward => matchesResource(rewards, reward))) continue
+
+    const ingredients = orderMatchingIngredients(recipe.ingredients, slots)
+    if (ingredients) matching.set(recipe, ingredients)
+  }
+  return matching
 })
 
 function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
@@ -219,14 +172,14 @@ function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
 }
 
 const sortedRecipes = computed(() => {
-  const data = filteredRecipes.value
+  const data = [...filteredRecipes.value.keys()]
   const sortMode = sort.value
-  if (sortMode === 'newest') return [...data].sort(compareDiscoveryDate)
+  if (sortMode === 'newest') return data.sort(compareDiscoveryDate)
   if (sortMode === 'popular') {
-    return [...data].sort((a, b) => b.outcomeRaids - a.outcomeRaids || compareDiscoveryDate(a, b))
+    return data.sort((a, b) => b.outcomeRaids - a.outcomeRaids || compareDiscoveryDate(a, b))
   }
 
-  const selection = activeRewards.value
+  const selection = selectedRewards.value
   const valuedRecipes = data.map(recipe => ({
     recipe,
     value: recipeRewardValue(recipe.rewards, selection),
@@ -247,9 +200,9 @@ const sortedRecipes = computed(() => {
 
 const recipeLimit = ref(recipePageSize)
 const visibleRecipes = computed(() => sortedRecipes.value.slice(0, recipeLimit.value))
-const remainingRecipes = computed(() => filteredRecipes.value.length - visibleRecipes.value.length)
+const remainingRecipes = computed(() => filteredRecipes.value.size - visibleRecipes.value.length)
 
-watch([params.region, selectedIngredients, ingredientMatchMode, selectedRewards, recipeMode, sort], () => {
+watch([params.region, selectedIngredients, selectedRewards, recipeMode, sort], () => {
   recipeLimit.value = recipePageSize
 })
 
@@ -300,15 +253,6 @@ function loadMoreRecipes(event: MouseEvent) {
     p+p {
       margin-top: 6px;
     }
-  }
-
-  .ingredient-filter {
-    grid-column: 1;
-    z-index: 1;
-  }
-
-  .reward-filter {
-    grid-column: 1 / -1;
   }
 
   @container content (width >=680px) {

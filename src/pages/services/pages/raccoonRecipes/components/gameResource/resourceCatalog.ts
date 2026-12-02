@@ -17,25 +17,6 @@ type ResourceEntry = {
   overlay?: string
 }
 
-export type ResourceFilterOption = {
-  key: string
-  sortOrder: number
-  kind: string
-  tag: string
-  variant?: string
-  label: string
-}
-
-type IngredientGroup = 'economy' | 'other' | 'crewBooks' | 'equipment' | 'directives'
-
-const economyIngredientTags = new Set([
-  'nyLootboxFragment',
-  'xp',
-  'tankmenXP',
-  'recertificationForm',
-  'demountKit',
-])
-
 const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './rewards/*.png'], {
   eager: true,
   import: 'default',
@@ -47,11 +28,6 @@ const resourceOverlays = new Map([
   ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
 ])
-
-export const baseIngredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => {
-  const key = resourceKey(kind, tag, variant)
-  return { id: id ?? key, sortOrder, key, kind, tag, variant, label }
-})
 
 const resources: ResourceEntry[] = [
   ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon, overlay }) => ({
@@ -97,6 +73,7 @@ const sortOrderByKind: Partial<Record<string, number>> = {
 }
 
 const numberFormatter = new Intl.NumberFormat('ru-RU')
+const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResource(tag, kind, variant)
@@ -117,58 +94,36 @@ function findResource(tag: string, kind?: string, variant?: string) {
     (variant === undefined || (resource.variant ?? '') === variant))
 }
 
-export function groupIngredientOptions(options: readonly ResourceFilterOption[]) {
-  const groups: Record<IngredientGroup, ResourceFilterOption[]> = {
-    economy: [],
-    other: [],
-    crewBooks: [],
-    equipment: [],
-    directives: [],
-  }
-  for (const option of options)
-    groups[ingredientGroup(option)].push(option)
-
-  return [
-    { key: 'resources', options: [...groups.economy, ...groups.other, ...groups.crewBooks] },
-    { key: 'equipment', options: groups.equipment },
-    { key: 'directives', options: groups.directives },
-  ].filter(group => group.options.length > 0)
-}
-
-function ingredientGroup({ kind, tag, variant }: ResourceFilterOption): IngredientGroup {
-  if (kind === 'currency' || economyIngredientTags.has(tag)) return 'economy'
-  if (kind === 'crewBook') return 'crewBooks'
-
-  const overlay = findResource(tag, kind, variant)?.overlay
-  if (resourceOverlays.get(overlay ?? '')?.kind === 'modernization') return 'equipment'
-  if (overlay === 'skillBooster' || (overlay === 'equipmentBooster' && tag.endsWith('BattleBooster'))) return 'directives'
-  return 'other'
-}
-
-export function compareResourceOptions(a: ResourceFilterOption, b: ResourceFilterOption) {
-  return a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, 'ru') || a.key.localeCompare(b.key, 'en')
-}
-
-export function resourceKey(kind: string, tag: string, variant = '') {
+function resourceKey(kind: string, tag: string, variant = '') {
   return `${kind}/${tag}/${variant}`
 }
 
-export function rewardFilterId(kind: string, tag: string, variant: string) {
+export function resourceFilterId(kind: string, tag: string, variant: string) {
   const id = resourceIdByKey.get(resourceKey(kind, tag, variant))
-  if (id !== undefined) return id
+  // Суффикс -x с числом зарезервирован для количества.
+  if (id !== undefined) return id.replace(/-x(?=\d)/g, '-%78')
 
   const parts = variant ? [kind, tag, variant] : [kind, tag]
   const slug = parts.map(part => encodeURIComponent(part).replaceAll('-', '%2D')).join('-')
-  return `reward-${slug}`
+  return `reward-${slug}`.replace(/-x(?=\d)/g, '-%78')
 }
 
-export function formatResourceAmount(amount: string | number | undefined, isCurrency: boolean) {
+export function formatResourceAmount(
+  amount: string | number | undefined,
+  isCurrency: boolean,
+  { showSingle = false, compactMillions = false } = {},
+) {
   if (amount === undefined) return ''
   const text = String(amount)
-  if (text === '1') return ''
+  if (text === '1' && !showSingle) return ''
   if (!/^\d+$/.test(text)) return text
-  const formatted = numberFormatter.format(BigInt(text))
-  return isCurrency ? formatted : `x${formatted}`
+
+  const value = BigInt(text)
+  const prefix = isCurrency ? '' : 'x'
+  if (compactMillions && value >= 1_000_000n) {
+    return `${prefix}${millionsFormatter.format(Number(value) / 1_000_000)}M`
+  }
+  return `${prefix}${numberFormatter.format(value)}`
 }
 
 function resourceName(kind: string | undefined, tag: string) {

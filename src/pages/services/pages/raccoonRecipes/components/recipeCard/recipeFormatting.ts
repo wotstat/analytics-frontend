@@ -28,7 +28,7 @@ export function formatDiscoveryDate(date: Date) {
 }
 
 export function formatOutcomeCount(count: number) {
-  return countFormatter.format(count).replace('.', ',')
+  return countFormatter.format(count)
 }
 
 export function formatRaidDuration(seconds: number) {

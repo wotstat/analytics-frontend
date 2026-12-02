@@ -1,0 +1,463 @@
+<template>
+  <div class="recipe-filter">
+    <template v-for="(slot, index) in slots" :key="index">
+      <span v-if="index > 0" class="operator">{{ index === rewardSlot ? '=' : '+' }}</span>
+      <div class="slot-container">
+        <button
+          class="slot"
+          :class="{
+            result: index === rewardSlot,
+            active: open && activeSlot === index,
+            filled: slot.preview.length > 0,
+          }"
+          type="button"
+          @click="toggleSlot(index, $event)">
+          <span v-if="slot.preview.length === 0" class="add">+</span>
+          <span v-else class="selection" :class="{ multiple: slot.compact }">
+            <GameResource v-for="option in slot.preview.slice(0, previewLimit)"
+              :key="option.key"
+              class="preview"
+              :tag="option.resource.tag"
+              :kind="option.resource.kind"
+              :variant="option.resource.variant"
+              :amount="option.amount"
+              :quantity-label="option.quantityLabel"
+              :center-quantity="option.centerQuantity"
+              :fallback-label="option.resource.label" />
+          </span>
+          <span v-if="slot.preview.length > previewLimit" class="additional">
+            Ещё {{ slot.preview.length - previewLimit }}
+          </span>
+        </button>
+        <ToolbarButton v-if="slot.value.size > 0"
+          class="reset"
+          variant="round"
+          :icon="ResetIcon"
+          v-tooltip:recipeFilterSlotReset="'Сбросить выбор'"
+          @click="clearSlot(index)" />
+      </div>
+    </template>
+  </div>
+
+  <ResponsivePanelPopover
+    v-model="open"
+    class="deep-nice-scrollbar-transparent"
+    :target
+    :width="600"
+    :placement="['bottom-start', 'top-start']">
+    <template #header="{ isModal }">
+      <div class="recipe-filter-header" :class="{ 'panel-header': !isModal }">
+        <h2 class="panel-header-title">{{ activeTitle }}</h2>
+        <ToolbarButton
+          variant="round"
+          :icon="ResetIcon"
+          :disabled="activeSelection.size === 0"
+          v-tooltip:recipeFilterReset="'Сбросить выбор'"
+          @click="clearSlot(activeSlot)" />
+        <SearchLine :key="activeSlot" v-model="search" autofocus class="search-line" />
+      </div>
+    </template>
+
+    <div :key="activeSlot" ref="choices" class="recipe-filter-choices">
+      <p v-if="activeOptions.size === 0" class="panel-note">{{ emptyRewardsLabel }}</p>
+      <p v-else-if="visibleSections.length === 0" class="panel-note">Ничего не найдено</p>
+      <section v-for="section in visibleSections" :key="section.key" class="choice">
+        <h3 class="resource-name">{{ section.label }}</h3>
+        <div class="tiles">
+          <button v-for="{ resource, tile } in section.tiles"
+            :key="tile.key"
+            class="tile"
+            :class="{ selected: tileSelected(tile, resource) }"
+            type="button"
+            v-tooltip:recipeFilterResource="{ text: resource.label, disabled: !section.grouped }"
+            @click="toggleTile(tile, resource)">
+            <GameResource
+              :tag="resource.tag"
+              :kind="resource.kind"
+              :variant="resource.variant"
+              :amount="tile.amount"
+              :quantity-label="tile.quantityLabel"
+              :center-quantity="tile.amount === undefined"
+              :fallback-label="resource.label" />
+            <img v-if="tileSelected(tile, resource)"
+              :src="SelectionCheck"
+              class="checkmark"
+              alt="">
+          </button>
+        </div>
+      </section>
+    </div>
+  </ResponsivePanelPopover>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import ResetIcon from '@/assets/icons/reset.svg'
+import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
+import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
+import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
+import { splitFilterOptionKey, type IngredientSlots } from '../../utils/recipeFilter'
+import {
+  filterOptionSections, getFilterOption, quantityLabel,
+  type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
+} from '../../utils/recipeFilterOptions'
+import GameResource from '../gameResource/GameResource.vue'
+import SelectionCheck from './selection-check.png'
+
+const props = defineProps<{
+  ingredientOptions: RecipeFilterOptions
+  rewardOptions: RecipeFilterOptions
+  emptyRewardsLabel: string
+}>()
+const ingredients = defineModel<IngredientSlots>('ingredients', { required: true })
+const rewards = defineModel<Set<string>>('rewards', { required: true })
+
+const previewLimit = 4
+const rewardSlot = 3
+const activeSlot = ref(0)
+const target = shallowRef<HTMLButtonElement | null>(null)
+const open = ref(false)
+const search = ref('')
+const choices = useTemplateRef<HTMLDivElement>('choices')
+const activeSelection = computed(() => slots.value[activeSlot.value].value)
+const activeOptions = computed(() => slots.value[activeSlot.value].options)
+const activeTitle = computed(() => activeSlot.value === rewardSlot ? 'Результат' : `Ингредиент ${activeSlot.value + 1}`)
+const visibleSections = computed(() => filterOptionSections(activeOptions.value, search.value))
+
+const slots = computed(() => [...ingredients.value, rewards.value].map((value, index) => {
+  const options = index === rewardSlot ? props.rewardOptions : props.ingredientOptions
+  const selected = [...value]
+    .map(key => getFilterOption(options, key))
+    .filter(option => option !== undefined)
+    .filter(({ amount, resource }) => amount === undefined || !value.has(resource.id))
+
+  const compact = selected.length > 1
+  const preview = selected.map(({ key, resource, amount }) => {
+    const multipleAmounts = resource.tiles.length > 1
+    const showQuantityLabel = multipleAmounts && (compact || amount !== undefined)
+    return {
+      key,
+      resource,
+      amount: multipleAmounts ? undefined : resource.tiles[0].amount,
+      quantityLabel: showQuantityLabel ? quantityLabel(amount, resource.isCurrency, compact) : undefined,
+      centerQuantity: multipleAmounts && amount === undefined,
+    }
+  })
+
+  return { options, value, preview, compact }
+}))
+
+watch([activeSlot, search], () => {
+  const scroll = choices.value?.parentElement
+  if (scroll) scroll.scrollTop = 0
+}, { flush: 'post' })
+
+function toggleSlot(index: number, event: MouseEvent) {
+  const shouldOpen = activeSlot.value !== index || !open.value
+  if (shouldOpen) search.value = ''
+  activeSlot.value = index
+  target.value = event.currentTarget as HTMLButtonElement
+  open.value = shouldOpen
+}
+
+function updateSelection(index: number, selection: Set<string>) {
+  if (index === rewardSlot) {
+    rewards.value = selection
+    return
+  }
+  const next: IngredientSlots = [...ingredients.value]
+  next[index] = selection
+  ingredients.value = next
+}
+
+function clearSlot(index: number) {
+  updateSelection(index, new Set())
+}
+
+function tileSelected({ key }: FilterResourceTile, resource: FilterResource) {
+  const selection = activeSelection.value
+  if (!selection.has(resource.id)) return selection.has(key)
+  return key === resource.id || resource.amounts.length <= 1
+}
+
+function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
+  const { id } = resource
+  const selection = new Set(activeSelection.value)
+  const selected = tileSelected(tile, resource)
+  const clearResource = tile.key === id || selection.has(id)
+
+  selection.delete(tile.key)
+  if (clearResource) {
+    for (const key of selection) {
+      if (splitFilterOptionKey(key).id === id) selection.delete(key)
+    }
+  }
+  if (!selected) selection.add(tile.key)
+  updateSelection(activeSlot.value, selection)
+}
+</script>
+
+<style scoped lang="scss">
+.recipe-filter {
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2px, 0.8cqw, 10px);
+  width: 100%;
+  max-width: 624px;
+
+  .operator {
+    color: #dec8b6;
+    font-size: clamp(14px, 2.8cqw, 26px);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .slot-container {
+    position: relative;
+    min-width: 0;
+
+    .reset {
+      position: absolute;
+      z-index: 2;
+      top: 6px;
+      right: 6px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.15s ease, visibility 0.15s;
+    }
+
+    @media (hover: hover) {
+      &:hover > .reset {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+  }
+
+  .slot {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: stretch;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: clamp(3px, 0.7cqw, 8px);
+    border-radius: 13%;
+    background: linear-gradient(
+      rgb(22 12 8 / 60%) 49%,
+      rgb(19 10 7 / 63.5%) 64%,
+      rgb(16 9 6 / 67.5%) 82%,
+      rgb(13 7 6 / 72%)
+    );
+    box-shadow:
+      inset 0 0 22px var(--slot-glow, transparent),
+      0 0 16px var(--slot-glow, transparent);
+    color: #fff0db;
+    transition: box-shadow 0.22s ease;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      padding: clamp(1px, 0.21cqw, 2px);
+      border-radius: inherit;
+      background: linear-gradient(var(--slot-frame-top, #986d52), var(--slot-frame-bottom, #531d05));
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      filter: brightness(var(--slot-frame-brightness, 1));
+      pointer-events: none;
+      transition: filter 0.22s ease;
+    }
+
+    &.result {
+      --slot-frame-top: #cc975e;
+      --slot-frame-bottom: #995b2f;
+
+      color: #ffd49c;
+    }
+
+    &.filled {
+      --slot-frame-brightness: 1.2;
+    }
+
+    &:hover,
+    &.active {
+      --slot-frame-brightness: 1.45;
+      --slot-glow: #eaa16130;
+
+      .add {
+        scale: 1.08;
+      }
+    }
+
+    .add {
+      place-self: center;
+      color: #d7ad88;
+      font-size: clamp(25px, 5cqw, 52px);
+      font-weight: 300;
+      line-height: 1;
+      transition: scale 0.22s ease;
+    }
+
+    &.result .add {
+      color: inherit;
+    }
+
+    .selection {
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      min-height: 0;
+      gap: 2px;
+
+      &.multiple {
+        grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+      }
+
+      .preview {
+        overflow: hidden;
+      }
+
+      &:not(.multiple) .preview {
+        --resource-quantity-font-size: clamp(13px, 1.65cqw, 18px);
+        --resource-quantity-margin-bottom: 8%;
+        --resource-quantity-shadow: 0 1px 3px #140b07, 0 2px 6px #140b07;
+
+        :deep(.picture) {
+          scale: 1.2;
+        }
+
+        :deep(.picture:has(+ .quantity)) {
+          translate: 0 -8%;
+        }
+      }
+
+      &.multiple .preview {
+        --resource-quantity-font-size: clamp(8px, 1.3cqw, 12px);
+        --resource-quantity-margin-bottom: 10%;
+
+        border-radius: 14%;
+        background: #e9b38d17;
+      }
+    }
+
+    .additional {
+      position: absolute;
+      top: calc(100% + 3px);
+      justify-self: center;
+      color: #dec8b6;
+      font-size: clamp(9px, 1.2cqw, 12px);
+      white-space: nowrap;
+    }
+  }
+}
+
+.recipe-filter-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .panel-header-title {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .search-line {
+    flex: 0 1 260px;
+    min-width: 0;
+    margin-left: auto;
+  }
+}
+
+.recipe-filter-choices {
+  color: #fff0db;
+
+  .choice {
+    padding-block: 8px 14px;
+    border-bottom: 1px solid #e9b38d29;
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+  }
+
+  .resource-name {
+    margin: 0 0 7px;
+    color: #dec8b6;
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    gap: 12px 8px;
+
+    .tile {
+      --resource-quantity-font-size: 14px;
+      --resource-quantity-margin-bottom: 4%;
+
+      position: relative;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      min-width: 0;
+      aspect-ratio: 1;
+      padding: 3px;
+      border-radius: 8px;
+      background: #1b1411a6;
+      transition: background-color 0.2s ease;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        padding: 1px;
+        border-radius: inherit;
+        background: linear-gradient(160deg, #e9b38db9, #5a240b);
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+        pointer-events: none;
+      }
+
+      &:hover {
+        background-color: #542d1b70;
+      }
+
+      &.selected {
+        background-color: #70452fa6;
+      }
+
+      :deep(.picture) {
+        transform: translateY(-3px);
+      }
+
+      .checkmark {
+        position: absolute;
+        z-index: 2;
+        bottom: 0;
+        left: 50%;
+        width: 13px;
+        height: 13px;
+        transform: translate(-50%, 50%);
+        pointer-events: none;
+        user-select: none;
+        filter: drop-shadow(0 0 5px #0ca40c) drop-shadow(0 0 2px #060d06);
+      }
+    }
+  }
+}
+</style>
+
+<style lang="scss">
+#popover-root .popover-card:has(.recipe-filter-choices) {
+  --popover-background-color: #302019;
+  --popover-border-color: #825438;
+}
+</style>
