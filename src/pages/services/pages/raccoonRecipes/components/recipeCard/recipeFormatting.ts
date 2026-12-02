@@ -1,6 +1,6 @@
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
-  timeZone: 'Europe/Moscow',
+  timeStyle: 'short',
 })
 
 const chanceFormatter = new Intl.NumberFormat('ru-RU', {
