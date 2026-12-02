@@ -3,13 +3,16 @@
     <div class="metadata">
       <div class="discovery">
         <time :datetime="discoveredAt.toISOString()">{{ formatDiscoveryDate(discoveredAt) }}</time>
-        <a v-if="discovererUrl"
-          :href="discovererUrl"
-          target="_blank"
-          rel="noopener noreferrer">
-          {{ recipe.discoverer }}
-        </a>
-        <strong v-else>{{ recipe.discoverer }}</strong>
+        <span>
+          <a v-if="discovererUrl"
+            :href="discovererUrl"
+            target="_blank"
+            rel="noopener noreferrer">
+            {{ recipe.discoverer }}
+          </a>
+          <strong v-else>{{ recipe.discoverer }}</strong>
+          <span class="count"> ({{ formatOutcomeCount(recipe.outcomeRaids) }})</span>
+        </span>
       </div>
       <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
     </div>
@@ -53,7 +56,7 @@ import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe } from '../../utils/recipesQuery'
-import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
+import { formatDiscoveryDate, formatOutcomeChance, formatOutcomeCount, formatRaidDuration } from './recipeFormatting'
 
 const props = defineProps<{ recipe: RaidRecipe }>()
 
@@ -92,6 +95,11 @@ const discovererUrl = computed(() => {
       flex-wrap: wrap;
       gap: 2px 6px;
       overflow-wrap: anywhere;
+
+      time,
+      .count {
+        white-space: nowrap;
+      }
 
       time {
         color: #ddd0c5;

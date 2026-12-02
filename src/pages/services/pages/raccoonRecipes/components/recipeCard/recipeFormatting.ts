@@ -1,6 +1,14 @@
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+const countFormatter = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
 })
 
 const chanceFormatter = new Intl.NumberFormat('ru-RU', {
@@ -8,7 +16,11 @@ const chanceFormatter = new Intl.NumberFormat('ru-RU', {
 })
 
 export function formatDiscoveryDate(date: Date) {
-  return dateFormatter.format(date)
+  return dateFormatter.format(date).replace(',', '')
+}
+
+export function formatOutcomeCount(count: number) {
+  return countFormatter.format(count).replace('.', ',')
 }
 
 export function formatRaidDuration(seconds: number) {

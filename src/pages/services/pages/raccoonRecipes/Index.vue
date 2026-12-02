@@ -209,6 +209,9 @@ const sortedRecipes = computed(() => {
   const data = filteredRecipes.value
   const sortMode = sort.value
   if (sortMode === 'newest') return [...data].sort(compareDiscoveryDate)
+  if (sortMode === 'popular') {
+    return [...data].sort((a, b) => b.outcomeRaids - a.outcomeRaids || compareDiscoveryDate(a, b))
+  }
 
   const selection = activeRewards.value
   const valuedRecipes = data.map(recipe => ({

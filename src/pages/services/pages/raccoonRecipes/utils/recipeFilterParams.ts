@@ -8,6 +8,7 @@ export const ingredientMatchModes = ['any', 'all', 'only'] as const
 
 export const recipeSortOptions = [
   { value: 'newest', label: 'Сначала новые' },
+  { value: 'popular', label: 'Сначала популярные' },
   { value: 'value', label: 'По ценности' },
   { value: 'duration', label: 'Сначала быстрые' },
 ] as const
