@@ -44,11 +44,40 @@
     "icon": "nyractiv.png"
   },
   {
+    "sortOrder": 333,
+    "kind": "item",
+    "tag": "xpDirectivesBattleBooster2",
+    "label": "Руководство по тактике, тип 2",
+    "icon": "xpDirectivesBattleBooster2.png"
+  },
+  {
+    "sortOrder": 334,
+    "kind": "item",
+    "tag": "creditsDirectivesBattleBooster2",
+    "label": "Доплата за выслугу, тип 2",
+    "icon": "creditsDirectivesBattleBooster2.png"
+  },
+  {
+    "sortOrder": 335,
+    "kind": "item",
+    "tag": "comboXpDirectivesBattleBooster2",
+    "label": "Данные аэрофотосъёмки, тип 2",
+    "icon": "comboXpDirectivesBattleBooster2.png"
+  },
+  {
     "id": "universal-brochure",
     "sortOrder": 420,
     "kind": "crewBook",
     "tag": "universalBrochure",
     "label": "Универсальная брошюра",
     "icon": "universalBrochure.png"
+  },
+  {
+    "sortOrder": 660,
+    "kind": "customization",
+    "tag": "#vehicle_customization:NY27_Decal_08_147/name",
+    "variant": "projectionDecal",
+    "label": "Матрас, шестёрка и семёрка",
+    "icon": "NY27_Decal_08_147_preview.png"
   }
 ]
