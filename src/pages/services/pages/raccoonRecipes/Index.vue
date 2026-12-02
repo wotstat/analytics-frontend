@@ -1,39 +1,52 @@
 <template>
   <DefineBackground :component="RaccoonRecipesBackground" placement="page" />
 
-  <div class="raccoon-recipes-filters">
-    <IngredientFilter
-      :model-value="selectedIngredients"
-      v-model:match-mode="ingredientMatchMode"
-      :can-match-all
-      @update:model-value="updateIngredients" />
-    <RaccoonMascot class="raccoon" />
-    <ResourceFilter v-if="rewardOptions.length > 0"
-      v-model="selectedRewards"
-      heading="Результаты"
-      :options="rewardOptions"
-      show-names
-      class="reward-filter" />
+  <div class="raccoon-recipes-body">
+    <div class="raccoon-recipes-filters">
+      <IngredientFilter
+        :model-value="selectedIngredients"
+        v-model:match-mode="ingredientMatchMode"
+        :can-match-all
+        @update:model-value="updateIngredients" />
+      <RaccoonMascot class="raccoon" />
+      <ResourceFilter v-if="rewardOptions.length > 0"
+        v-model="selectedRewards"
+        heading="Результаты"
+        :options="rewardOptions"
+        show-names
+        class="reward-filter" />
+    </div>
+
+    <PageLoader v-if="recipes.status === loading" />
+    <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
+    <p v-else-if="recipes.data.length === 0" class="state">Рецептов пока нет.</p>
+    <template v-else>
+      <div class="recipe-toolbar">
+        <span>Сортировка</span>
+        <OptionsSelect
+          v-model="sort"
+          :options="recipeSortOptions"
+          align="right" />
+      </div>
+      <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
+      <div v-else class="recipe-list">
+        <RecipeCard v-for="recipe in sortedRecipes"
+          :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
+          :recipe />
+      </div>
+    </template>
   </div>
 
-  <PageLoader v-if="recipes.status === loading" />
-  <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
-  <p v-else-if="recipes.data.length === 0" class="state">Рецептов пока нет.</p>
-  <template v-else>
-    <div class="recipe-toolbar">
-      <span>Сортировка</span>
-      <OptionsSelect
-        v-model="sort"
-        :options="recipeSortOptions"
-        align="right" />
-    </div>
-    <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
-    <div v-else class="recipe-list">
-      <RecipeCard v-for="recipe in sortedRecipes"
-        :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
-        :recipe />
-    </div>
-  </template>
+  <section class="data-source">
+    <h5>Источник данных</h5>
+    <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
+
+    <h6>Повторные рецепты</h6>
+    <p>Записи с одинаковым набором ингредиентов и наград объединяются в одну карточку.</p>
+
+    <h6>Первооткрыватель</h6>
+    <p>В карточке указан игрок, чей мод первым прислал этот результат.</p>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -155,6 +168,12 @@ const sortedRecipes = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@use '../statistics/shared/statisticsDataSource.scss';
+
+.raccoon-recipes-body {
+  flex-grow: 1;
+}
+
 .raccoon-recipes-filters {
   position: relative;
   display: grid;
@@ -242,6 +261,12 @@ const sortedRecipes = computed(() => {
 </style>
 
 <style lang="scss">
+.sidebar-layout-container > .content:has(> .raccoon-recipes-body) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--header-height) - 2 * var(--content-page-margin));
+}
+
 body:has(.raccoon-recipes-filters) #context-menu-root .context-menu-panel {
   --accent-color: #70452f;
 
