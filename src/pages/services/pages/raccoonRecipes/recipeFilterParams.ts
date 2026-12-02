@@ -5,6 +5,12 @@ import { ingredientOptions } from './components/gameResource/resourceCatalog'
 
 export const ingredientMatchModes = ['any', 'all', 'only'] as const
 
+export const recipeSortOptions = [
+  { value: 'newest', label: 'Сначала новые' },
+  { value: 'value', label: 'По ценности' },
+  { value: 'duration', label: 'Сначала быстрые' },
+] as const
+
 const ingredientIdByKey = new Map(ingredientOptions.map(({ key, id }) => [key, id]))
 const ingredientKeyById = new Map(ingredientOptions.map(({ key, id }) => [id, key]))
 
@@ -25,4 +31,5 @@ export const recipeFilterParams = defineParams({
   }, [], { key: 'raccoonRecipes.ingredients' }),
   match: oneOfParam(ingredientMatchModes, 'all', { key: 'raccoonRecipes.match' }),
   rewards: setParam(stringSerializer, [], { key: 'raccoonRecipes.rewards' }),
+  sort: oneOfParam(recipeSortOptions.map(option => option.value), 'newest', { key: 'raccoonRecipes.sort' }),
 })

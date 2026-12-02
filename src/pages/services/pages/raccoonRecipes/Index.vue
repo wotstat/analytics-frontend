@@ -22,17 +22,24 @@
   <p v-else-if="filteredRecipes.length === 0" class="state">
     Нет рецептов по выбранным фильтрам.
   </p>
-  <div v-else class="recipe-list">
-    <RecipeCard v-for="recipe in filteredRecipes"
-      :key="JSON.stringify(recipe.ingredients)"
-      :recipe />
-  </div>
+  <template v-else>
+    <div class="recipe-toolbar">
+      <span>Сортировка</span>
+      <OptionsSelect v-model="sort" :options="recipeSortOptions" align="right" />
+    </div>
+    <div class="recipe-list">
+      <RecipeCard v-for="recipe in sortedRecipes"
+        :key="JSON.stringify(recipe.ingredients)"
+        :recipe />
+    </div>
+  </template>
 </template>
 
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryAsync } from '@/db'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
+import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
@@ -41,7 +48,8 @@ import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
 import { recipesQuery, type RaidRecipe } from './data/recipesQuery'
-import { recipeFilterParams } from './recipeFilterParams'
+import { recipeFilterParams, recipeSortOptions } from './recipeFilterParams'
+import { recipeRewardValue } from './rewardValue'
 
 const recipes = queryAsync<RaidRecipe>(recipesQuery, {
   cache: DEFAULT_CACHE,
@@ -50,7 +58,7 @@ const recipes = queryAsync<RaidRecipe>(recipesQuery, {
 
 const ingredientsPerRecipe = 3
 const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
-const { ingredients: selectedIngredients, match: ingredientMatchMode, rewards: selectedRewards } = params
+const { ingredients: selectedIngredients, match: ingredientMatchMode, rewards: selectedRewards, sort } = params
 
 const canMatchAll = computed(() => selectedIngredients.value.size <= ingredientsPerRecipe)
 
@@ -83,6 +91,12 @@ const rewardOptions = computed(() => {
   return [...options.values()].sort(compareResourceOptions)
 })
 
+const activeRewards = computed(() => {
+  const selection = selectedRewards.value
+  if (selection.size === 0) return selection
+  return new Set(rewardOptions.value.map(option => option.key).filter(key => selection.has(key)))
+})
+
 const recipesMatchingIngredients = computed(() => {
   const { data } = recipes.value
   const selection = selectedIngredients.value
@@ -100,11 +114,31 @@ const recipesMatchingIngredients = computed(() => {
 
 const filteredRecipes = computed(() => {
   const data = recipesMatchingIngredients.value
-  const selection = selectedRewards.value
-  if (selection.size === 0 || !rewardOptions.value.some(option => selection.has(option.key))) return data
+  const selection = activeRewards.value
+  if (selection.size === 0) return data
 
   return data.filter(recipe => recipe.outcomes.some(outcome =>
     outcome.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))))
+})
+
+function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
+  return b.discoveredAt - a.discoveredAt
+}
+
+const sortedRecipes = computed(() => {
+  const data = filteredRecipes.value
+  const sortMode = sort.value
+  if (sortMode === 'newest') return [...data].sort(compareDiscoveryDate)
+
+  const selection = activeRewards.value
+  return data.map(recipe => ({ recipe, value: recipeRewardValue(recipe.outcomes, selection) }))
+    .sort((a, b) => {
+      const durationOrder = sortMode === 'duration' ? a.recipe.baseDuration - b.recipe.baseDuration : 0
+      if (durationOrder) return durationOrder
+      if (a.value === b.value) return compareDiscoveryDate(a.recipe, b.recipe)
+      return a.value > b.value ? -1 : 1
+    })
+    .map(({ recipe }) => recipe)
 })
 </script>
 
@@ -142,6 +176,23 @@ const filteredRecipes = computed(() => {
   }
 }
 
+.recipe-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 34px 0 12px;
+  color: #dec8b6;
+  font-size: 13px;
+
+  .options-select {
+    --options-select-background: #39251d;
+    --options-select-active-background: #542d1b;
+
+    color: #fff0db;
+  }
+}
+
 .recipe-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -162,6 +213,14 @@ const filteredRecipes = computed(() => {
 </style>
 
 <style lang="scss">
+body:has(.raccoon-recipes-filters) #context-menu-root .context-menu-panel {
+  --accent-color: #70452f;
+
+  background-color: #39251df0;
+  border-color: #825438;
+  color: #fff0db;
+}
+
 body:has(.raccoon-recipes-filters) #tooltip-root {
   --popover-background-color: #39251d;
   --popover-border-color: #825438;
