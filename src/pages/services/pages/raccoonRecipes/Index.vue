@@ -7,7 +7,7 @@
       v-model:match-mode="ingredientMatchMode"
       :can-match-all
       @update:model-value="updateIngredients" />
-    <img src="./raccoon/raid.webp" alt="" class="raccoon">
+    <RaccoonMascot class="raccoon" />
     <ResourceFilter v-if="rewardOptions.length > 0"
       v-model="selectedRewards"
       heading="Результаты"
@@ -46,6 +46,7 @@ import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
 import { recipesQuery, type RaidRecipe } from './data/recipesQuery'
+import RaccoonMascot from './raccoon/RaccoonMascot.vue'
 import { recipeFilterParams, recipeSortOptions } from './recipeFilterParams'
 import { recipeRewardValue } from './rewardValue'
 
@@ -156,7 +157,10 @@ const sortedRecipes = computed(() => {
     width: 60px;
     scale: 1.1;
     transform-origin: center bottom;
-    pointer-events: none;
+  }
+
+  .ingredient-filter {
+    z-index: 1;
   }
 
   .reward-filter {
@@ -174,7 +178,7 @@ const sortedRecipes = computed(() => {
       width: min(100%, 300px);
       height: 100%;
       margin-inline: auto;
-      object-fit: contain;
+      container: raccoon / size;
       transform-origin: center;
     }
   }
