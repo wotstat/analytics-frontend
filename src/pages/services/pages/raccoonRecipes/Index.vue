@@ -3,6 +3,16 @@
 
   <div class="raccoon-recipes-body">
     <div class="raccoon-recipes-filters">
+      <section class="warning">
+        <h2>ВНИМАНИЕ!</h2>
+        <p>
+          Если вы не угадали <strong>серверный рецепт</strong>, то енот принесёт
+          <strong>случайный</strong> результат, который и записывался на сайт.
+        </p>
+        <p>Теперь по умолчанию отображаются только проверенные рецепты.</p>
+        <br>
+        <i>Приношу извинения тем, кто был введен в заблуждение</i>
+      </section>
       <IngredientFilter
         :model-value="selectedIngredients"
         :options="ingredientOptions"
@@ -260,7 +270,24 @@ function loadMoreRecipes(event: MouseEvent) {
     }
   }
 
+  .warning {
+    grid-column: 1;
+    color: #eee0d5;
+    font-size: 14px;
+
+    h2 {
+      margin: 0 0 10px;
+      color: #ffd49c;
+      font-size: 17px;
+    }
+
+    p+p {
+      margin-top: 6px;
+    }
+  }
+
   .ingredient-filter {
+    grid-column: 1;
     z-index: 1;
   }
 
@@ -274,7 +301,7 @@ function loadMoreRecipes(event: MouseEvent) {
 
     .raccoon {
       grid-column: 2 / 3;
-      grid-row: 1 / 2;
+      grid-row: 1 / 3;
       inset: 0;
       width: min(100%, 300px);
       height: 100%;
