@@ -2,7 +2,8 @@
   <ResourceFilter
     v-model="selected"
     heading="Ингредиенты"
-    :options="ingredientOptions"
+    :options
+    show-names
     class="ingredient-filter">
     <OptionButtons
       v-model="matchMode"
@@ -25,12 +26,15 @@
 <script setup lang="ts">
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import { ingredientMatchModes } from '../../utils/recipeFilterParams'
-import { ingredientOptions } from '../gameResource/resourceCatalog'
+import type { ResourceFilterOption } from '../gameResource/resourceCatalog'
 import ResourceFilter from '../resourceFilter/ResourceFilter.vue'
 
 type IngredientMatchMode = (typeof ingredientMatchModes)[number]
 
-defineProps<{ canMatchAll: boolean }>()
+defineProps<{
+  canMatchAll: boolean
+  options: readonly ResourceFilterOption[]
+}>()
 const selected = defineModel<Set<string>>({ required: true })
 const matchMode = defineModel<IngredientMatchMode>('matchMode', { required: true })
 

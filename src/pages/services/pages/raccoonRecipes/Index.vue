@@ -5,6 +5,7 @@
     <div class="raccoon-recipes-filters">
       <IngredientFilter
         :model-value="selectedIngredients"
+        :options="ingredientOptions"
         v-model:match-mode="ingredientMatchMode"
         :can-match-all
         @update:model-value="updateIngredients" />
@@ -57,7 +58,7 @@ import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
-import { compareResourceOptions, getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
+import { baseIngredientOptions, compareResourceOptions, getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
@@ -91,6 +92,21 @@ watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
   const match = modeForSelection(ingredients)
   if (match !== mode) patch({ match }, { history: 'replace' })
 }, { immediate: true })
+
+const ingredientOptions = computed(() => {
+  const options = new Map<string, ResourceFilterOption>(baseIngredientOptions.map(option => [option.key, option]))
+
+  for (const { ingredients } of recipes.value.data) {
+    for (const [kind, tag, , , , variant] of ingredients) {
+      const key = resourceKey(kind, tag, variant)
+      if (options.has(key)) continue
+      const { icon, label, sortOrder } = getResource(tag, kind, variant)
+      options.set(key, { key, kind, tag, variant, label: icon ? label : tag, sortOrder })
+    }
+  }
+
+  return [...options.values()].sort(compareResourceOptions)
+})
 
 const rewardOptions = computed(() => {
   const options = new Map<string, ResourceFilterOption>()
@@ -261,7 +277,7 @@ const sortedRecipes = computed(() => {
 </style>
 
 <style lang="scss">
-.sidebar-layout-container > .content:has(> .raccoon-recipes-body) {
+.sidebar-layout-container>.content:has(> .raccoon-recipes-body) {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-height) - 2 * var(--content-page-margin));

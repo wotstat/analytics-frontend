@@ -28,7 +28,7 @@ const ingredientIcons = import.meta.glob<string>('./ingredients/*.png', {
   import: 'default',
 })
 
-export const ingredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => ({
+export const baseIngredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => ({
   id,
   sortOrder,
   key: resourceKey(kind, tag, variant),
@@ -36,7 +36,7 @@ export const ingredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, t
   tag,
   variant,
   label,
-})).sort(compareResourceOptions)
+}))
 
 const resources: ResourceEntry[] = [
   ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon }) => ({

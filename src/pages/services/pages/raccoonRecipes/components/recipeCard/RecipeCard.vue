@@ -19,7 +19,7 @@
         <div v-for="([kind, tag, amount, , , variant], slot) in recipe.ingredients"
           :key="slot"
           class="ingredient">
-          <GameResource :tag :kind :variant :amount />
+          <GameResource :tag :kind :variant :amount :fallback-label="tag" />
           <span v-if="slot < recipe.ingredients.length - 1" class="operator plus">+</span>
         </div>
       </div>
