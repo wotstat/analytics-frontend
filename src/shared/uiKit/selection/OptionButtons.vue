@@ -4,7 +4,7 @@
       :key="option"
       class="option"
       type="button"
-      :disabled
+      :disabled="disabled || disabledOptions?.includes(option)"
       :class="{ active: selected ? selected.includes(option) : modelValue === option }"
       @click="select(option, $event)">
       <slot :option>{{ option }}</slot>
@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<{
   modelValue?: Option | null
   selected?: readonly Option[]
   disabled?: boolean
+  disabledOptions?: readonly Option[]
   fillRange?: boolean
   allowEmpty?: boolean
 }>(), { allowEmpty: true })
@@ -31,7 +32,9 @@ function select(option: Option, event: MouseEvent) {
     emit('update:modelValue', option)
     return
   }
-  const selection = selectOptionWithModifiers(selected, option, props.options, event, props.fillRange)
+  const { options, disabledOptions } = props
+  const enabledOptions = disabledOptions ? options.filter(value => !disabledOptions.includes(value)) : options
+  const selection = selectOptionWithModifiers(selected, option, enabledOptions, event, props.fillRange)
   if (props.allowEmpty || selection.length) emit('update:selected', selection)
 }
 </script>

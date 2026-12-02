@@ -17,7 +17,8 @@ const ingredientIcons = import.meta.glob<string>('./ingredients/*.png', {
   import: 'default',
 })
 
-export const ingredientOptions = ingredientCatalog.map(({ kind, tag, variant }) => ({
+export const ingredientOptions = ingredientCatalog.map(({ id, kind, tag, variant }) => ({
+  id,
   key: resourceKey(kind, tag, variant),
   kind,
   tag,

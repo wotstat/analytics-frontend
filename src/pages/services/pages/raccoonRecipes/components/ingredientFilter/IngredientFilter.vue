@@ -2,12 +2,17 @@
   <div class="ingredient-filter" lang="ru">
     <div class="heading">
       <h2>Ингредиенты</h2>
-      <button v-if="selected.length > 0"
-        type="button"
-        class="reset"
-        @click="selected = []">
-        Сбросить
-      </button>
+      <OptionButtons
+        v-model="matchMode"
+        :options="ingredientMatchModes"
+        :disabled-options="canMatchAll ? undefined : ['all']"
+        class="match-modes"
+        v-slot="{ option }">
+        <span class="mode-label" v-tooltip:ingredientMatchMode="{
+          text: matchModeDetails[option].description,
+          placement: ['top-float', 'bottom-float'],
+        }">{{ matchModeDetails[option].label }}</span>
+      </OptionButtons>
     </div>
 
     <div class="options">
@@ -15,7 +20,7 @@
         :key="ingredient.key"
         type="button"
         class="option"
-        :class="{ selected: selected.includes(ingredient.key) }"
+        :class="{ selected: selected.has(ingredient.key) }"
         @click="toggleIngredient(ingredient.key)">
         <GameResource
           :tag="ingredient.tag"
@@ -30,18 +35,38 @@
 </template>
 
 <script setup lang="ts">
+import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
+import { ingredientMatchModes } from '../../recipeFilterParams'
 import GameResource from '../gameResource/GameResource.vue'
 import { ingredientOptions } from '../gameResource/resourceCatalog'
 
 import IngredientCheck from './ingredient-check.png'
 
+type IngredientMatchMode = (typeof ingredientMatchModes)[number]
 
-const selected = defineModel<string[]>({ required: true })
+defineProps<{ canMatchAll: boolean }>()
+const selected = defineModel<Set<string>>({ required: true })
+const matchMode = defineModel<IngredientMatchMode>('matchMode', { required: true })
+
+const matchModeDetails: Record<IngredientMatchMode, { label: string, description: string }> = {
+  any: {
+    label: 'Любой',
+    description: 'В рецепте есть хотя бы один выбранный ингредиент.',
+  },
+  all: {
+    label: 'Все',
+    description: 'В рецепте есть каждый выбранный ингредиент. Режим доступен для наборов до трёх ингредиентов.',
+  },
+  only: {
+    label: 'Только выбранные',
+    description: 'Все три слота заполнены ингредиентами из выбранного набора. Если в наборе до трёх ингредиентов, в рецепте должен быть каждый из них.',
+  },
+}
 
 function toggleIngredient(key: string) {
-  selected.value = selected.value.includes(key)
-    ? selected.value.filter(ingredient => ingredient !== key)
-    : [...selected.value, key]
+  const selection = new Set(selected.value)
+  if (!selection.delete(key)) selection.add(key)
+  selected.value = selection
 }
 </script>
 
@@ -51,8 +76,8 @@ function toggleIngredient(key: string) {
 
   .heading {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin-bottom: 10px;
 
@@ -61,15 +86,38 @@ function toggleIngredient(key: string) {
       font-size: 17px;
     }
 
-    .reset {
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: #dec8b6;
-      font-size: 12px;
+    .match-modes {
+      --option-buttons-wrap: nowrap;
+      --option-buttons-gap: 2px;
+      --option-button-height: 24px;
+      --option-button-padding: 0;
+      --option-button-font-size: 12px;
 
-      &:hover {
-        text-decoration: underline;
+      margin-left: auto;
+      padding: 2px;
+      border-radius: 7px;
+      background: #1b1411a6;
+
+      :deep(.option) {
+        background: transparent;
+        color: #dec8b6;
+
+        &.active {
+          background: #70452f;
+          color: #fff0db;
+        }
+
+        &:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
+      }
+
+      .mode-label {
+        display: grid;
+        place-items: center;
+        align-self: stretch;
+        padding: 0 8px;
       }
     }
   }

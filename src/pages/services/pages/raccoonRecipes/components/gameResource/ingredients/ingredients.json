@@ -1,5 +1,6 @@
 [
   {
+    "id": "lootbox-fragment",
     "kind": "token",
     "tag": "nyLootboxFragment",
     "label": "Фрагмент Легендарного контейнера",
@@ -7,6 +8,7 @@
     "options": [{ "componentId": 1, "amount": 1 }]
   },
   {
+    "id": "gold",
     "kind": "currency",
     "tag": "gold",
     "label": "Золото",
@@ -18,6 +20,7 @@
     ]
   },
   {
+    "id": "credits",
     "kind": "currency",
     "tag": "credits",
     "label": "Серебро",
@@ -28,6 +31,7 @@
     ]
   },
   {
+    "id": "free-xp",
     "kind": "currency",
     "tag": "freeXP",
     "label": "Свободный опыт",
@@ -38,6 +42,7 @@
     ]
   },
   {
+    "id": "bonds",
     "kind": "currency",
     "tag": "crystal",
     "label": "Боны",
@@ -48,6 +53,7 @@
     ]
   },
   {
+    "id": "components",
     "kind": "currency",
     "tag": "equipCoin",
     "label": "Компоненты",
@@ -58,6 +64,7 @@
     ]
   },
   {
+    "id": "demount-kit",
     "kind": "equip",
     "tag": "demountKit",
     "variant": "common",
@@ -66,6 +73,7 @@
     "options": [{ "componentId": 26, "amount": 3 }]
   },
   {
+    "id": "retraining-form",
     "kind": "equip",
     "tag": "recertificationForm",
     "label": "Бланк переподготовки",
@@ -76,6 +84,7 @@
     ]
   },
   {
+    "id": "credits-booster",
     "kind": "booster",
     "tag": "booster_credits",
     "time": 3600,
@@ -85,6 +94,7 @@
     "options": [{ "componentId": 32, "amount": 5 }]
   },
   {
+    "id": "xp-booster",
     "kind": "booster",
     "tag": "booster_xp",
     "time": 3600,
@@ -97,6 +107,7 @@
     ]
   },
   {
+    "id": "free-and-crew-xp-booster",
     "kind": "booster",
     "tag": "booster_free_xp_and_crew_xp",
     "time": 3600,
@@ -106,6 +117,7 @@
     "options": [{ "componentId": 36, "amount": 1 }]
   },
   {
+    "id": "ussr-brochure",
     "kind": "crewBook",
     "tag": "brochure:ussr",
     "label": "Учебная брошюра (СССР)",
@@ -113,6 +125,7 @@
     "options": [{ "componentId": 45, "amount": 5 }]
   },
   {
+    "id": "fire-control-1",
     "kind": "item",
     "tag": "modernizedAimDrivesAimingStabilizer1",
     "label": "Система управления огнём Т1",
@@ -120,6 +133,7 @@
     "options": [{ "componentId": 46, "amount": 1 }]
   },
   {
+    "id": "mobility-1",
     "kind": "item",
     "tag": "modernizedTurbochargerRotationMechanism1",
     "label": "Система повышения мобильности Т1",
@@ -127,6 +141,7 @@
     "options": [{ "componentId": 48, "amount": 1 }]
   },
   {
+    "id": "xp-directive-1",
     "kind": "item",
     "tag": "xpDirectivesBattleBooster1",
     "label": "Руководство по тактике, тип 1",
@@ -134,6 +149,7 @@
     "options": [{ "componentId": 57, "amount": 3 }]
   },
   {
+    "id": "pre-battle-maintenance",
     "kind": "item",
     "tag": "improvedConfigurationBattleBooster",
     "label": "Предбоевое ТО",

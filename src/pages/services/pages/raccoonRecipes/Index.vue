@@ -1,8 +1,12 @@
 <template>
   <DefineBackground :component="RaccoonRecipesBackground" placement="page" />
 
-  <div class="filters">
-    <IngredientFilter v-model="selectedIngredients" />
+  <div class="raccoon-recipes-filters">
+    <IngredientFilter
+      :model-value="selectedIngredients"
+      v-model:match-mode="ingredientMatchMode"
+      :can-match-all
+      @update:model-value="updateIngredients" />
     <img src="./raccoon/raid.webp" alt="" class="raccoon">
   </div>
 
@@ -20,35 +24,61 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryAsync } from '@/db'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
+import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
 import { resourceKey } from './components/gameResource/resourceCatalog'
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import { recipesQuery, type RaidRecipe } from './data/recipesQuery'
+import { recipeFilterParams } from './recipeFilterParams'
 
 const recipes = queryAsync<RaidRecipe>(recipesQuery, {
   cache: DEFAULT_CACHE,
   settings: { max_execution_time: 10, max_rows_to_read: '100000' },
 })
 
-const selectedIngredients = ref<string[]>([])
+const ingredientsPerRecipe = 3
+const { params: { ingredients: selectedIngredients, match: ingredientMatchMode }, patch } =
+  useQueryStorage(recipeFilterParams, { history: 'push' })
+
+const canMatchAll = computed(() => selectedIngredients.value.size <= ingredientsPerRecipe)
+
+function modeForSelection(ingredients: Set<string>) {
+  const mode = ingredientMatchMode.value
+  return mode === 'all' && ingredients.size > ingredientsPerRecipe ? 'only' : mode
+}
+
+function updateIngredients(ingredients: Set<string>) {
+  patch({ ingredients, match: modeForSelection(ingredients) })
+}
+
+watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
+  const match = modeForSelection(ingredients)
+  if (match !== mode) patch({ match }, { history: 'replace' })
+}, { immediate: true })
+
 const filteredRecipes = computed(() => {
   const { data } = recipes.value
   const selection = selectedIngredients.value
-  if (selection.length === 0) return data
+  if (selection.size === 0) return data
+
+  const requiredKeys = canMatchAll.value ? [...selection] : []
+  const mode = modeForSelection(selection)
   return data.filter(recipe => {
     const keys = recipe.ingredients.map(([kind, tag, , , , variant]) => resourceKey(kind, tag, variant))
-    return selection.every(key => keys.includes(key))
+    if (mode === 'any') return keys.some(key => selection.has(key))
+    if (!requiredKeys.every(key => keys.includes(key))) return false
+    return mode === 'all' || keys.every(key => selection.has(key))
   })
 })
 </script>
 
 <style scoped lang="scss">
-.filters {
+.raccoon-recipes-filters {
   position: relative;
   display: grid;
   align-items: start;
@@ -92,5 +122,19 @@ const filteredRecipes = computed(() => {
 
 .state {
   margin: 20px 0;
+}
+</style>
+
+<style lang="scss">
+body:has(.raccoon-recipes-filters) #tooltip-root {
+  --popover-background-color: #39251d;
+  --popover-border-color: #825438;
+
+  .text-tooltip {
+    box-sizing: border-box;
+    max-width: min(320px, calc(100vw - 22px));
+    color: #fff0db;
+    line-height: 1.35;
+  }
 }
 </style>
