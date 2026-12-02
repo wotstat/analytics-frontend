@@ -205,6 +205,10 @@ const sortedRecipes = computed(() => {
     width: 60px;
     scale: 1.1;
     transform-origin: center bottom;
+
+    @media (width > 1100px) {
+      scale: 1.2;
+    }
   }
 
   .ingredient-filter {
