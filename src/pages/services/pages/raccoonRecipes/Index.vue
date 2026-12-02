@@ -9,7 +9,7 @@
           Если вы не угадали <strong>серверный рецепт</strong>, то енот принесёт
           <strong>случайный</strong> результат, который и записывался на сайт.
         </p>
-        <p>Теперь по умолчанию отображаются только освоенные рецепты.</p>
+        <p>Теперь по умолчанию отображаются только проверенные рецепты.</p>
         <br>
         <i>Приношу извинения тем, кто был введен в заблуждение</i>
       </section>
@@ -122,15 +122,9 @@ const {
   ingredients: selectedIngredients,
   match: ingredientMatchMode,
   rewards: selectedRewards,
-  mode: recipeModeParam,
-  onlyMastered: legacyOnlyMastered,
+  mode: recipeMode,
   sort,
 } = params
-
-const recipeMode = computed({
-  get: () => recipeModeParam.value ?? (legacyOnlyMastered.value ? 'mastered' : 'all'),
-  set: mode => patch({ mode: mode === 'mastered' ? undefined : mode, onlyMastered: true }),
-})
 
 const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
   cache: DEFAULT_CACHE,

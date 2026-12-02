@@ -1,5 +1,5 @@
 import { queryRegions } from '@/shared/game/domain/region/regions'
-import { booleanParam, oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
+import { oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { baseIngredientOptions } from '../components/gameResource/resourceCatalog'
@@ -30,7 +30,6 @@ export const recipeFilterParams = defineParams({
   }, [], { key: 'raccoonRecipes.ingredients' }),
   match: oneOfParam(ingredientMatchModes, 'all', { key: 'raccoonRecipes.match' }),
   rewards: setParam(stringSerializer, [], { key: 'raccoonRecipes.rewards' }),
-  mode: oneOfParam(recipeModes, undefined, { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
-  onlyMastered: booleanParam(true, { label: 'only-mastered', key: 'raccoonRecipes.onlyMastered' }),
-  sort: oneOfParam(recipeSortOptions.map(option => option.value), 'newest', { key: 'raccoonRecipes.sort' }),
+  mode: oneOfParam(recipeModes, 'verified', { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
+  sort: oneOfParam(recipeSortOptions.map(option => option.value), 'popular', { key: 'raccoonRecipes.sort' }),
 })
