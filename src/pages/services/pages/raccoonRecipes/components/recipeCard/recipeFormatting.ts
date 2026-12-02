@@ -3,6 +3,10 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow',
 })
 
+const chanceFormatter = new Intl.NumberFormat('ru-RU', {
+  maximumFractionDigits: 3,
+})
+
 export function formatDiscoveryDate(date: Date) {
   return dateFormatter.format(date)
 }
@@ -14,4 +18,8 @@ export function formatRaidDuration(seconds: number) {
   const remainder = total % 60
   return [hours && `${hours} ч`, minutes && `${minutes} мин`, remainder && `${remainder} с`]
     .filter(Boolean).join(' ') || '0 с'
+}
+
+export function formatOutcomeChance(count: number, total: number) {
+  return `${chanceFormatter.format(count / total * 100)}%`
 }

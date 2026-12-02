@@ -26,24 +26,23 @@
 
       <span class="operator equals">=</span>
 
-      <div class="outcomes">
-        <div v-for="(outcome, index) in recipe.outcomes"
-          :key="index"
-          class="outcome">
-          <div v-if="outcome.length > 0" class="rewards">
-            <div v-for="([kind, tag, amount, , , variant], rewardIndex) in outcome"
-              :key="rewardIndex"
-              class="reward">
-              <GameResource
-                :tag
-                :kind
-                :variant
-                :amount
-                :fallback-label="tag || 'Награда не распознана'" />
-            </div>
+      <div class="result">
+        <div v-if="recipe.rewards.length > 0" class="rewards">
+          <div v-for="([kind, tag, amount, , , variant], rewardIndex) in recipe.rewards"
+            :key="rewardIndex"
+            class="reward">
+            <GameResource
+              :tag
+              :kind
+              :variant
+              :amount
+              :fallback-label="tag || 'Награда не распознана'" />
           </div>
-          <p v-else class="detail">Награда не распознана</p>
         </div>
+        <p v-else class="detail">Награда не распознана</p>
+        <span v-if="recipe.outcomeRaids < recipe.totalRaids" class="chance mt-font">
+          {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
+        </span>
       </div>
     </div>
   </div>
@@ -54,7 +53,7 @@ import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe } from '../../data/recipesQuery'
-import { formatDiscoveryDate, formatRaidDuration } from './recipeFormatting'
+import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
 
 const props = defineProps<{ recipe: RaidRecipe }>()
 
@@ -121,7 +120,7 @@ const discovererUrl = computed(() => {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr) var(--recipe-slot-gap)) minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas: 'ingredients ingredients ingredients ingredients ingredients equals result';
-    align-items: start;
+    align-items: center;
     flex: 1;
 
     .ingredient,
@@ -170,13 +169,13 @@ const discovererUrl = computed(() => {
       }
     }
 
-    .outcomes {
+    .result {
       grid-area: result;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
 
-      .outcome+.outcome {
-        margin-top: 8px;
-        padding-top: 8px;
-        border-top: 1px dashed #d5ab7c40;
+      > * {
+        grid-area: 1 / 1;
       }
 
       .rewards {
@@ -191,11 +190,26 @@ const discovererUrl = computed(() => {
       }
 
       .detail {
-        display: block;
         margin: 0;
         color: #c9b6a8;
         font-size: 11px;
         line-height: 1.3;
+
+        &:has(+ .chance) {
+          grid-row: 2;
+        }
+      }
+
+      .chance {
+        z-index: 1;
+        align-self: start;
+        justify-self: end;
+        color: #fff0db;
+        font-size: clamp(12px, 4.4cqw, 14px);
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 5px #140b07;
+        white-space: nowrap;
       }
     }
   }

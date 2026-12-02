@@ -27,7 +27,7 @@
     <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
     <div v-else class="recipe-list">
       <RecipeCard v-for="recipe in sortedRecipes"
-        :key="JSON.stringify(recipe.ingredients)"
+        :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
         :recipe />
     </div>
   </template>
@@ -77,14 +77,12 @@ watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
 
 const rewardOptions = computed(() => {
   const options = new Map<string, ResourceFilterOption>()
-  for (const recipe of recipes.value.data) {
-    for (const outcome of recipe.outcomes) {
-      for (const [kind, tag, , , , variant] of outcome) {
-        const key = rewardFilterId(kind, tag, variant)
-        if (options.has(key)) continue
-        const { label, sortOrder } = getResource(tag, kind, variant)
-        options.set(key, { key, kind, tag, variant, label, sortOrder })
-      }
+  for (const { rewards } of recipes.value.data) {
+    for (const [kind, tag, , , , variant] of rewards) {
+      const key = rewardFilterId(kind, tag, variant)
+      if (options.has(key)) continue
+      const { label, sortOrder } = getResource(tag, kind, variant)
+      options.set(key, { key, kind, tag, variant, label, sortOrder })
     }
   }
   return [...options.values()].sort(compareResourceOptions)
@@ -116,8 +114,8 @@ const filteredRecipes = computed(() => {
   const selection = activeRewards.value
   if (selection.size === 0) return data
 
-  return data.filter(recipe => recipe.outcomes.some(outcome =>
-    outcome.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))))
+  return data.filter(({ rewards }) =>
+    rewards.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant))))
 })
 
 function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
@@ -130,7 +128,7 @@ const sortedRecipes = computed(() => {
   if (sortMode === 'newest') return [...data].sort(compareDiscoveryDate)
 
   const selection = activeRewards.value
-  return data.map(recipe => ({ recipe, value: recipeRewardValue(recipe.outcomes, selection) }))
+  return data.map(recipe => ({ recipe, value: recipeRewardValue(recipe.rewards, selection) }))
     .sort((a, b) => {
       const durationOrder = sortMode === 'duration' ? a.recipe.baseDuration - b.recipe.baseDuration : 0
       if (durationOrder) return durationOrder

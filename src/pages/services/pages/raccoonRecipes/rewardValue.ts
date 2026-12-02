@@ -63,21 +63,17 @@ function silverPerUnit(kind: string, tag: string, variant: string) {
   return silverPerReward[kind]?.[tag] ?? estimatedSilverByKind[kind] ?? 0n
 }
 
-export function recipeRewardValue(outcomes: readonly RaidResource[][], selection: ReadonlySet<string>) {
+export function recipeRewardValue(rewards: readonly RaidResource[], selection: ReadonlySet<string>) {
   const sortByAmount = selection.size === 1
-  let bestValue = 0n
+  let value = 0n
 
-  for (const outcome of outcomes) {
-    let outcomeValue = 0n
-    for (const [kind, tag, amount, , , variant] of outcome) {
-      if (selection.size > 0 && !selection.has(rewardFilterId(kind, tag, variant))) continue
-      if (!/^\d+$/.test(amount)) continue
+  for (const [kind, tag, amount, , , variant] of rewards) {
+    if (selection.size > 0 && !selection.has(rewardFilterId(kind, tag, variant))) continue
+    if (!/^\d+$/.test(amount)) continue
 
-      const count = BigInt(amount)
-      outcomeValue += sortByAmount ? count : count * silverPerUnit(kind, tag, variant)
-    }
-    if (outcomeValue > bestValue) bestValue = outcomeValue
+    const count = BigInt(amount)
+    value += sortByAmount ? count : count * silverPerUnit(kind, tag, variant)
   }
 
-  return bestValue
+  return value
 }

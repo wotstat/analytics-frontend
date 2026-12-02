@@ -9,7 +9,9 @@ export type RaidResource = [
 
 export type RaidRecipe = {
   ingredients: RaidResource[]
-  outcomes: RaidResource[][]
+  rewards: RaidResource[]
+  outcomeRaids: number
+  totalRaids: number
   discoveredAt: number
   discoverer: string
   discovererId: number
@@ -64,13 +66,15 @@ with
   )) as rewards
 select
   ingredients,
-  arraySort(groupUniqArray(rewards)) as outcomes,
+  rewards,
+  count() as outcomeRaids,
+  sum(outcomeRaids) over (partition by ingredients) as totalRaids,
   toUnixTimestamp64Milli(min(dateTime)) as discoveredAt,
   argMin(playerName, (dateTime, id)) as discoverer,
   argMin(accountDBID, (dateTime, id)) as discovererId,
   argMin(primaryDurationSeconds, (dateTime, id)) as baseDuration
 from WOT.Event_OnRaccoonRaidReward
 where region = 'CT' and gameVersion = 'rpt_1.47.0' and length(ingredients) = 3
-group by ingredients
-order by discoveredAt desc, ingredients
+group by ingredients, rewards
+order by discoveredAt desc, ingredients, rewards
 `
