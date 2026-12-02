@@ -70,8 +70,9 @@ const routes = [
   {
     path: '/services',
     component: asyncPage(() => import('./pages/services/Index.vue')),
+    redirect: '/services/raccoon-recipes',
     children: [
-      { path: 'vehicles', alias: '', component: Vehicles, meta: { customTitle: 'Статистика техники' } },
+      { path: 'vehicles', component: Vehicles, meta: { customTitle: 'Статистика техники' } },
       { path: 'maps', component: ServicesMaps, meta: { customTitle: 'Статистика карт' } },
       { path: 'mastery', component: Mastery, meta: { customTitle: 'Знаки классности' } },
       { path: 'marks', component: Marks, meta: { customTitle: 'Отметки на стволах' } },

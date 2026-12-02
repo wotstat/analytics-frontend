@@ -58,7 +58,7 @@
       <div class="header-right flex">
         <router-link to="/" class="hero">Главная</router-link>
         <RouterLink to="/session" class="infographics">Инфографика</RouterLink>
-        <RouterLink v-if="false"
+        <RouterLink
           to="/services"
           class="services"
           :class="{ 'router-link-active': servicesActive }"
@@ -84,7 +84,7 @@
 
             <router-link to="/" class="hero">Главная</router-link>
             <RouterLink to="/session" class="infographics">Инфографика</RouterLink>
-            <RouterLink v-if="false"
+            <RouterLink
               to="/services"
               class="services"
               :class="{ 'router-link-active': servicesActive }"
