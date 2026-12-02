@@ -48,21 +48,24 @@
     "kind": "item",
     "tag": "xpDirectivesBattleBooster2",
     "label": "Руководство по тактике, тип 2",
-    "icon": "xpDirectivesBattleBooster2.png"
+    "icon": "xpDirectivesBattleBooster2.png",
+    "overlay": "equipmentBooster"
   },
   {
     "sortOrder": 334,
     "kind": "item",
     "tag": "creditsDirectivesBattleBooster2",
     "label": "Доплата за выслугу, тип 2",
-    "icon": "creditsDirectivesBattleBooster2.png"
+    "icon": "creditsDirectivesBattleBooster2.png",
+    "overlay": "equipmentBooster"
   },
   {
     "sortOrder": 335,
     "kind": "item",
     "tag": "comboXpDirectivesBattleBooster2",
     "label": "Данные аэрофотосъёмки, тип 2",
-    "icon": "comboXpDirectivesBattleBooster2.png"
+    "icon": "comboXpDirectivesBattleBooster2.png",
+    "overlay": "equipmentBooster"
   },
   {
     "id": "universal-brochure",

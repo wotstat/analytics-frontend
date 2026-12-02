@@ -1,14 +1,18 @@
 <template>
   <span class="resource mt-font" :class="{ currency: resource.isCurrency }">
-    <img v-if="resource.icon"
-      :src="resource.icon"
-      :alt="resource.label"
-      :class="tag"
-      class="icon">
+    <span v-if="resource.icon" class="picture" :class="{ layered: resource.overlay }">
+      <span class="artwork">
+        <img :src="resource.icon" :alt="resource.label" :class="[tag, props.kind]" class="icon">
+        <img v-if="resource.overlay"
+          :src="resource.overlay.icon"
+          :class="resource.overlay.kind"
+          alt=""
+          class="overlay">
+      </span>
+    </span>
     <span v-else class="unknown" :class="{ named: fallbackLabel }">
       {{ fallbackLabel || '?' }}
     </span>
-    <img v-if="resource.overlay" :src="resource.overlay" alt="" class="overlay">
     <span v-if="quantity" class="quantity">{{ quantity }}</span>
   </span>
 </template>
@@ -37,20 +41,52 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
   width: 100%;
   height: 100%;
 
-  .icon,
-  .overlay,
+  .picture,
   .unknown,
   .quantity {
     grid-area: 1 / 1;
   }
 
+  .picture {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+
+    .artwork {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    &.layered {
+      container-type: size;
+
+      .artwork {
+        position: relative;
+        width: min(100%, calc(100cqh * 4 / 3));
+        height: auto;
+        aspect-ratio: 4 / 3;
+        overflow: clip;
+      }
+    }
+  }
+
   .icon,
   .overlay {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .icon {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    pointer-events: none;
-    user-select: none;
+
+    &.item {
+      scale: 0.8;
+    }
 
     &.equipCoin {
       scale: 0.9;
@@ -77,6 +113,38 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
 
     &.booster_xp {
       scale: 0.95;
+    }
+
+    &.personalBook {
+      scale: 0.9;
+    }
+
+    &.enhancedAimDrivesBattleBooster {
+      scale: 0.7;
+    }
+
+    &.aimingStabilizerBattleBooster {
+      scale: 0.75;
+    }
+
+    &.lootbox {
+      scale: 0.9;
+    }
+  }
+
+  .overlay {
+    position: absolute;
+
+    &.modernization {
+      width: 150%;
+      top: -31%;
+      left: -24%;
+    }
+
+    &.directive {
+      width: 25%;
+      bottom: 0;
+      left: 10%;
     }
   }
 
@@ -115,7 +183,7 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     overflow-wrap: anywhere;
   }
 
-  .unknown.named + .quantity {
+  .unknown.named+.quantity {
     grid-row: 2;
     margin-bottom: 0;
   }

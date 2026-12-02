@@ -204,8 +204,8 @@
     "kind": "item",
     "tag": "modernizedAimDrivesAimingStabilizer1",
     "label": "Система управления огнём Т1",
-    "icon": "modernizedAimDrivesAimingStabilizer1.png",
-    "overlay": "equipmentModernized_1_overlay.png",
+    "icon": "modernizedAimDrivesAimingStabilizer.png",
+    "overlay": "modernized_1",
     "options": [{ "componentId": 46, "amount": 1 }]
   },
   {
@@ -213,8 +213,8 @@
     "kind": "item",
     "tag": "modernizedAimDrivesAimingStabilizer2",
     "label": "Система управления огнём Т2",
-    "icon": "modernizedAimDrivesAimingStabilizer1.png",
-    "overlay": "equipmentModernized_2_overlay.png",
+    "icon": "modernizedAimDrivesAimingStabilizer.png",
+    "overlay": "modernized_2",
     "options": [{ "componentId": 47, "amount": 1 }]
   },
   {
@@ -223,8 +223,8 @@
     "kind": "item",
     "tag": "modernizedTurbochargerRotationMechanism1",
     "label": "Система повышения мобильности Т1",
-    "icon": "modernizedTurbochargerRotationMechanism1.png",
-    "overlay": "equipmentModernized_1_overlay.png",
+    "icon": "modernizedTurbochargerRotationMechanism.png",
+    "overlay": "modernized_1",
     "options": [{ "componentId": 48, "amount": 1 }]
   },
   {
@@ -232,8 +232,8 @@
     "kind": "item",
     "tag": "modernizedTurbochargerRotationMechanism2",
     "label": "Система повышения мобильности Т2",
-    "icon": "modernizedTurbochargerRotationMechanism1.png",
-    "overlay": "equipmentModernized_2_overlay.png",
+    "icon": "modernizedTurbochargerRotationMechanism.png",
+    "overlay": "modernized_2",
     "options": [{ "componentId": 49, "amount": 1 }]
   },
   {
@@ -241,8 +241,8 @@
     "kind": "item",
     "tag": "modernizedExtraHealthReserveAntifragmentationLining1",
     "label": "Комплекс улучшения выживаемости Т1",
-    "icon": "modernizedExtraHealthReserveAntifragmentationLining1.png",
-    "overlay": "equipmentModernized_1_overlay.png",
+    "icon": "modernizedExtraHealthReserveAntifragmentationLining.png",
+    "overlay": "modernized_1",
     "options": [{ "componentId": 50, "amount": 1 }]
   },
   {
@@ -250,8 +250,8 @@
     "kind": "item",
     "tag": "modernizedExtraHealthReserveAntifragmentationLining2",
     "label": "Комплекс улучшения выживаемости Т2",
-    "icon": "modernizedExtraHealthReserveAntifragmentationLining1.png",
-    "overlay": "equipmentModernized_2_overlay.png",
+    "icon": "modernizedExtraHealthReserveAntifragmentationLining.png",
+    "overlay": "modernized_2",
     "options": [{ "componentId": 51, "amount": 1 }]
   },
   {
@@ -259,8 +259,8 @@
     "kind": "item",
     "tag": "modernizedDamageVentilation1",
     "label": "Расточка каморы Т1",
-    "icon": "modernizedDamageVentilation1.png",
-    "overlay": "equipmentModernized_1_overlay.png",
+    "icon": "modernizedDamageVentilation.png",
+    "overlay": "modernized_1",
     "options": [{ "componentId": 52, "amount": 1 }]
   },
   {
@@ -268,8 +268,8 @@
     "kind": "item",
     "tag": "modernizedDamageVentilation2",
     "label": "Расточка каморы Т2",
-    "icon": "modernizedDamageVentilation1.png",
-    "overlay": "equipmentModernized_2_overlay.png",
+    "icon": "modernizedDamageVentilation.png",
+    "overlay": "modernized_2",
     "options": [{ "componentId": 53, "amount": 1 }]
   },
   {
@@ -277,8 +277,8 @@
     "kind": "item",
     "tag": "modernizedTankRammerSights1",
     "label": "Многозубая каретка досылателя Т1",
-    "icon": "modernizedTankRammerSights1.png",
-    "overlay": "equipmentModernized_1_overlay.png",
+    "icon": "modernizedTankRammerSights.png",
+    "overlay": "modernized_1",
     "options": [{ "componentId": 54, "amount": 1 }]
   },
   {
@@ -286,8 +286,8 @@
     "kind": "item",
     "tag": "modernizedTankRammerSights2",
     "label": "Многозубая каретка досылателя Т2",
-    "icon": "modernizedTankRammerSights1.png",
-    "overlay": "equipmentModernized_2_overlay.png",
+    "icon": "modernizedTankRammerSights.png",
+    "overlay": "modernized_2",
     "options": [{ "componentId": 55, "amount": 1 }]
   },
   {
@@ -297,6 +297,7 @@
     "tag": "xpDirectivesBattleBooster1",
     "label": "Экономическая инструкция «Руководство по тактике, тип 1» (+50% к боевому опыту за 1 бой)",
     "icon": "xpDirectivesBattleBooster1.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 56, "amount": 1 },
       { "componentId": 57, "amount": 3 }
@@ -308,6 +309,7 @@
     "tag": "creditsDirectivesBattleBooster1",
     "label": "Доплата за выслугу, тип 1",
     "icon": "creditsDirectivesBattleBooster1.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 58, "amount": 1 },
       { "componentId": 59, "amount": 3 }
@@ -319,6 +321,7 @@
     "tag": "comboXpDirectivesBattleBooster1",
     "label": "Данные аэрофотосъёмки, тип 1",
     "icon": "comboXpDirectivesBattleBooster1.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 60, "amount": 1 },
       { "componentId": 61, "amount": 3 }
@@ -330,6 +333,7 @@
     "tag": "camouflageBattleBooster",
     "label": "Укрытия на местности",
     "icon": "camouflageBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 62, "amount": 1 },
       { "componentId": 63, "amount": 5 }
@@ -341,6 +345,7 @@
     "tag": "smoothTurretBattleBooster",
     "label": "Без резких движений",
     "icon": "smoothTurretBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 64, "amount": 1 },
       { "componentId": 65, "amount": 5 }
@@ -352,6 +357,7 @@
     "tag": "virtuosoBattleBooster",
     "label": "Полоса препятствий",
     "icon": "virtuosoBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 66, "amount": 1 },
       { "componentId": 67, "amount": 5 }
@@ -363,6 +369,7 @@
     "tag": "smoothDrivingBattleBooster",
     "label": "Тонкости работы КПП",
     "icon": "smoothDrivingBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 68, "amount": 1 },
       { "componentId": 69, "amount": 5 }
@@ -374,6 +381,7 @@
     "tag": "fireFightingBattleBooster",
     "label": "Искусство сбивать пламя",
     "icon": "fireFightingBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 70, "amount": 1 },
       { "componentId": 71, "amount": 5 }
@@ -385,6 +393,7 @@
     "tag": "sixthSenseBattleBooster",
     "label": "Повышенное внимание",
     "icon": "sixthSenseBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 72, "amount": 1 },
       { "componentId": 73, "amount": 5 }
@@ -396,6 +405,7 @@
     "tag": "rancorousBattleBooster",
     "label": "Концентрация на цели",
     "icon": "rancorousBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 74, "amount": 1 },
       { "componentId": 75, "amount": 5 }
@@ -407,6 +417,7 @@
     "tag": "pedantBattleBooster",
     "label": "Разложить снаряды",
     "icon": "pedantBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 76, "amount": 1 },
       { "componentId": 77, "amount": 5 }
@@ -418,6 +429,7 @@
     "tag": "lastEffortBattleBooster",
     "label": "Долг превыше всего",
     "icon": "lastEffortBattleBooster.png",
+    "overlay": "skillBooster",
     "options": [
       { "componentId": 78, "amount": 1 },
       { "componentId": 79, "amount": 5 }
@@ -429,6 +441,7 @@
     "tag": "turbochargerBattleBooster",
     "label": "Замена топливных фильтров",
     "icon": "turbochargerBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 80, "amount": 1 },
       { "componentId": 81, "amount": 5 }
@@ -440,6 +453,7 @@
     "tag": "improvedSightsBattleBooster",
     "label": "Очистка линз",
     "icon": "improvedSightsBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 82, "amount": 1 },
       { "componentId": 83, "amount": 5 }
@@ -451,6 +465,7 @@
     "tag": "additInvisibilityDeviceBattleBooster",
     "label": "Асбестовая обмотка",
     "icon": "additInvisibilityDeviceBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 84, "amount": 1 },
       { "componentId": 85, "amount": 5 },
@@ -464,6 +479,7 @@
     "tag": "improvedConfigurationBattleBooster",
     "label": "Предбоевое ТО",
     "icon": "improvedConfigurationBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 88, "amount": 1 },
       { "componentId": 89, "amount": 5 },
@@ -477,6 +493,7 @@
     "tag": "improvedVentilationBattleBooster",
     "label": "Продувка воздуховодов",
     "icon": "improvedVentilationBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 92, "amount": 1 },
       { "componentId": 93, "amount": 5 },
@@ -490,6 +507,7 @@
     "tag": "rammerBattleBooster",
     "label": "Рациональная боеукладка",
     "icon": "rammerBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 96, "amount": 1 },
       { "componentId": 97, "amount": 5 },
@@ -502,6 +520,7 @@
     "tag": "coatedOpticsBattleBooster",
     "label": "Калибровка оптики",
     "icon": "coatedOpticsBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 98, "amount": 1 },
       { "componentId": 99, "amount": 5 },
@@ -515,6 +534,7 @@
     "tag": "aimingStabilizerBattleBooster",
     "label": "Смазка стабилизаторов",
     "icon": "aimingStabilizerBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 102, "amount": 1 },
       { "componentId": 103, "amount": 5 },
@@ -528,6 +548,7 @@
     "tag": "enhancedAimDrivesBattleBooster",
     "label": "Настройка прицела",
     "icon": "enhancedAimDrivesBattleBooster.png",
+    "overlay": "equipmentBooster",
     "options": [
       { "componentId": 106, "amount": 1 },
       { "componentId": 107, "amount": 5 },

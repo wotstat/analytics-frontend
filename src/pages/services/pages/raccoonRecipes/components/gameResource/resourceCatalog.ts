@@ -1,6 +1,10 @@
 import { crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
 import ingredientCatalog from './ingredients/ingredients.json'
 import rewardCatalog from './rewards/rewards.json'
+import Modernized1 from './overlays/modernized_1.png'
+import Modernized2 from './overlays/modernized_2.png'
+import EquipmentBooster from './overlays/equipmentBooster.png'
+import SkillBooster from './overlays/skillBooster.png'
 
 type ResourceEntry = {
   id?: string
@@ -27,6 +31,13 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
   import: 'default',
 })
 
+const resourceOverlays = new Map([
+  ['modernized_1', { icon: Modernized1, kind: 'modernization' }],
+  ['modernized_2', { icon: Modernized2, kind: 'modernization' }],
+  ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
+  ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
+])
+
 export const baseIngredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => {
   const key = resourceKey(kind, tag, variant)
   return { id: id ?? key, sortOrder, key, kind, tag, variant, label }
@@ -41,7 +52,7 @@ const resources: ResourceEntry[] = [
     variant,
     label,
     icon: resourceIcons[`./ingredients/${icon}`],
-    overlay: overlay && resourceIcons[`./ingredients/${overlay}`],
+    overlay,
   })),
   ...rewardCatalog.map(({ icon, ...resource }) => ({
     ...resource,
@@ -86,7 +97,7 @@ export function getResource(tag: string, kind?: string, variant?: string) {
   return {
     label: resource?.label ?? resourceName(kind, tag),
     icon: resource?.icon,
-    overlay: resource?.overlay,
+    overlay: resourceOverlays.get(resource?.overlay ?? ''),
     isCurrency: (resource?.kind ?? kind) === 'currency',
     sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
