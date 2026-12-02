@@ -80,7 +80,6 @@ const demoIngredients = [
     color: #fff0db;
     font-size: 76px;
     line-height: 1.02;
-    letter-spacing: -0.035em;
   }
 
   p {
