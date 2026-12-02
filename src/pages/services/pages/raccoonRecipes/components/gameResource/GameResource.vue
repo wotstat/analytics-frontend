@@ -8,6 +8,7 @@
     <span v-else class="unknown" :class="{ named: fallbackLabel }">
       {{ fallbackLabel || '?' }}
     </span>
+    <img v-if="resource.overlay" :src="resource.overlay" alt="" class="overlay">
     <span v-if="quantity" class="quantity">{{ quantity }}</span>
   </span>
 </template>
@@ -37,12 +38,14 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
   height: 100%;
 
   .icon,
+  .overlay,
   .unknown,
   .quantity {
     grid-area: 1 / 1;
   }
 
-  .icon {
+  .icon,
+  .overlay {
     width: 100%;
     height: 100%;
     object-fit: contain;

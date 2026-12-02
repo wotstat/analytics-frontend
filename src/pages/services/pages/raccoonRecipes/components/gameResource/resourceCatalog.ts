@@ -10,6 +10,7 @@ type ResourceEntry = {
   variant?: string
   label: string
   icon: string
+  overlay?: string
 }
 
 export type ResourceFilterOption = {
@@ -26,18 +27,13 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
   import: 'default',
 })
 
-export const baseIngredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => ({
-  id,
-  sortOrder,
-  key: resourceKey(kind, tag, variant),
-  kind,
-  tag,
-  variant,
-  label,
-}))
+export const baseIngredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => {
+  const key = resourceKey(kind, tag, variant)
+  return { id: id ?? key, sortOrder, key, kind, tag, variant, label }
+})
 
 const resources: ResourceEntry[] = [
-  ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon }) => ({
+  ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon, overlay }) => ({
     id,
     sortOrder,
     kind,
@@ -45,6 +41,7 @@ const resources: ResourceEntry[] = [
     variant,
     label,
     icon: resourceIcons[`./ingredients/${icon}`],
+    overlay: overlay && resourceIcons[`./ingredients/${overlay}`],
   })),
   ...rewardCatalog.map(({ icon, ...resource }) => ({
     ...resource,
@@ -89,6 +86,7 @@ export function getResource(tag: string, kind?: string, variant?: string) {
   return {
     label: resource?.label ?? resourceName(kind, tag),
     icon: resource?.icon,
+    overlay: resource?.overlay,
     isCurrency: (resource?.kind ?? kind) === 'currency',
     sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
