@@ -5,8 +5,8 @@
       :alt="resource.label"
       :class="tag"
       class="icon">
-    <span v-else class="unknown" :class="{ named: nameAsFallback }">
-      {{ nameAsFallback ? resource.label : '?' }}
+    <span v-else class="unknown" :class="{ named: fallbackLabel }">
+      {{ fallbackLabel || '?' }}
     </span>
     <span v-if="quantity" class="quantity">{{ quantity }}</span>
   </span>
@@ -21,7 +21,7 @@ const props = defineProps<{
   amount?: string | number
   kind?: string
   variant?: string
-  nameAsFallback?: boolean
+  fallbackLabel?: string
 }>()
 
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
@@ -85,11 +85,13 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     &.named {
       display: -webkit-box;
       max-width: 100%;
+      max-height: 100%;
       box-sizing: border-box;
       padding: 2px 4px;
       overflow: hidden;
       font-size: 11px;
       line-height: 1.15;
+      text-align: center;
       overflow-wrap: anywhere;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 4;
@@ -108,6 +110,11 @@ const quantity = computed(() => formatResourceAmount(props.amount, resource.valu
     font-variant-numeric: tabular-nums;
     text-shadow: 0 1px 5px #140b07;
     overflow-wrap: anywhere;
+  }
+
+  .unknown.named + .quantity {
+    grid-row: 2;
+    margin-bottom: 0;
   }
 
   &.currency .quantity {

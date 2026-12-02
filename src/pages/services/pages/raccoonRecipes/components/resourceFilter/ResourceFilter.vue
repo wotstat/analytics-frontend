@@ -17,7 +17,7 @@
           :tag="option.tag"
           :kind="option.kind"
           :variant="option.variant"
-          :name-as-fallback="showNames" />
+          :fallback-label="showNames ? option.label : undefined" />
         <img v-if="selected.has(option.key)" :src="SelectionCheck" class="checkmark" alt="">
       </button>
     </div>

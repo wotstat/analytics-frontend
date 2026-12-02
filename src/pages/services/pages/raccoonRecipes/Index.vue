@@ -36,7 +36,7 @@ import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
-import { getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
+import { compareResourceOptions, getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
@@ -75,12 +75,12 @@ const rewardOptions = computed(() => {
       for (const [kind, tag, , , , variant] of outcome) {
         const key = rewardFilterId(kind, tag, variant)
         if (options.has(key)) continue
-        const { label } = getResource(tag, kind, variant)
-        options.set(key, { key, kind, tag, variant, label })
+        const { label, sortOrder } = getResource(tag, kind, variant)
+        options.set(key, { key, kind, tag, variant, label, sortOrder })
       }
     }
   }
-  return [...options.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+  return [...options.values()].sort(compareResourceOptions)
 })
 
 const recipesMatchingIngredients = computed(() => {

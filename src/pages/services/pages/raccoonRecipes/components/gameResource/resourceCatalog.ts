@@ -6,6 +6,7 @@ import universalBrochure from './rewards/universalBrochure.png'
 
 type ResourceEntry = {
   id: string
+  sortOrder: number
   kind: string
   tag: string
   variant?: string
@@ -15,6 +16,7 @@ type ResourceEntry = {
 
 export type ResourceFilterOption = {
   key: string
+  sortOrder: number
   kind: string
   tag: string
   variant?: string
@@ -26,41 +28,64 @@ const ingredientIcons = import.meta.glob<string>('./ingredients/*.png', {
   import: 'default',
 })
 
-export const ingredientOptions = ingredientCatalog.map(({ id, kind, tag, variant, label }) => ({
+export const ingredientOptions = ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label }) => ({
   id,
+  sortOrder,
   key: resourceKey(kind, tag, variant),
   kind,
   tag,
   variant,
   label,
-}))
+})).sort(compareResourceOptions)
 
 const resources: ResourceEntry[] = [
-  ...ingredientCatalog.map(({ id, kind, tag, variant, label, icon }) => ({
+  ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon }) => ({
     id,
+    sortOrder,
     kind,
     tag,
     variant,
     label,
     icon: ingredientIcons[`./ingredients/${icon}`],
   })),
-  { id: 'legendary-container', kind: 'lootbox', tag: 'ny_2027_tanks', label: 'Легендарный контейнер', icon: legendaryContainer },
-  { id: 'new-year-container', kind: 'lootbox', tag: 'ny_2027_big', label: 'Новогодний контейнер', icon: newYearContainer },
-  { id: 'universal-brochure', kind: 'crewBook', tag: 'universalBrochure', label: 'Универсальная брошюра', icon: universalBrochure },
+  {
+    id: 'legendary-container', sortOrder: 10, kind: 'lootbox', tag: 'ny_2027_tanks',
+    label: 'Легендарный контейнер', icon: legendaryContainer,
+  },
+  {
+    id: 'new-year-container', sortOrder: 20, kind: 'lootbox', tag: 'ny_2027_big',
+    label: 'Новогодний контейнер', icon: newYearContainer,
+  },
+  {
+    id: 'universal-brochure', sortOrder: 420, kind: 'crewBook', tag: 'universalBrochure',
+    label: 'Универсальная брошюра', icon: universalBrochure,
+  },
 ]
 
 const resourceIdByKey = new Map(resources.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
 
-const resourceNames: Record<string, string> = {
-  xp: 'Боевой опыт',
-  tankmenXP: 'Опыт экипажа',
-  eventCoin: 'Праздничные жетоны',
-  bpcoin: 'Жетоны боевого пропуска',
-  premium: 'Дни премиум аккаунта',
-  premiumPlus: 'Дни танкового премиум аккаунта',
-  premiumVip: 'Дни премиум аккаунта VIP',
-  slots: 'Слоты в Ангаре',
-  berths: 'Койки в Казарме',
+const otherResources: Partial<Record<string, { label: string, sortOrder: number }>> = {
+  xp: { label: 'Боевой опыт', sortOrder: 140 },
+  tankmenXP: { label: 'Опыт экипажа', sortOrder: 160 },
+  eventCoin: { label: 'Праздничные жетоны', sortOrder: 170 },
+  bpcoin: { label: 'Жетоны боевого пропуска', sortOrder: 180 },
+  premium: { label: 'Дни премиум аккаунта', sortOrder: 610 },
+  premiumPlus: { label: 'Дни танкового премиум аккаунта', sortOrder: 620 },
+  premiumVip: { label: 'Дни премиум аккаунта VIP', sortOrder: 630 },
+  slots: { label: 'Слоты в Ангаре', sortOrder: 640 },
+  berths: { label: 'Койки в Казарме', sortOrder: 650 },
+}
+
+const sortOrderByKind: Partial<Record<string, number>> = {
+  lootbox: 29,
+  lootboxKey: 39,
+  currency: 199,
+  token: 199,
+  booster: 299,
+  equip: 399,
+  crewBook: 499,
+  item: 599,
+  resource: 699,
 }
 
 const numberFormatter = new Intl.NumberFormat('ru-RU')
@@ -75,7 +100,12 @@ export function getResource(tag: string, kind?: string, variant?: string) {
     label: resource?.label ?? resourceName(kind, tag),
     icon: resource?.icon,
     isCurrency: (resource?.kind ?? kind) === 'currency',
+    sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
+}
+
+export function compareResourceOptions(a: ResourceFilterOption, b: ResourceFilterOption) {
+  return a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, 'ru') || a.key.localeCompare(b.key, 'en')
 }
 
 export function resourceKey(kind: string, tag: string, variant = '') {
@@ -109,6 +139,6 @@ function resourceName(kind: string | undefined, tag: string) {
     case 'removedVehicle': return `Списано · ${getTankName(tag)}`
     case 'vehicleCompensation': return `Компенсация · ${getTankName(tag)}`
     case 'itemCompensation': return `Компенсация · ${tag}`
-    default: return resourceNames[tag] ?? tag
+    default: return otherResources[tag]?.label ?? tag
   }
 }

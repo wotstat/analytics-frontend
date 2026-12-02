@@ -34,7 +34,12 @@
             <div v-for="([kind, tag, amount, , , variant], rewardIndex) in outcome"
               :key="rewardIndex"
               class="reward">
-              <GameResource :tag :kind :variant :amount />
+              <GameResource
+                :tag
+                :kind
+                :variant
+                :amount
+                :fallback-label="tag || 'Награда не распознана'" />
             </div>
           </div>
           <p v-else class="detail">Награда не распознана</p>
