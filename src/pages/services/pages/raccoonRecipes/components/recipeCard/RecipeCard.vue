@@ -1,23 +1,23 @@
 <template>
   <div class="recipe">
     <div class="metadata">
-      <div class="discovery">
-        <time :datetime="discoveredAt.toISOString()">{{ formatDiscoveryDate(discoveredAt) }}</time>
-        <a v-if="discovererUrl"
-          :href="discovererUrl"
-          target="_blank"
-          rel="noopener noreferrer">
-          {{ recipe.discoverer }}
-        </a>
-        <strong v-else>{{ recipe.discoverer }}</strong>
-      </div>
+      <time
+        class="discovery"
+        :class="{ 'has-discoverer': recipe.discoverer }"
+        :datetime="discoveredAt.toISOString()"
+        v-discoverer-tooltip="{ nickname: recipe.discoverer, profileUrl: discovererUrl }">
+        {{ formatDiscoveryDate(discoveredAt) }}
+      </time>
       <div class="raid-stats">
         <span
           class="count mt-font"
-          v-tooltip:recipeOutcomeCount="outcomeCountTooltip">
+          v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats">
           <Checkmark v-if="recipe.isMastered" class="mastered-mark" />
           <PlayerIcon class="player-icon" />
-          {{ formatOutcomeCount(recipe.outcomeRaids) }}
+          <p>
+            <span>{{ formatOutcomeCount(recipe.outcomeRaids) }}</span>
+            <span v-if="hasMultipleOutcomes" class="count-total"> из {{ formatOutcomeCount(recipe.totalRaids) }}</span>
+          </p>
         </span>
         <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
       </div>
@@ -54,7 +54,7 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="!recipe.isMastered && recipe.outcomeRaids < recipe.totalRaids"
+        <span v-if="!recipe.isMastered && hasMultipleOutcomes"
           class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
@@ -70,17 +70,19 @@ import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 import PlayerIcon from './player.svg'
+import { vDiscovererTooltip } from './recipeDiscovererTooltip'
 import { formatDiscoveryDate, formatOutcomeChance, formatOutcomeCount, formatRaidDuration } from './recipeFormatting'
+import { vOutcomeTooltip } from './recipeOutcomeTooltip'
 
 const props = defineProps<{
   recipe: RaidRecipe
   ingredients: readonly RaidResource[]
 }>()
 
-const outcomeCountTooltip = computed(() => {
-  const { isMastered, outcomeRaids } = props.recipe
-  const description = `Число походов по этому рецепту с таким результатом — ${outcomeRaids.toLocaleString('ru-RU')}.`
-  return isMastered ? `Освоенный рецепт.\n${description}` : description
+const hasMultipleOutcomes = computed(() => props.recipe.outcomeRaids < props.recipe.totalRaids)
+const outcomeStats = computed(() => {
+  const { isMastered, outcomeRaids, totalRaids } = props.recipe
+  return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: hasMultipleOutcomes.value }
 })
 
 const discoveredAt = computed(() => new Date(props.recipe.discoveredAt))
@@ -114,25 +116,11 @@ const discovererUrl = computed(() => {
     font-size: 12px;
 
     .discovery {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px 6px;
-      overflow-wrap: anywhere;
+      color: #ddd0c5;
+      white-space: nowrap;
 
-      time {
-        color: #ddd0c5;
-        white-space: nowrap;
-      }
-
-      a {
-        color: inherit;
-        font-weight: bolder;
-        text-decoration: none;
-
-        &:hover {
-          text-decoration: underline;
-          text-underline-offset: 2px;
-        }
+      &.has-discoverer {
+        cursor: help;
       }
     }
 
@@ -152,6 +140,11 @@ const discovererUrl = computed(() => {
         background: #714b3ba6;
         font-weight: bold;
         cursor: help;
+
+        .count-total {
+          color: #dec8b6;
+          font-weight: 500;
+        }
 
         .player-icon {
           width: 11px;
