@@ -3,18 +3,23 @@
     <div class="metadata">
       <div class="discovery">
         <time :datetime="discoveredAt.toISOString()">{{ formatDiscoveryDate(discoveredAt) }}</time>
-        <span>
-          <a v-if="discovererUrl"
-            :href="discovererUrl"
-            target="_blank"
-            rel="noopener noreferrer">
-            {{ recipe.discoverer }}
-          </a>
-          <strong v-else>{{ recipe.discoverer }}</strong>
-          <span class="count"> ({{ formatOutcomeCount(recipe.outcomeRaids) }})</span>
-        </span>
+        <a v-if="discovererUrl"
+          :href="discovererUrl"
+          target="_blank"
+          rel="noopener noreferrer">
+          {{ recipe.discoverer }}
+        </a>
+        <strong v-else>{{ recipe.discoverer }}</strong>
       </div>
-      <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
+      <div class="raid-stats">
+        <span
+          class="count mt-font"
+          v-tooltip:recipeOutcomeCount="outcomeCountTooltip">
+          <Checkmark v-if="recipe.isMastered" class="mastered-mark" />
+          {{ formatOutcomeCount(recipe.outcomeRaids) }}
+        </span>
+        <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
+      </div>
     </div>
 
     <div class="combination">
@@ -43,7 +48,7 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="recipe.outcomeRaids < recipe.totalRaids" class="chance mt-font">
+        <span v-if="!recipe.isMastered && recipe.outcomeRaids < recipe.totalRaids" class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
       </div>
@@ -54,11 +59,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
+import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import { formatDiscoveryDate, formatOutcomeChance, formatOutcomeCount, formatRaidDuration } from './recipeFormatting'
 
 const props = defineProps<{ recipe: RaidRecipe }>()
+
+const outcomeCountTooltip = computed(() => {
+  const { isMastered, outcomeRaids } = props.recipe
+  const description = `Число походов по этому рецепту с таким результатом — ${outcomeRaids.toLocaleString('ru-RU')}.`
+  return isMastered ? `Освоенный рецепт.\n${description}` : description
+})
 
 const discoveredAt = computed(() => new Date(props.recipe.discoveredAt))
 const discovererUrl = computed(() => {
@@ -83,7 +95,7 @@ const discovererUrl = computed(() => {
 
   .metadata {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
     gap: 6px 12px;
     flex-wrap: wrap;
     margin-bottom: 8px;
@@ -96,13 +108,9 @@ const discovererUrl = computed(() => {
       gap: 2px 6px;
       overflow-wrap: anywhere;
 
-      time,
-      .count {
-        white-space: nowrap;
-      }
-
       time {
         color: #ddd0c5;
+        white-space: nowrap;
       }
 
       a {
@@ -113,6 +121,30 @@ const discovererUrl = computed(() => {
         &:hover {
           text-decoration: underline;
           text-underline-offset: 2px;
+        }
+      }
+    }
+
+    .raid-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-inline-start: auto;
+      white-space: nowrap;
+
+      .count {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: #714b3ba6;
+        font-weight: bold;
+
+        .mastered-mark {
+          width: 10px;
+          height: 10px;
+          fill: #b7e7aa;
         }
       }
     }
@@ -182,7 +214,7 @@ const discovererUrl = computed(() => {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
 
-      > * {
+      >* {
         grid-area: 1 / 1;
       }
 

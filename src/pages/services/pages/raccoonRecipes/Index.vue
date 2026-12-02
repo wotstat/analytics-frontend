@@ -9,7 +9,7 @@
           Если вы не угадали <strong>серверный рецепт</strong>, то енот принесёт
           <strong>случайный</strong> результат, который и записывался на сайт.
         </p>
-        <p>Теперь по умолчанию отображаются только проверенные рецепты.</p>
+        <p>Теперь по умолчанию отображаются только освоенные рецепты.</p>
         <br>
         <i>Приношу извинения тем, кто был введен в заблуждение</i>
       </section>
@@ -33,25 +33,25 @@
     <p v-else-if="recipes.data.length === 0" class="empty-results">Рецептов пока нет.</p>
     <template v-else>
       <div class="recipe-toolbar">
-        <h2>
-          Рецепты: <span>{{ filteredRecipes.length.toLocaleString('ru-RU') }}</span>
-        </h2>
-        <div class="controls">
-          <Checkbox
-            v-model="onlyMastered"
-            v-tooltip:masteredRecipes="masteredRecipesTooltip"
-            class="mastered-filter"
-            accent-color="#825438"
-            checkmark-color="#fff0db">
-            Только освоенные
-          </Checkbox>
-          <div class="sort">
-            <span>Сортировка</span>
-            <OptionsSelect
-              v-model="sort"
-              :options="recipeSortOptions"
-              align="right" />
-          </div>
+        <h2>Рецепты</h2>
+        <OptionButtons
+          v-model="recipeMode"
+          :options="recipeModes"
+          class="recipe-modes"
+          v-slot="{ option }">
+          <span
+            class="mode-label"
+            v-tooltip:recipeMode="recipeModeDetails[option].description">
+            {{ recipeModeDetails[option].label }}
+          </span>
+        </OptionButtons>
+        <span class="count">Всего: {{ filteredRecipes.length.toLocaleString('ru-RU') }}</span>
+        <div class="sort">
+          <span>Сортировка</span>
+          <OptionsSelect
+            v-model="sort"
+            :options="recipeSortOptions"
+            align="right" />
         </div>
       </div>
       <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
@@ -84,11 +84,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
-import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
+import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
 import { baseIngredientOptions, compareResourceOptions, getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
@@ -96,23 +96,41 @@ import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
 import { recipeRewardValue } from './rewardValue'
-import { recipeFilterParams, recipeSortOptions } from './utils/recipeFilterParams'
+import { recipeFilterParams, recipeModes, recipeSortOptions } from './utils/recipeFilterParams'
 import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
 
 const ingredientsPerRecipe = 3
 const recipePageSize = 50
 const recipeShiftPageSize = 300
-const masteredRecipesTooltip = 'Освоенные рецепты сработали как минимум дважды и во всех записанных походах дали одну и ту же награду. ' +
-  'Если вы не попадёте в рецепт, енот принесёт случайную награду.'
+const recipeModeDetails = {
+  mastered: {
+    label: 'Освоенные',
+    description: 'Рецепты, которые игра добавила в раздел «Освоенные».',
+  },
+  verified: {
+    label: 'Проверенные',
+    description: 'Рецепты, которые сработали как минимум дважды и во всех записанных походах дали одну и ту же награду.',
+  },
+  all: {
+    label: 'Все',
+    description: 'Все записанные варианты результатов, включая случайные награды.',
+  },
+}
 
 const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
 const {
   ingredients: selectedIngredients,
   match: ingredientMatchMode,
   rewards: selectedRewards,
-  onlyMastered,
+  mode: recipeModeParam,
+  onlyMastered: legacyOnlyMastered,
   sort,
 } = params
+
+const recipeMode = computed({
+  get: () => recipeModeParam.value ?? (legacyOnlyMastered.value ? 'mastered' : 'all'),
+  set: mode => patch({ mode: mode === 'mastered' ? undefined : mode, onlyMastered: true }),
+})
 
 const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
   cache: DEFAULT_CACHE,
@@ -191,11 +209,12 @@ const recipesMatchingIngredients = computed(() => {
 const filteredRecipes = computed(() => {
   const data = recipesMatchingIngredients.value
   const selection = activeRewards.value
-  const mastered = onlyMastered.value
-  if (selection.size === 0 && !mastered) return data
+  const mode = recipeMode.value
+  if (selection.size === 0 && mode === 'all') return data
 
-  return data.filter(({ outcomeRaids, totalRaids, rewards }) => {
-    if (mastered && (outcomeRaids <= 1 || outcomeRaids !== totalRaids)) return false
+  return data.filter(({ isMastered, outcomeRaids, totalRaids, rewards }) => {
+    if (mode === 'mastered' && !isMastered) return false
+    if (mode === 'verified' && (outcomeRaids <= 1 || outcomeRaids !== totalRaids)) return false
     return selection.size === 0 ||
       rewards.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))
   })
@@ -236,7 +255,7 @@ const recipeLimit = ref(recipePageSize)
 const visibleRecipes = computed(() => sortedRecipes.value.slice(0, recipeLimit.value))
 const remainingRecipes = computed(() => filteredRecipes.value.length - visibleRecipes.value.length)
 
-watch([params.region, selectedIngredients, ingredientMatchMode, selectedRewards, onlyMastered, sort], () => {
+watch([params.region, selectedIngredients, ingredientMatchMode, selectedRewards, recipeMode, sort], () => {
   recipeLimit.value = recipePageSize
 })
 
@@ -318,32 +337,47 @@ function loadMoreRecipes(event: MouseEvent) {
 .recipe-toolbar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 8px 12px;
   margin: 42px 0 16px;
 
   h2 {
     margin: 0;
     font-size: 17px;
-
-    span {
-      font-weight: normal;
-    }
   }
 
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 4px 16px;
-    margin-left: auto;
+  .count {
     color: #dec8b6;
     font-size: 13px;
+  }
 
-    .mastered-filter {
-      color: inherit;
+  .recipe-modes {
+    --option-buttons-wrap: nowrap;
+    --option-buttons-gap: 2px;
+    --option-button-height: 26px;
+    --option-button-padding: 0;
+    --option-button-font-size: 13px;
+
+    padding: 2px;
+    border-radius: 7px;
+    background: #1b1411a6;
+    border: 1px solid #8254387a;
+
+    :deep(.option) {
+      background: transparent;
+      color: #dec8b6;
+
+      &.active {
+        background: #70452f;
+        color: #fff0db;
+      }
+    }
+
+    .mode-label {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      padding: 0 8px;
     }
   }
 
@@ -351,6 +385,9 @@ function loadMoreRecipes(event: MouseEvent) {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
+    color: #dec8b6;
+    font-size: 13px;
   }
 
   .options-select {

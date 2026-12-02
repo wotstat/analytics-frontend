@@ -5,6 +5,7 @@ import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { baseIngredientOptions } from '../components/gameResource/resourceCatalog'
 
 export const ingredientMatchModes = ['any', 'all', 'only'] as const
+export const recipeModes = ['mastered', 'verified', 'all'] as const
 
 export const recipeSortOptions = [
   { value: 'newest', label: 'Сначала новые' },
@@ -29,6 +30,7 @@ export const recipeFilterParams = defineParams({
   }, [], { key: 'raccoonRecipes.ingredients' }),
   match: oneOfParam(ingredientMatchModes, 'all', { key: 'raccoonRecipes.match' }),
   rewards: setParam(stringSerializer, [], { key: 'raccoonRecipes.rewards' }),
+  mode: oneOfParam(recipeModes, undefined, { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
   onlyMastered: booleanParam(true, { label: 'only-mastered', key: 'raccoonRecipes.onlyMastered' }),
   sort: oneOfParam(recipeSortOptions.map(option => option.value), 'newest', { key: 'raccoonRecipes.sort' }),
 })
