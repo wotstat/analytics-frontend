@@ -19,15 +19,13 @@
   <PageLoader v-if="recipes.status === loading" />
   <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
   <p v-else-if="recipes.data.length === 0" class="state">Рецептов пока нет.</p>
-  <p v-else-if="filteredRecipes.length === 0" class="state">
-    Нет рецептов по выбранным фильтрам.
-  </p>
   <template v-else>
     <div class="recipe-toolbar">
       <span>Сортировка</span>
       <OptionsSelect v-model="sort" :options="recipeSortOptions" align="right" />
     </div>
-    <div class="recipe-list">
+    <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
+    <div v-else class="recipe-list">
       <RecipeCard v-for="recipe in sortedRecipes"
         :key="JSON.stringify(recipe.ingredients)"
         :recipe />
@@ -154,8 +152,10 @@ const sortedRecipes = computed(() => {
   .raccoon {
     position: absolute;
     top: -58px;
-    right: 12px;
+    right: 28px;
     width: 60px;
+    scale: 1.1;
+    transform-origin: center bottom;
     pointer-events: none;
   }
 
@@ -168,10 +168,14 @@ const sortedRecipes = computed(() => {
     column-gap: 24px;
 
     .raccoon {
-      position: static;
-      justify-self: center;
+      grid-column: 2 / 3;
+      grid-row: 1 / 2;
+      inset: 0;
       width: min(100%, 300px);
-      margin-top: -34px;
+      height: 100%;
+      margin-inline: auto;
+      object-fit: contain;
+      transform-origin: center;
     }
   }
 }
@@ -205,6 +209,14 @@ const sortedRecipes = computed(() => {
   @container content (width >=980px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.empty-results {
+  padding: 56px 10px 64px;
+  color: #eee0d5;
+  font-size: clamp(20px, 2.4cqw, 26px);
+  text-align: center;
+  font-weight: bold;
 }
 
 .state {
