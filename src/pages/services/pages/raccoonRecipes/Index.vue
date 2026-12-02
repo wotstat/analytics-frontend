@@ -171,12 +171,16 @@ function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
   return b.discoveredAt - a.discoveredAt
 }
 
+function comparePopularity(a: RaidRecipe, b: RaidRecipe) {
+  return b.outcomeRaids - a.outcomeRaids
+}
+
 const sortedRecipes = computed(() => {
   const data = [...filteredRecipes.value.keys()]
   const sortMode = sort.value
   if (sortMode === 'newest') return data.sort(compareDiscoveryDate)
   if (sortMode === 'popular') {
-    return data.sort((a, b) => b.outcomeRaids - a.outcomeRaids || compareDiscoveryDate(a, b))
+    return data.sort((a, b) => comparePopularity(a, b) || compareDiscoveryDate(a, b))
   }
 
   const selection = selectedRewards.value
@@ -187,13 +191,14 @@ const sortedRecipes = computed(() => {
 
   return valuedRecipes
     .sort((a, b) => {
+      const popularityOrder = comparePopularity(a.recipe, b.recipe)
       if (sortMode === 'duration') {
-        const durationOrder = a.recipe.baseDuration - b.recipe.baseDuration
-        if (durationOrder) return durationOrder
+        const order = a.recipe.baseDuration - b.recipe.baseDuration || popularityOrder
+        if (order) return order
       }
 
-      if (a.value === b.value) return compareDiscoveryDate(a.recipe, b.recipe)
-      return a.value > b.value ? -1 : 1
+      if (a.value !== b.value) return a.value > b.value ? -1 : 1
+      return popularityOrder || compareDiscoveryDate(a.recipe, b.recipe)
     })
     .map(({ recipe }) => recipe)
 })
