@@ -1,0 +1,54 @@
+[
+  {
+    "id": "legendary-container",
+    "sortOrder": 10,
+    "kind": "lootbox",
+    "tag": "ny_2027_tanks",
+    "label": "Легендарный контейнер",
+    "icon": "ny_2027_tanks.png"
+  },
+  {
+    "id": "new-year-container",
+    "sortOrder": 20,
+    "kind": "lootbox",
+    "tag": "ny_2027_big",
+    "label": "Новогодний контейнер",
+    "icon": "ny_2027_big.png"
+  },
+  {
+    "sortOrder": 25,
+    "kind": "lootbox",
+    "tag": "mtl_1_43",
+    "label": "Контейнер «Арсенал»",
+    "icon": "mtl_1_43.png"
+  },
+  {
+    "sortOrder": 190,
+    "kind": "currency",
+    "tag": "nyrfood",
+    "label": "Яблоко",
+    "icon": "nyrfood.png"
+  },
+  {
+    "sortOrder": 191,
+    "kind": "currency",
+    "tag": "nyrfun",
+    "label": "Расчёска",
+    "icon": "nyrfun.png"
+  },
+  {
+    "sortOrder": 192,
+    "kind": "currency",
+    "tag": "nyractiv",
+    "label": "Мячик",
+    "icon": "nyractiv.png"
+  },
+  {
+    "id": "universal-brochure",
+    "sortOrder": 420,
+    "kind": "crewBook",
+    "tag": "universalBrochure",
+    "label": "Универсальная брошюра",
+    "icon": "universalBrochure.png"
+  }
+]

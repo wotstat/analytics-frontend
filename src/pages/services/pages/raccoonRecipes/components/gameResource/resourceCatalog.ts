@@ -1,11 +1,9 @@
 import { crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
 import ingredientCatalog from './ingredients/ingredients.json'
-import legendaryContainer from './rewards/ny_2027_tanks.png'
-import newYearContainer from './rewards/ny_2027_big.png'
-import universalBrochure from './rewards/universalBrochure.png'
+import rewardCatalog from './rewards/rewards.json'
 
 type ResourceEntry = {
-  id: string
+  id?: string
   sortOrder: number
   kind: string
   tag: string
@@ -23,7 +21,7 @@ export type ResourceFilterOption = {
   label: string
 }
 
-const ingredientIcons = import.meta.glob<string>('./ingredients/*.png', {
+const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './rewards/*.png'], {
   eager: true,
   import: 'default',
 })
@@ -46,20 +44,12 @@ const resources: ResourceEntry[] = [
     tag,
     variant,
     label,
-    icon: ingredientIcons[`./ingredients/${icon}`],
+    icon: resourceIcons[`./ingredients/${icon}`],
   })),
-  {
-    id: 'legendary-container', sortOrder: 10, kind: 'lootbox', tag: 'ny_2027_tanks',
-    label: 'Легендарный контейнер', icon: legendaryContainer,
-  },
-  {
-    id: 'new-year-container', sortOrder: 20, kind: 'lootbox', tag: 'ny_2027_big',
-    label: 'Новогодний контейнер', icon: newYearContainer,
-  },
-  {
-    id: 'universal-brochure', sortOrder: 420, kind: 'crewBook', tag: 'universalBrochure',
-    label: 'Универсальная брошюра', icon: universalBrochure,
-  },
+  ...rewardCatalog.map(({ icon, ...resource }) => ({
+    ...resource,
+    icon: resourceIcons[`./rewards/${icon}`],
+  })),
 ]
 
 const resourceIdByKey = new Map(resources.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
