@@ -23,18 +23,39 @@
     <p v-else-if="recipes.data.length === 0" class="empty-results">Рецептов пока нет.</p>
     <template v-else>
       <div class="recipe-toolbar">
-        <span>Сортировка</span>
-        <OptionsSelect
-          v-model="sort"
-          :options="recipeSortOptions"
-          align="right" />
+        <h2>
+          Рецепты: <span>{{ filteredRecipes.length.toLocaleString('ru-RU') }}</span>
+        </h2>
+        <div class="controls">
+          <Checkbox
+            v-model="onlyMastered"
+            v-tooltip:masteredRecipes="masteredRecipesTooltip"
+            class="mastered-filter"
+            accent-color="#825438"
+            checkmark-color="#fff0db">
+            Только освоенные
+          </Checkbox>
+          <div class="sort">
+            <span>Сортировка</span>
+            <OptionsSelect
+              v-model="sort"
+              :options="recipeSortOptions"
+              align="right" />
+          </div>
+        </div>
       </div>
       <p v-if="filteredRecipes.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <div v-else class="recipe-list">
-        <RecipeCard v-for="recipe in sortedRecipes"
+        <RecipeCard v-for="recipe in visibleRecipes"
           :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
           :recipe />
       </div>
+      <button v-if="remainingRecipes > 0"
+        class="load-more"
+        type="button"
+        @click="loadMoreRecipes">
+        Загрузить ещё {{ Math.min(recipePageSize, remainingRecipes) }}
+      </button>
     </template>
   </div>
 
@@ -51,8 +72,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
+import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
@@ -68,8 +90,19 @@ import { recipeFilterParams, recipeSortOptions } from './utils/recipeFilterParam
 import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
 
 const ingredientsPerRecipe = 3
+const recipePageSize = 50
+const recipeShiftPageSize = 300
+const masteredRecipesTooltip = 'Освоенные рецепты сработали как минимум дважды и во всех записанных походах дали одну и ту же награду. ' +
+  'Если вы не попадёте в рецепт, енот принесёт случайную награду.'
+
 const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
-const { ingredients: selectedIngredients, match: ingredientMatchMode, rewards: selectedRewards, sort } = params
+const {
+  ingredients: selectedIngredients,
+  match: ingredientMatchMode,
+  rewards: selectedRewards,
+  onlyMastered,
+  sort,
+} = params
 
 const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
   cache: DEFAULT_CACHE,
@@ -148,10 +181,14 @@ const recipesMatchingIngredients = computed(() => {
 const filteredRecipes = computed(() => {
   const data = recipesMatchingIngredients.value
   const selection = activeRewards.value
-  if (selection.size === 0) return data
+  const mastered = onlyMastered.value
+  if (selection.size === 0 && !mastered) return data
 
-  return data.filter(({ rewards }) =>
-    rewards.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant))))
+  return data.filter(({ outcomeRaids, totalRaids, rewards }) => {
+    if (mastered && (outcomeRaids <= 1 || outcomeRaids !== totalRaids)) return false
+    return selection.size === 0 ||
+      rewards.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))
+  })
 })
 
 function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
@@ -181,6 +218,18 @@ const sortedRecipes = computed(() => {
     })
     .map(({ recipe }) => recipe)
 })
+
+const recipeLimit = ref(recipePageSize)
+const visibleRecipes = computed(() => sortedRecipes.value.slice(0, recipeLimit.value))
+const remainingRecipes = computed(() => filteredRecipes.value.length - visibleRecipes.value.length)
+
+watch([params.region, selectedIngredients, ingredientMatchMode, selectedRewards, onlyMastered, sort], () => {
+  recipeLimit.value = recipePageSize
+})
+
+function loadMoreRecipes(event: MouseEvent) {
+  recipeLimit.value += event.shiftKey ? recipeShiftPageSize : recipePageSize
+}
 </script>
 
 <style scoped lang="scss">
@@ -238,12 +287,41 @@ const sortedRecipes = computed(() => {
 
 .recipe-toolbar {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin: 34px 0 12px;
-  color: #dec8b6;
-  font-size: 13px;
+  margin: 42px 0 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+
+    span {
+      font-weight: normal;
+    }
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px 16px;
+    margin-left: auto;
+    color: #dec8b6;
+    font-size: 13px;
+
+    .mastered-filter {
+      color: inherit;
+    }
+  }
+
+  .sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
   .options-select {
     --options-select-background: #39251d;
@@ -266,6 +344,19 @@ const sortedRecipes = computed(() => {
     &:has(> :nth-child(3)) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+}
+
+.load-more {
+  margin: 16px auto 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background-color: #39251d;
+  color: #fff0db;
+  font-size: 14px;
+
+  &:hover {
+    background-color: #542d1b;
   }
 }
 
