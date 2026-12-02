@@ -122,13 +122,13 @@ const discovererUrl = computed(() => {
     .ingredient,
     .reward,
     .equals {
-      height: clamp(54px, 15cqw, 81px);
+      height: clamp(50px, 14cqw, 75px);
     }
 
     .ingredient,
     .reward {
       display: grid;
-      grid-template: minmax(0, 1fr) / min(100%, clamp(72px, 20cqw, 108px));
+      grid-template: minmax(0, 1fr) / min(100%, clamp(68px, 18.5cqw, 100px));
       justify-content: center;
     }
 
