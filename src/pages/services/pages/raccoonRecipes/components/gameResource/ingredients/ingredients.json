@@ -99,7 +99,7 @@
     "tag": "booster_xp",
     "time": 3600,
     "value": 100,
-    "label": "Личный резерв к боевому опыту",
+    "label": "Улучшенный личный резерв (+100% к боевому опыту на 1 час)",
     "icon": "booster_xp.png",
     "options": [
       { "componentId": 33, "amount": 1 },
@@ -144,7 +144,7 @@
     "id": "xp-directive-1",
     "kind": "item",
     "tag": "xpDirectivesBattleBooster1",
-    "label": "Руководство по тактике, тип 1",
+    "label": "Экономическая инструкция «Руководство по тактике, тип 1» (+50% к боевому опыту за 1 бой)",
     "icon": "xpDirectivesBattleBooster1.png",
     "options": [{ "componentId": 57, "amount": 3 }]
   },

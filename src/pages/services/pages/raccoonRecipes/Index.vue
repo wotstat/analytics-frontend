@@ -8,13 +8,19 @@
       :can-match-all
       @update:model-value="updateIngredients" />
     <img src="./raccoon/raid.webp" alt="" class="raccoon">
+    <ResourceFilter v-if="rewardOptions.length > 0"
+      v-model="selectedRewards"
+      heading="Результаты"
+      :options="rewardOptions"
+      show-names
+      class="reward-filter" />
   </div>
 
   <PageLoader v-if="recipes.status === loading" />
   <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
   <p v-else-if="recipes.data.length === 0" class="state">Рецептов пока нет.</p>
   <p v-else-if="filteredRecipes.length === 0" class="state">
-    Нет рецептов с выбранными ингредиентами.
+    Нет рецептов по выбранным фильтрам.
   </p>
   <div v-else class="recipe-list">
     <RecipeCard v-for="recipe in filteredRecipes"
@@ -30,9 +36,10 @@ import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
-import { resourceKey } from './components/gameResource/resourceCatalog'
+import { getResource, resourceKey, rewardFilterId, type ResourceFilterOption } from './components/gameResource/resourceCatalog'
 import IngredientFilter from './components/ingredientFilter/IngredientFilter.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
+import ResourceFilter from './components/resourceFilter/ResourceFilter.vue'
 import { recipesQuery, type RaidRecipe } from './data/recipesQuery'
 import { recipeFilterParams } from './recipeFilterParams'
 
@@ -42,8 +49,8 @@ const recipes = queryAsync<RaidRecipe>(recipesQuery, {
 })
 
 const ingredientsPerRecipe = 3
-const { params: { ingredients: selectedIngredients, match: ingredientMatchMode }, patch } =
-  useQueryStorage(recipeFilterParams, { history: 'push' })
+const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' })
+const { ingredients: selectedIngredients, match: ingredientMatchMode, rewards: selectedRewards } = params
 
 const canMatchAll = computed(() => selectedIngredients.value.size <= ingredientsPerRecipe)
 
@@ -61,7 +68,22 @@ watch([selectedIngredients, ingredientMatchMode], ([ingredients, mode]) => {
   if (match !== mode) patch({ match }, { history: 'replace' })
 }, { immediate: true })
 
-const filteredRecipes = computed(() => {
+const rewardOptions = computed(() => {
+  const options = new Map<string, ResourceFilterOption>()
+  for (const recipe of recipes.value.data) {
+    for (const outcome of recipe.outcomes) {
+      for (const [kind, tag, , , , variant] of outcome) {
+        const key = rewardFilterId(kind, tag, variant)
+        if (options.has(key)) continue
+        const { label } = getResource(tag, kind, variant)
+        options.set(key, { key, kind, tag, variant, label })
+      }
+    }
+  }
+  return [...options.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+})
+
+const recipesMatchingIngredients = computed(() => {
   const { data } = recipes.value
   const selection = selectedIngredients.value
   if (selection.size === 0) return data
@@ -75,6 +97,15 @@ const filteredRecipes = computed(() => {
     return mode === 'all' || keys.every(key => selection.has(key))
   })
 })
+
+const filteredRecipes = computed(() => {
+  const data = recipesMatchingIngredients.value
+  const selection = selectedRewards.value
+  if (selection.size === 0 || !rewardOptions.value.some(option => selection.has(option.key))) return data
+
+  return data.filter(recipe => recipe.outcomes.some(outcome =>
+    outcome.some(([kind, tag, , , , variant]) => selection.has(rewardFilterId(kind, tag, variant)))))
+})
 </script>
 
 <style scoped lang="scss">
@@ -82,6 +113,7 @@ const filteredRecipes = computed(() => {
   position: relative;
   display: grid;
   align-items: start;
+  row-gap: 20px;
   margin-bottom: 18px;
   margin-top: 20px;
 
@@ -93,9 +125,13 @@ const filteredRecipes = computed(() => {
     pointer-events: none;
   }
 
+  .reward-filter {
+    grid-column: 1 / -1;
+  }
+
   @container content (width >=680px) {
     grid-template-columns: minmax(0, 1fr) min(31%, 315px);
-    gap: 24px;
+    column-gap: 24px;
 
     .raccoon {
       position: static;

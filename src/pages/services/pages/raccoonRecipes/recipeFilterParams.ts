@@ -1,4 +1,5 @@
 import { oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
+import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { ingredientOptions } from './components/gameResource/resourceCatalog'
 
@@ -23,4 +24,5 @@ export const recipeFilterParams = defineParams({
     },
   }, [], { key: 'raccoonRecipes.ingredients' }),
   match: oneOfParam(ingredientMatchModes, 'all', { key: 'raccoonRecipes.match' }),
+  rewards: setParam(stringSerializer, [], { key: 'raccoonRecipes.rewards' }),
 })

@@ -5,6 +5,7 @@ import newYearContainer from './rewards/ny_2027_big.png'
 import universalBrochure from './rewards/universalBrochure.png'
 
 type ResourceEntry = {
+  id: string
   kind: string
   tag: string
   variant?: string
@@ -12,31 +13,43 @@ type ResourceEntry = {
   icon: string
 }
 
+export type ResourceFilterOption = {
+  key: string
+  kind: string
+  tag: string
+  variant?: string
+  label: string
+}
+
 const ingredientIcons = import.meta.glob<string>('./ingredients/*.png', {
   eager: true,
   import: 'default',
 })
 
-export const ingredientOptions = ingredientCatalog.map(({ id, kind, tag, variant }) => ({
+export const ingredientOptions = ingredientCatalog.map(({ id, kind, tag, variant, label }) => ({
   id,
   key: resourceKey(kind, tag, variant),
   kind,
   tag,
   variant,
+  label,
 }))
 
 const resources: ResourceEntry[] = [
-  ...ingredientCatalog.map(({ kind, tag, variant, label, icon }) => ({
+  ...ingredientCatalog.map(({ id, kind, tag, variant, label, icon }) => ({
+    id,
     kind,
     tag,
     variant,
     label,
     icon: ingredientIcons[`./ingredients/${icon}`],
   })),
-  { kind: 'lootbox', tag: 'ny_2027_tanks', label: 'Легендарный контейнер', icon: legendaryContainer },
-  { kind: 'lootbox', tag: 'ny_2027_big', label: 'Новогодний контейнер', icon: newYearContainer },
-  { kind: 'crewBook', tag: 'universalBrochure', label: 'Универсальная брошюра', icon: universalBrochure },
+  { id: 'legendary-container', kind: 'lootbox', tag: 'ny_2027_tanks', label: 'Легендарный контейнер', icon: legendaryContainer },
+  { id: 'new-year-container', kind: 'lootbox', tag: 'ny_2027_big', label: 'Новогодний контейнер', icon: newYearContainer },
+  { id: 'universal-brochure', kind: 'crewBook', tag: 'universalBrochure', label: 'Универсальная брошюра', icon: universalBrochure },
 ]
+
+const resourceIdByKey = new Map(resources.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
 
 const resourceNames: Record<string, string> = {
   xp: 'Боевой опыт',
@@ -67,6 +80,15 @@ export function getResource(tag: string, kind?: string, variant?: string) {
 
 export function resourceKey(kind: string, tag: string, variant = '') {
   return `${kind}/${tag}/${variant}`
+}
+
+export function rewardFilterId(kind: string, tag: string, variant: string) {
+  const id = resourceIdByKey.get(resourceKey(kind, tag, variant))
+  if (id !== undefined) return id
+
+  const parts = variant ? [kind, tag, variant] : [kind, tag]
+  const slug = parts.map(part => encodeURIComponent(part).replaceAll('-', '%2D')).join('-')
+  return `reward-${slug}`
 }
 
 export function formatResourceAmount(amount: string | number | undefined, isCurrency: boolean) {
