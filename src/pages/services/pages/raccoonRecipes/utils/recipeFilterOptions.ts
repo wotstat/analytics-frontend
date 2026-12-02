@@ -11,6 +11,7 @@ export type FilterResource = {
   label: string
   category: string
   isCurrency: boolean
+  isPremiumAccount: boolean
   amounts: string[]
   tiles: FilterResourceTile[]
 }
@@ -51,20 +52,21 @@ function resourceCategory(kind: string, tag: string, overlayKind?: string) {
 
 const amountOrder = new Intl.Collator('ru-RU', { numeric: true })
 
-export function quantityLabel(amount: string | undefined, isCurrency: boolean, compact = false) {
+export function quantityLabel(amount: string | undefined, resource: Pick<FilterResource, 'isCurrency' | 'isPremiumAccount'>, compact = false) {
   if (amount === undefined) return 'Любое'
-  return formatResourceAmount(amount, isCurrency, { showSingle: true, compactMillions: compact })
+  return formatResourceAmount(amount, resource, { showSingle: true, compactMillions: compact })
 }
 
-function resourceTiles(id: string, amounts: readonly string[], isCurrency: boolean): FilterResourceTile[] {
+function resourceTiles(resource: Pick<FilterResource, 'id' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
+  const { id } = resource
   if (amounts.length <= 1) {
     const [amount] = amounts
     return [{ key: filterOptionKey(id, amount), amount }]
   }
 
   return [
-    { key: id, quantityLabel: quantityLabel(undefined, isCurrency) },
-    ...amounts.map(amount => ({ key: filterOptionKey(id, amount), amount, quantityLabel: quantityLabel(amount, isCurrency) })),
+    { key: id, quantityLabel: quantityLabel(undefined, resource) },
+    ...amounts.map(amount => ({ key: filterOptionKey(id, amount), amount, quantityLabel: quantityLabel(amount, resource) })),
   ]
 }
 
@@ -83,11 +85,11 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
       return
     }
 
-    const { label, sortOrder, isCurrency, overlay } = getResource(tag, kind, variant)
+    const { label, sortOrder, isCurrency, isPremiumAccount, overlay } = getResource(tag, kind, variant)
     entries.set(id, {
-      id, kind, tag, variant, sortOrder, isCurrency,
+      id, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
       label: label || tag || 'Неизвестный ресурс',
-      category: resourceCategory(kind, tag, overlay?.kind),
+      category: isPremiumAccount ? 'Премиум аккаунт' : resourceCategory(kind, tag, overlay?.kind),
       amounts: new Set([amount]),
     })
   }
@@ -108,7 +110,7 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
   const resourcesById = new Map<string, FilterResource>()
   for (const { amounts, sortOrder, ...entry } of sortedEntries) {
     const sortedAmounts = [...amounts].filter(isFilterAmount).sort(amountOrder.compare)
-    const resource = { ...entry, amounts: sortedAmounts, tiles: resourceTiles(entry.id, sortedAmounts, entry.isCurrency) }
+    const resource = { ...entry, amounts: sortedAmounts, tiles: resourceTiles(entry, sortedAmounts) }
     resourcesById.set(resource.id, resource)
   }
 

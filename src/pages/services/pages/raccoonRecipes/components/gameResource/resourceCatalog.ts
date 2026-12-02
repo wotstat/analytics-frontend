@@ -1,4 +1,4 @@
-import { crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
+import { countLocalize, crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
 import ingredientCatalog from './ingredients/ingredients.json'
 import rewardCatalog from './rewards/rewards.json'
 import Modernized1 from './overlays/modernized_1.png'
@@ -54,7 +54,6 @@ const otherResources: Partial<Record<string, { label: string, sortOrder: number 
   eventCoin: { label: 'Праздничные жетоны', sortOrder: 170 },
   bpcoin: { label: 'Жетоны боевого пропуска', sortOrder: 180 },
   premium: { label: 'Дни премиум аккаунта', sortOrder: 610 },
-  premiumPlus: { label: 'Дни танкового премиум аккаунта', sortOrder: 620 },
   premiumVip: { label: 'Дни премиум аккаунта VIP', sortOrder: 630 },
   slots: { label: 'Слоты в Ангаре', sortOrder: 640 },
   berths: { label: 'Койки в Казарме', sortOrder: 650 },
@@ -69,6 +68,7 @@ const sortOrderByKind: Partial<Record<string, number>> = {
   equip: 399,
   crewBook: 499,
   item: 599,
+  customization: 669,
   resource: 699,
 }
 
@@ -77,12 +77,14 @@ const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits
 
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResource(tag, kind, variant)
+  const resourceKind = resource?.kind ?? kind
 
   return {
     label: resource?.label ?? resourceName(kind, tag),
     icon: resource?.icon,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
-    isCurrency: (resource?.kind ?? kind) === 'currency',
+    isCurrency: resourceKind === 'currency',
+    isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),
     sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
 }
@@ -110,15 +112,17 @@ export function resourceFilterId(kind: string, tag: string, variant: string) {
 
 export function formatResourceAmount(
   amount: string | number | undefined,
-  isCurrency: boolean,
+  { isCurrency, isPremiumAccount }: { isCurrency: boolean, isPremiumAccount: boolean },
   { showSingle = false, compactMillions = false } = {},
 ) {
   if (amount === undefined) return ''
   const text = String(amount)
-  if (text === '1' && !showSingle) return ''
+  if (text === '1' && !showSingle && !isPremiumAccount) return ''
   if (!/^\d+$/.test(text)) return text
 
   const value = BigInt(text)
+  if (isPremiumAccount) return `${numberFormatter.format(value)} ${countLocalize(Number(value), 'день', 'дня', 'дней')}`
+
   const prefix = isCurrency ? '' : 'x'
   if (compactMillions && value >= 1_000_000n) {
     return `${prefix}${millionsFormatter.format(Number(value) / 1_000_000)}M`

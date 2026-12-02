@@ -76,6 +76,21 @@
     "icon": "universalBrochure.png"
   },
   {
+    "sortOrder": 620,
+    "kind": "resource",
+    "tag": "premiumPlus",
+    "label": "Танковый премиум аккаунт",
+    "icon": "premium_plus_universal.png"
+  },
+  {
+    "sortOrder": 660,
+    "kind": "customization",
+    "tag": "#vehicle_customization:NY27_Decal_07_147/name",
+    "variant": "projectionDecal",
+    "label": "Козёл в огне",
+    "icon": "NY27_Decal_07_147_preview.png"
+  },
+  {
     "sortOrder": 660,
     "kind": "customization",
     "tag": "#vehicle_customization:NY27_Decal_08_147/name",

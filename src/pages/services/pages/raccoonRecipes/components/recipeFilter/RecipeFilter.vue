@@ -139,7 +139,7 @@ const slots = computed(() => [...ingredients.value, rewards.value].map((value, i
       key,
       resource,
       amount: multipleAmounts ? undefined : resource.tiles[0].amount,
-      quantityLabel: showQuantityLabel ? quantityLabel(amount, resource.isCurrency, compact) : undefined,
+      quantityLabel: showQuantityLabel ? quantityLabel(amount, resource, compact) : undefined,
       centerQuantity: multipleAmounts && amount === undefined,
     }
   })

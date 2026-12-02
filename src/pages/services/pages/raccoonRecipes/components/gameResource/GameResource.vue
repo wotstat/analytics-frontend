@@ -40,7 +40,7 @@ const props = defineProps<{
 }>()
 
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
-const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value.isCurrency))
+const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value))
 </script>
 
 <style scoped lang="scss">

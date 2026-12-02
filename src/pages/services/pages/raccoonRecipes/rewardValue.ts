@@ -55,12 +55,15 @@ const estimatedSilverByKind: Record<string, bigint> = {
   vehicle: 1000n * silverPerGold,
 }
 
-function silverPerUnit(kind: string, tag: string, variant: string) {
+function rewardValueInSilver(kind: string, tag: string, variant: string, amount: bigint) {
   if (kind === 'itemCompensation' || kind === 'vehicleCompensation') {
     const currency = variant.slice(variant.lastIndexOf(':') + 1)
-    return silverPerReward.currency[currency] ?? 0n
+    return amount * (silverPerReward.currency[currency] ?? 0n)
   }
-  return silverPerReward[kind]?.[tag] ?? estimatedSilverByKind[kind] ?? 0n
+  // Трёхдневный пакет танкового премиума стоит 650 золота.
+  if (kind === 'resource' && tag === 'premiumPlus' && amount === 3n) return 650n * silverPerGold
+
+  return amount * (silverPerReward[kind]?.[tag] ?? estimatedSilverByKind[kind] ?? 0n)
 }
 
 export function recipeRewardValue(rewards: readonly RaidResource[], selection: ReadonlySet<string>) {
@@ -73,7 +76,7 @@ export function recipeRewardValue(rewards: readonly RaidResource[], selection: R
     if (!/^\d+$/.test(amount)) continue
 
     const count = BigInt(amount)
-    value += sortByAmount ? count : count * silverPerUnit(kind, tag, variant)
+    value += sortByAmount ? count : rewardValueInSilver(kind, tag, variant, count)
   }
 
   return value
