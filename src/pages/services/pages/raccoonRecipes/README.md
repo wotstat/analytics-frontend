@@ -1,6 +1,6 @@
 # Рецепты енота
 
-Сервис `/services/raccoon-recipes` показывает рецепты общего теста 1.47. [Страница](Index.vue), [запрос](utils/recipesQuery.ts).
+Сервис `/services/raccoon-recipes` показывает рецепты новогоднего сезона 2027. [Страница](Index.vue), [запрос](utils/recipesQuery.ts).
 
 Дата открытия соответствует времени приёма первой записи о рецепте в ClickHouse.
 

@@ -20,7 +20,7 @@
 
     <PageLoader v-if="recipes.status === loading" />
     <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
-    <p v-else-if="recipes.data.length === 0" class="state">Рецептов пока нет.</p>
+    <p v-else-if="recipes.data.length === 0" class="empty-results">Рецептов пока нет.</p>
     <template v-else>
       <div class="recipe-toolbar">
         <span>Сортировка</span>
