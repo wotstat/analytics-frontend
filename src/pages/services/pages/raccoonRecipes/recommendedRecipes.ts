@@ -22,6 +22,14 @@ const recommendations = [
     ingredients: [retrainingForms, retrainingForms, retrainingForms],
     rewards: [['currency', 'freeXP', '100000']],
   },
+  {
+    ingredients: [
+      ['currency', 'crystal', '250'],
+      ['currency', 'freeXP', '50000'],
+      ['currency', 'gold', '2000'],
+    ],
+    rewards: [['token', 'nyLootboxFragment', '1']],
+  },
 ] satisfies { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }[]
 
 function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }) {
