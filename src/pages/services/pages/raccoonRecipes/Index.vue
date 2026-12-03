@@ -3,22 +3,34 @@
 
   <div class="raccoon-recipes-body">
     <div class="raccoon-recipes-filters">
-      <section class="warning">
-        <h2>ВНИМАНИЕ!</h2>
+      <section class="info warning">
         <p>
-          Если вы не угадали <strong>серверный рецепт</strong>, то енот принесёт
-          <strong>случайный</strong> результат, который и записывался на сайт.
+          Есть два вида рецептов:
+        <ul>
+          <li><b>Гарантированные</b> - всегда дают один и тот же результат</li>
+          <li><b>Случайные</b> - могут давать разные результаты из списка с определённым шансом</li>
+        </ul>
         </p>
-        <p>Теперь по умолчанию отображаются только проверенные рецепты.</p>
-        <br>
-        <i>Приношу извинения тем, кто был введен в заблуждение</i>
+        <i>Если случайный рецепт открывался мало раз, то его шансы могут иметь большую погрешность</i>
       </section>
-      <RecipeFilter
-        v-model:ingredients="selectedIngredients"
-        v-model:rewards="selectedRewards"
-        :ingredient-options
-        :reward-options
-        :empty-rewards-label="emptyRewardsLabel" />
+      <section class="filters">
+        <div class="heading">
+          <h2>Фильтры</h2>
+          <TipBubbleText
+            ref="filterTip"
+            bubble-key="raccoon-recipes-filter-slots"
+            text="Нажмите на ячейку, чтобы выбрать фильтры."
+            :show-bubble="{ type: 'after-open', count: 3 }"
+            :auto-extend="{ type: 'after-show-bubble', count: 3, interactSnooze: 1 }" />
+        </div>
+        <RecipeFilter
+          v-model:ingredients="selectedIngredients"
+          v-model:rewards="selectedRewards"
+          :ingredient-options
+          :reward-options
+          :empty-rewards-label="emptyRewardsLabel"
+          @slot-click="filterTip?.accept()" />
+      </section>
       <RaccoonMascot class="raccoon" />
     </div>
 
@@ -89,9 +101,13 @@
       <p>Рецепты с одним набором ингредиентов</p>
       <dl>
         <dt>Всегда один результат</dt>
-        <dd>от <RaidCountBadge :count="verifiedSameRewardMinRaids" /></dd>
+        <dd>от
+          <RaidCountBadge :count="verifiedSameRewardMinRaids" />
+        </dd>
         <dt>Результаты различаются</dt>
-        <dd>от <RaidCountBadge :count="verifiedMixedRewardMinRaids" /></dd>
+        <dd>от
+          <RaidCountBadge :count="verifiedMixedRewardMinRaids" />
+        </dd>
       </dl>
     </div>
   </DefineVerifiedTooltip>
@@ -109,13 +125,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, ref, useTemplateRef, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
 import { DISCORD_URL } from '@/shared/external/externalUrl'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
+import TipBubbleText from '@/shared/ui/tipBubble/TipBubbleText.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
@@ -137,6 +154,11 @@ const recipeShiftPageSize = 300
 const verifiedSameRewardMinRaids = 3
 const verifiedMixedRewardMinRaids = 5
 const { DefineTooltip: DefineVerifiedTooltip, vTooltipTarget: vVerifiedTooltip } = defineTooltip()
+const filterTip = useTemplateRef('filterTip')
+
+onActivated(() => filterTip.value?.display())
+onDeactivated(() => filterTip.value?.hide())
+
 const recipeModeDetails = {
   recommended: {
     label: 'Рекомендации',
@@ -371,19 +393,30 @@ function loadMoreRecipes(event: MouseEvent) {
     }
   }
 
-  .warning {
+  .info {
     grid-column: 1;
     color: #eee0d5;
-    font-size: 14px;
+    font-size: 16px;
 
-    h2 {
-      margin: 0 0 10px;
-      color: #ffd49c;
-      font-size: 17px;
+    ul {
+      margin: 10px;
+      padding-left: 25px;
     }
+  }
 
-    p+p {
-      margin-top: 6px;
+  .filters {
+    grid-column: 1;
+
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+
+      h2 {
+        margin: 0;
+        font-size: 17px;
+      }
     }
   }
 

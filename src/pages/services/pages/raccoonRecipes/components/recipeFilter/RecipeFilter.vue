@@ -132,6 +132,7 @@ const props = defineProps<{
 }>()
 const ingredients = defineModel<IngredientSlots>('ingredients', { required: true })
 const rewards = defineModel<Set<string>>('rewards', { required: true })
+const emit = defineEmits<{ slotClick: [] }>()
 
 const previewLimit = 4
 const rewardSlot = 3
@@ -180,6 +181,7 @@ function toggleSlot(index: number, event: MouseEvent) {
   activeSlot.value = index
   target.value = event.currentTarget as HTMLButtonElement
   open.value = shouldOpen
+  emit('slotClick')
 }
 
 function updateSelection(index: number, selection: Set<string>) {
