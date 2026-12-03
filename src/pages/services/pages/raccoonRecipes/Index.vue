@@ -170,6 +170,7 @@ const selectedIngredients = computed({
 
 const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
   cache: DEFAULT_CACHE,
+  proxyCache: true,
   settings: { max_execution_time: 10, max_rows_to_read: '100000' },
 })
 
