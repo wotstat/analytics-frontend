@@ -87,7 +87,7 @@
     "kind": "customization",
     "tag": "#vehicle_customization:NY27_Decal_07_147/name",
     "variant": "projectionDecal",
-    "label": "Козёл в огне",
+    "label": "Декаль: Козёл в огне",
     "icon": "NY27_Decal_07_147_preview.png"
   },
   {
@@ -95,7 +95,7 @@
     "kind": "customization",
     "tag": "#vehicle_customization:NY27_Decal_08_147/name",
     "variant": "projectionDecal",
-    "label": "Матрас, шестёрка и семёрка",
+    "label": "Декаль: Матрас, шестёрка и семёрка",
     "icon": "NY27_Decal_08_147_preview.png"
   }
 ]
