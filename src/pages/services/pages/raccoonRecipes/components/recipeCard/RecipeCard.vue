@@ -308,6 +308,7 @@ const discovererUrl = computed(() => {
       }
 
       .compact-reward {
+        --resource-picture-offset: 0px;
         --resource-quantity-margin-bottom: 0px;
 
         display: flex;

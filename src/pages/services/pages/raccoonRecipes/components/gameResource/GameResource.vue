@@ -73,6 +73,10 @@ const nameTooltip = computed(() => ({
     width: 100%;
     height: 100%;
 
+    &:has(+ .quantity) {
+      translate: 0 var(--resource-picture-offset, -3px);
+    }
+
     .artwork {
       display: block;
       width: 100%;
@@ -113,14 +117,9 @@ const nameTooltip = computed(() => ({
     }
 
     &.gold,
-    &.credits {
-      scale: 1.15;
-      transform: translateY(-2%);
-    }
-
+    &.credits,
     &.nyLootboxFragment {
       scale: 1.15;
-      transform: translateY(-2%);
     }
 
     &.recertificationForm {
@@ -157,10 +156,6 @@ const nameTooltip = computed(() => ({
 
     &.customization {
       scale: 1.5;
-    }
-
-    &.universalBook {
-      transform: translateY(5%);
     }
   }
 

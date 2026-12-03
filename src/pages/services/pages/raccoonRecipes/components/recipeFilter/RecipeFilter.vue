@@ -345,6 +345,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
       }
 
       &:not(.multiple) .preview {
+        --resource-picture-offset: -8%;
         --resource-quantity-font-size: clamp(13px, 1.65cqw, 18px);
         --resource-quantity-margin-bottom: 8%;
         --resource-quantity-shadow: 0 1px 3px #140b07, 0 2px 6px #140b07;
@@ -363,10 +364,6 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
         :deep(.picture) {
           scale: 1.2;
-        }
-
-        :deep(.picture:has(+ .quantity)) {
-          translate: 0 -8%;
         }
       }
 
@@ -489,10 +486,6 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
       &.selected {
         background-color: #70452fa6;
-      }
-
-      :deep(.picture) {
-        transform: translateY(-3px);
       }
 
       .checkmark {
