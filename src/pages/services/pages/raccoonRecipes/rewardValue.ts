@@ -55,7 +55,7 @@ const estimatedSilverByKind: Record<string, bigint> = {
   vehicle: 1000n * silverPerGold,
 }
 
-function rewardValueInSilver(kind: string, tag: string, variant: string, amount: bigint) {
+function resourceValueInSilver(kind: string, tag: string, variant: string, amount: bigint) {
   if (kind === 'itemCompensation' || kind === 'vehicleCompensation') {
     const currency = variant.slice(variant.lastIndexOf(':') + 1)
     return amount * (silverPerReward.currency[currency] ?? 0n)
@@ -66,17 +66,29 @@ function rewardValueInSilver(kind: string, tag: string, variant: string, amount:
   return amount * (silverPerReward[kind]?.[tag] ?? estimatedSilverByKind[kind] ?? 0n)
 }
 
-export function recipeRewardValue(rewards: readonly RaidResource[], selection: ReadonlySet<string>) {
-  const sortByAmount = new Set([...selection].map(key => splitFilterOptionKey(key).id)).size === 1
+function parseAmount(amount: string) {
+  return /^\d+$/.test(amount) ? BigInt(amount) : 0n
+}
+
+export function recipeIngredientCost(ingredients: readonly RaidResource[]) {
+  let cost = 0n
+  for (const [kind, tag, amount, , , variant] of ingredients) {
+    const value = resourceValueInSilver(kind, tag, variant, parseAmount(amount))
+    if (value === 0n) return 0n
+    cost += value
+  }
+  return cost
+}
+
+export function recipeRewardValue(rewards: readonly RaidResource[], selection: ReadonlySet<string>, { inSilver = false } = {}) {
+  const sortByAmount = !inSilver && new Set([...selection].map(key => splitFilterOptionKey(key).id)).size === 1
   let value = 0n
 
   for (const reward of rewards) {
     if (selection.size > 0 && !matchesResource(selection, reward)) continue
     const [kind, tag, amount, , , variant] = reward
-    if (!/^\d+$/.test(amount)) continue
-
-    const count = BigInt(amount)
-    value += sortByAmount ? count : rewardValueInSilver(kind, tag, variant, count)
+    const count = parseAmount(amount)
+    value += sortByAmount ? count : resourceValueInSilver(kind, tag, variant, count)
   }
 
   return value

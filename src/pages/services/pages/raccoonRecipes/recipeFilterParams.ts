@@ -9,7 +9,7 @@ export const recipeSortOptions = [
   { value: 'newest', label: 'Сначала новые' },
   { value: 'popular', label: 'Сначала популярные' },
   { value: 'value', label: 'По ценности' },
-  { value: 'duration', label: 'Сначала быстрые' },
+  { value: 'profitability', label: 'Сначала выгодные' },
 ] as const
 
 function selectionParam(name: string) {

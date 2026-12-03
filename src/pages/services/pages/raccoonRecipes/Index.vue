@@ -118,7 +118,7 @@ import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import RecipeFilter from './components/recipeFilter/RecipeFilter.vue'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
 import { recipeFilterParams, recipeModes, recipeSortOptions } from './recipeFilterParams'
-import { recipeRewardValue } from './rewardValue'
+import { recipeIngredientCost, recipeRewardValue } from './rewardValue'
 import { matchesResource, orderMatchingIngredients, type IngredientSlots } from './utils/recipeFilter'
 import { getFilterOption, recipeFilterOptions } from './utils/recipeFilterOptions'
 import { recipesQuery, type RaidRecipe, type RaidResource } from './utils/recipesQuery'
@@ -213,27 +213,41 @@ function comparePopularity(a: RaidRecipe, b: RaidRecipe) {
 const sortedRecipes = computed(() => {
   const data = [...filteredRecipes.value.keys()]
   const sortMode = sort.value
+  const grouped = groupSimilar.value
   if (sortMode === 'newest') return data.sort(compareDiscoveryDate)
   if (sortMode === 'popular') {
-    return data.sort((a, b) => comparePopularity(a, b) || compareDiscoveryDate(a, b))
+    return data.sort((a, b) => {
+      const totalOrder = grouped ? b.totalRaids - a.totalRaids : 0
+      return totalOrder || comparePopularity(a, b) || compareDiscoveryDate(a, b)
+    })
   }
 
   const selection = selectedRewards.value
-  const valuedRecipes = data.map(recipe => ({
-    recipe,
-    value: recipeRewardValue(recipe.rewards, selection),
-  }))
+  const byProfitability = sortMode === 'profitability'
+  const groupedValues = new Map<string, { weightedRewards: bigint, denominator: bigint }>()
+  const valuedRecipes = data.map(recipe => {
+    const weightedRewards = recipeRewardValue(recipe.rewards, selection, { inSilver: byProfitability }) * BigInt(recipe.outcomeRaids)
+    const key = grouped ? JSON.stringify(recipe.ingredients) : undefined
+    const group = key === undefined ? undefined : groupedValues.get(key)
+    if (group) {
+      group.weightedRewards += weightedRewards
+      return { recipe, value: group }
+    }
+
+    const ingredientCost = byProfitability ? recipeIngredientCost(recipe.ingredients) : 1n
+    const value = { weightedRewards, denominator: BigInt(recipe.totalRaids) * ingredientCost }
+    if (key !== undefined) groupedValues.set(key, value)
+    return { recipe, value }
+  })
 
   return valuedRecipes
     .sort((a, b) => {
-      const popularityOrder = comparePopularity(a.recipe, b.recipe)
-      if (sortMode === 'duration') {
-        const order = a.recipe.baseDuration - b.recipe.baseDuration || popularityOrder
-        if (order) return order
-      }
+      const missingValueOrder = Number(a.value.denominator === 0n) - Number(b.value.denominator === 0n)
+      if (missingValueOrder) return missingValueOrder
 
-      if (a.value !== b.value) return a.value > b.value ? -1 : 1
-      return popularityOrder || compareDiscoveryDate(a.recipe, b.recipe)
+      const valueOrder = a.value.weightedRewards * b.value.denominator - b.value.weightedRewards * a.value.denominator
+      if (valueOrder !== 0n) return valueOrder > 0n ? -1 : 1
+      return comparePopularity(a.recipe, b.recipe) || compareDiscoveryDate(a.recipe, b.recipe)
     })
     .map(({ recipe }) => recipe)
 })
