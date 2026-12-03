@@ -5,15 +5,23 @@
     <p v-else-if="status === 'loading'">Загружаем данные об этапах…</p>
     <template v-else>
       <p>
-        Из {{ format(coverage.data.total) }} открытий этап и состояние гаранта известны для
-        {{ format(coverage.data.verified) }}.
-        Старые записи, неразделимые пачки и открытия с неизвестными условиями в расчёт ниже не входят.
+        Всего открытий: {{ format(coverage.data.total) }}. Этап известен для {{ format(coverage.data.stageKnown) }}.
+        Среди них состояние гаранта известно для {{ format(coverage.data.guaranteeKnown) }},
+        неизвестно для {{ format(coverage.data.guaranteeUnknown) }}.
+        Ещё {{ format(coverage.data.stageUnknown) }} открытий без надёжно определённого этапа,
+        включая старые записи и неразделимые пачки, в расчёт ниже не входят.
       </p>
       <template v-if="stageOptions.length">
         <OptionsSelect v-model="selectedStage" :options="stageOptions" />
         <p>
-          Для основной группы исключены открытия на пороге гаранта — и из числа выпадений, и из числа розыгрышей.
-          Независимая дополнительная техника учитывается и на таких открытиях.
+          «Все открытия этапа» включает открытия до порога, на пороге и с неизвестным состоянием гаранта.
+          Рядом показаны эти непересекающиеся подвыборки. В каждой ячейке — частота и количество
+          выпадений / открытий соответствующей подвыборки.
+        </p>
+        <p>
+          Состояние гаранта относится к основной группе наград открытия.
+          «На пороге» не означает, что именно эта техника получена по гаранту:
+          независимая дополнительная техника также учитывается в этой подвыборке и в общем итоге.
         </p>
         <p>
           Это частота в наблюдаемой выборке этапа. Состав доступной техники зависит от владения,
@@ -27,19 +35,31 @@
               <thead>
                 <tr>
                   <th>Техника</th>
-                  <th>Выпадений</th>
-                  <th>Розыгрышей</th>
-                  <th>Частота</th>
-                  <th>Исключено на пороге</th>
+                  <th>Все открытия этапа</th>
+                  <th>До порога / без гаранта</th>
+                  <th>На пороге</th>
+                  <th v-if="showUnknown">Неизвестно</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="row in vehicles.data" :key="row.title">
                   <td>{{ getTankName(row.title) }}</td>
-                  <td>{{ format(row.count) }}</td>
-                  <td>{{ format(row.observations) }}</td>
-                  <td>{{ row.percent === null ? '—' : (row.percent * 100).toFixed(3) + '%' }}</td>
-                  <td>{{ format(row.excludedThresholds) }}</td>
+                  <td class="total">
+                    <span>{{ percent(row.percent) }}</span>
+                    <small>{{ format(row.count) }} / {{ format(row.observations) }}</small>
+                  </td>
+                  <td>
+                    <span>{{ percent(row.ordinaryPercent) }}</span>
+                    <small>{{ format(row.ordinaryCount) }} / {{ format(row.ordinaryObservations) }}</small>
+                  </td>
+                  <td>
+                    <span>{{ percent(row.thresholdPercent) }}</span>
+                    <small>{{ format(row.thresholdCount) }} / {{ format(row.thresholdObservations) }}</small>
+                  </td>
+                  <td v-if="showUnknown">
+                    <span>{{ percent(row.unknownPercent) }}</span>
+                    <small>{{ format(row.unknownCount) }} / {{ format(row.unknownObservations) }}</small>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -66,7 +86,9 @@ import { availableStagesQuery, stageCoverageQuery, stageVehicleQuery } from './s
 
 const props = defineProps<{ where: string, queryOptions: ReactiveQueryOptions }>()
 const selectedStage = ref(0)
-const coverage = queryComputedFirst(() => stageCoverageQuery(props.where), { total: 0, verified: 0 }, props.queryOptions)
+const coverage = queryComputedFirst(() => stageCoverageQuery(props.where), {
+  total: 0, stageKnown: 0, guaranteeKnown: 0, guaranteeUnknown: 0, stageUnknown: 0,
+}, props.queryOptions)
 const stages = queryComputed<{ stage: number, count: number }>(() => availableStagesQuery(props.where), props.queryOptions)
 const summaryStatus = computed(() => mergeStatuses(coverage.value.status, stages.value.status))
 const stageOptions = computed(() => stages.value.data.map(row => ({
@@ -79,11 +101,19 @@ watch(stageOptions, options => {
 }, { immediate: true })
 
 const vehicles = queryComputed<{
-  title: string, count: number, observations: number, percent: number | null, excludedThresholds: number
+  title: string, count: number, observations: number, percent: number | null,
+  ordinaryCount: number, ordinaryObservations: number, ordinaryPercent: number | null,
+  thresholdCount: number, thresholdObservations: number, thresholdPercent: number | null,
+  unknownCount: number, unknownObservations: number, unknownPercent: number | null,
 }>(() => selectedStage.value ? stageVehicleQuery(props.where, selectedStage.value) : null, props.queryOptions)
+const showUnknown = computed(() => vehicles.value.data.some(row => row.unknownObservations > 0))
 
 function format(value: number) {
   return value.toLocaleString('ru-RU')
+}
+
+function percent(value: number | null) {
+  return value === null ? '—' : (value * 100).toFixed(3) + '%'
 }
 </script>
 
@@ -105,6 +135,19 @@ table {
     &:first-child {
       text-align: left;
     }
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  .total {
+    font-weight: bold;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.2em;
   }
 }
 </style>
