@@ -147,12 +147,14 @@ const discovererUrl = computed(() => {
 
 <style scoped lang="scss">
 .recipe {
+  --recipe-inline-padding: 14px;
+
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   container-type: inline-size;
   height: 100%;
-  padding: 12px 14px 14px;
+  padding: 12px var(--recipe-inline-padding) 14px;
   border-radius: 15px;
   background:
     url('./recipe-pattern.png') center top / 100% auto no-repeat,
@@ -267,6 +269,7 @@ const discovererUrl = computed(() => {
     .outcomes {
       --outcome-row-height: var(--recipe-outcome-row-height, 20px);
       --outcomes-height: round(down, calc(var(--recipe-content-height) + 14px), var(--outcome-row-height));
+      --outcomes-scrollbar-space: calc(var(--recipe-inline-padding) - 3px);
 
       display: grid;
       grid-area: result;
@@ -277,6 +280,8 @@ const discovererUrl = computed(() => {
       block-size: var(--outcomes-height);
       min-inline-size: 0;
       margin-block: calc((var(--recipe-content-height) - var(--outcomes-height)) / 2);
+      margin-inline-end: calc(-1 * var(--outcomes-scrollbar-space));
+      padding-inline-end: var(--outcomes-scrollbar-space);
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: #825438 transparent;
