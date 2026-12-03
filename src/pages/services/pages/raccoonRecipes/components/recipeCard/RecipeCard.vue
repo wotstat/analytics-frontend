@@ -15,7 +15,7 @@
           :total="outcomeStats.hasMultipleOutcomes ? outcomeStats.totalRaids : undefined"
           :is-mastered="outcomeStats.isMastered"
           v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats" />
-        <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
+        <strong class="mt-font">{{ formatRaidDuration(baseDuration) }}</strong>
       </div>
     </div>
 
@@ -113,6 +113,10 @@ const groupedOutcomes = computed(() => {
 
   return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
 })
+
+const baseDuration = computed(() => props.outcomes.reduce(
+  (fastest, outcome) => Math.min(fastest, outcome.baseDuration), props.recipe.baseDuration,
+))
 
 const result = useTemplateRef<HTMLElement>('result')
 const resultsTooltip = computed(() => ({

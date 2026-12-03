@@ -3,7 +3,7 @@ import { booleanParam, oneOfParam, setParam } from '@/shared/uiKit/queryStorage/
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 
-export const recipeModes = ['mastered', 'verified', 'all'] as const
+export const recipeModes = ['recommended', 'mastered', 'verified', 'all'] as const
 
 export const recipeSortOptions = [
   { value: 'newest', label: 'Сначала новые' },

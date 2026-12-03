@@ -75,6 +75,12 @@
         @click="loadMoreRecipes">
         Загрузить ещё {{ Math.min(recipePageSize, remainingRecipes) }}
       </button>
+      <p v-if="recipeMode === 'recommended'" class="recommendation-invite">
+        Нашли рецепт, который считаете выгодным? Напишите мне в
+        <a :href="DISCORD_URL" target="_blank" rel="noopener">Discord</a>
+        или на почту <a href="mailto:support@wotstat.info">support@wotstat.info</a>.
+        Я рассмотрю возможность добавить его в рекомендации.
+      </p>
     </template>
   </div>
 
@@ -106,6 +112,7 @@
 import { computed, ref, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
+import { DISCORD_URL } from '@/shared/external/externalUrl'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
@@ -119,6 +126,7 @@ import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import RecipeFilter from './components/recipeFilter/RecipeFilter.vue'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
 import { recipeFilterParams, recipeModes, recipeSortOptions } from './recipeFilterParams'
+import { isRecommendedRecipe } from './recommendedRecipes'
 import { recipeIngredientCost, recipeRewardValue } from './rewardValue'
 import { matchesResource, orderMatchingIngredients, type IngredientSlots } from './utils/recipeFilter'
 import { getFilterOption, recipeFilterOptions } from './utils/recipeFilterOptions'
@@ -130,6 +138,10 @@ const verifiedSameRewardMinRaids = 3
 const verifiedMixedRewardMinRaids = 5
 const { DefineTooltip: DefineVerifiedTooltip, vTooltipTarget: vVerifiedTooltip } = defineTooltip()
 const recipeModeDetails = {
+  recommended: {
+    label: 'Рекомендации',
+    description: 'Полезные рецепты, которые мы отобрали вручную.',
+  },
   mastered: {
     label: 'Освоенные',
     description: 'Рецепты, которые игра добавила в раздел «Освоенные».',
@@ -164,6 +176,13 @@ const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value
 const recipesInMode = computed(() => {
   const { data } = recipes.value
   const mode = recipeMode.value
+  if (mode === 'recommended') {
+    const recommended = data.filter(isRecommendedRecipe)
+    if (!groupSimilar.value) return recommended
+
+    const ingredientKeys = new Set(recommended.map(recipe => JSON.stringify(recipe.ingredients)))
+    return data.filter(recipe => ingredientKeys.has(JSON.stringify(recipe.ingredients)))
+  }
   if (mode === 'mastered') return data.filter(recipe => recipe.isMastered)
   if (mode === 'verified') {
     return data.filter(({ outcomeRaids, totalRaids }) => {
@@ -391,7 +410,6 @@ function loadMoreRecipes(event: MouseEvent) {
   }
 
   .recipe-modes {
-    --option-buttons-wrap: nowrap;
     --option-buttons-gap: 2px;
     --option-button-height: 26px;
     --option-button-padding: 0;
@@ -479,6 +497,27 @@ function loadMoreRecipes(event: MouseEvent) {
 
   &:hover {
     background-color: #542d1b;
+  }
+}
+
+.recommendation-invite {
+  max-inline-size: 64ch;
+  margin: 32px auto 24px;
+  color: #fff0db;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+
+  a {
+    color: #f2c99e;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+
+    &:hover {
+      color: #fff0db;
+    }
   }
 }
 
