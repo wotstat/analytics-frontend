@@ -10,6 +10,7 @@ export const recipeSortOptions = [
   { value: 'popular', label: 'Сначала популярные' },
   { value: 'value', label: 'По ценности' },
   { value: 'profitability', label: 'Сначала выгодные' },
+  { value: 'probability', label: 'Сначала вероятные' },
 ] as const
 
 function selectionParam(name: string) {

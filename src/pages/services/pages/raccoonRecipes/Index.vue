@@ -265,19 +265,21 @@ const sortedRecipes = computed(() => {
   }
 
   const { included } = rewardSelection.value
+  const byProbability = sortMode === 'probability'
   const byProfitability = sortMode === 'profitability'
-  const groupedValues = new Map<string, { weightedRewards: bigint, denominator: bigint }>()
+  const groupedValues = new Map<string, { numerator: bigint, denominator: bigint }>()
   const valuedRecipes = data.map(recipe => {
-    const weightedRewards = recipeRewardValue(recipe.rewards, included, { inSilver: byProfitability }) * BigInt(recipe.outcomeRaids)
+    const weight = byProbability ? 1n : recipeRewardValue(recipe.rewards, included, { inSilver: byProfitability })
+    const numerator = weight * BigInt(recipe.outcomeRaids)
     const key = grouped ? JSON.stringify(recipe.ingredients) : undefined
     const group = key === undefined ? undefined : groupedValues.get(key)
     if (group) {
-      group.weightedRewards += weightedRewards
+      group.numerator += numerator
       return { recipe, value: group }
     }
 
     const ingredientCost = byProfitability ? recipeIngredientCost(recipe.ingredients) : 1n
-    const value = { weightedRewards, denominator: BigInt(recipe.totalRaids) * ingredientCost }
+    const value = { numerator, denominator: BigInt(recipe.totalRaids) * ingredientCost }
     if (key !== undefined) groupedValues.set(key, value)
     return { recipe, value }
   })
@@ -287,9 +289,11 @@ const sortedRecipes = computed(() => {
       const missingValueOrder = Number(a.value.denominator === 0n) - Number(b.value.denominator === 0n)
       if (missingValueOrder) return missingValueOrder
 
-      const valueOrder = a.value.weightedRewards * b.value.denominator - b.value.weightedRewards * a.value.denominator
+      const valueOrder = a.value.numerator * b.value.denominator - b.value.numerator * a.value.denominator
       if (valueOrder !== 0n) return valueOrder > 0n ? -1 : 1
-      return comparePopularity(a.recipe, b.recipe) || compareDiscoveryDate(a.recipe, b.recipe)
+
+      const totalOrder = byProbability ? b.recipe.totalRaids - a.recipe.totalRaids : 0
+      return totalOrder || comparePopularity(a.recipe, b.recipe) || compareDiscoveryDate(a.recipe, b.recipe)
     })
     .map(({ recipe }) => recipe)
 })
