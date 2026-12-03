@@ -1,16 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { mandarinRewards, rewardQuery } from './rewardQuery'
+import { mandarinQuery } from './mandarinQuery'
 
-const options = {
-  select: 'title',
-  arrayJoin: mandarinRewards,
-  tagProcessor: 'title',
-  where: "region = 'RU'",
-}
-
-describe('Lootbox reward observations', () => {
+describe('Mandarin reward observations', () => {
   test('applies successful-opening and population filters to both sides of each ratio', () => {
-    const sql = rewardQuery({ ...options, comparisonWhere: "region = 'EU'" })
+    const sql = mandarinQuery("region = 'RU'", "region = 'EU'")
     expect(sql.match(/isOpenSuccess and \(region = 'RU'\)/g)).toHaveLength(2)
     expect(sql.match(/isOpenSuccess and \(region = 'EU'\)/g)).toHaveLength(2)
     expect(sql).not.toContain('_mv')
@@ -18,7 +11,7 @@ describe('Lootbox reward observations', () => {
   })
 
   test('omits a comparison unless requested', () => {
-    const sql = rewardQuery(options)
+    const sql = mandarinQuery("region = 'RU'")
     expect(sql).not.toContain('comparisonCount')
     expect(sql).not.toContain(' as other')
   })
@@ -49,7 +42,7 @@ integration('ClickHouse: all mandarin seasons, compensation, failures and compar
       cast([${compensationAmounts.join(',')}] as Array(UInt32)) as \`compensatedToys.count\`
   `).join(' union all ')
   const query = `with Event_OnLootboxOpen as (${fixture})
-    select * from (${rewardQuery({ ...options, comparisonWhere: "region = 'EU'" })}) format JSON`
+    select * from (${mandarinQuery("region = 'RU'", "region = 'EU'")}) format JSON`
   const response = await fetch(clickhouseUrl, { method: 'POST', body: query })
   const body = await response.text()
   expect(response.ok, body).toBe(true)

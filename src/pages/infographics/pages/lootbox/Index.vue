@@ -73,15 +73,12 @@
   <RerollTable v-if="rerollStats.status == success && rerollStats.data.length" :data="rerollStats.data"
     :localizer="lootboxLocalizer" :showOther />
 
-  <StageVehicles v-if="selectedContainer.length === 1" :where="whereClause()" :query-options="queryOptions" />
-  <p v-else>Для расчёта частот техники по этапам выберите один тип контейнера.</p>
-
-  <h3>Общие частоты наград</h3>
-  <p>Эта общая выборка объединяет этапы и включает гаранты. Она не показывает шанс обычного розыгрыша на конкретном этапе.</p>
+  <h3>Вероятности</h3>
   <template
     v-if="goldStats.data.length + creditsStats.data.length + freeXpStats.data.length + premStats.data.length > 0">
-    <p>Столбик <b>«На X»</b> означает нормализованный процент. Это среднее количество ресурсов
-      на коробку, выраженное в долях <b>X</b>; не вероятность получить пакет такого размера.
+    <p>Столбик <b>«На X»</b> означает нормализованный процент. То есть шанс выпадения определённого количества
+      ресурсов, а не самого факта выпадения пакета. Позволяет рассчитать сколько коробок нужно открыть для получения
+      <b>X</b> ресурсов.
     </p>
     <p>При открытии пачкой награды записываются общей суммой. Вероятность конкретной награды для одной коробки из такой записи определить нельзя.</p>
   </template>
@@ -120,7 +117,6 @@ import { computed, ref } from 'vue'
 import TableSection from './TableSection.vue'
 import OpenByTable from './OpenByTable.vue'
 import RerollTable from './RerollTable.vue'
-import StageVehicles from './StageVehicles.vue'
 import {
   countLocalize,
   crewBookName,
@@ -137,7 +133,7 @@ import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { stringListParam } from '@/shared/legacyStatQuery/statQueryParams'
 import { useLocalStorage } from '@vueuse/core'
 import { useLootboxQueryOptions } from './useLootboxQueryOptions'
-import { mandarinRewards, rewardQuery } from './rewardQuery'
+import { mandarinQuery } from './mandarinQuery'
 
 const params = useQueryStatParams()
 const queryOptions = useLootboxQueryOptions(params)
@@ -311,7 +307,7 @@ function getQuery(select: string, arrayJoin: string, materialized: string, tagPr
 
   return where ? `
 with
-  (select sum(recordBoxCount) from Event_OnLootboxOpen where isOpenSuccess and ${where} ${andWhereTag}) as personalLootboxesCount,
+  (select sum(recordBoxCount) from Event_OnLootboxOpen where ${where} ${andWhereTag}) as personalLootboxesCount,
   (select sum(recordBoxCount) from Event_OnLootboxOpen ${whereWhereTag}) as lootboxesCount
     ${prefix}
     select title,
@@ -324,7 +320,7 @@ from
   (
     select ${select}, count() as playerCount
         from Event_OnLootboxOpen
-        ${arrayJoin} and isOpenSuccess and ${where} ${andWhereTag}
+        ${arrayJoin} and ${where} ${andWhereTag}
         group by ${groupBy}
         having playerCount > 0
   ) as T
@@ -381,13 +377,10 @@ const vehiclesStats = computed(() => ({
   status: vehiclesStatsData.value.status as Status
 }))
 
-const mandarinStats = load(() => rewardQuery({
-  select: 'title',
-  arrayJoin: mandarinRewards,
-  tagProcessor: 'title',
-  where: whereClause(),
-  comparisonWhere: showOther.value ? whereClause(['date', 'player']) : undefined,
-}))
+const mandarinStats = load(() => mandarinQuery(
+  whereClause(),
+  showOther.value ? whereClause(['date', 'player']) : undefined,
+))
 
 const toysStats = load(() => getQuery(
   'concat(tag, \'|\', toys.count) as title, tag',
