@@ -95,7 +95,7 @@ const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(prop
     object-fit: contain;
 
     &.item {
-      scale: 0.8;
+      scale: 0.9;
     }
 
     &.equipCoin {
@@ -137,8 +137,16 @@ const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(prop
       scale: 0.75;
     }
 
+    &.camouflageBattleBooster {
+      scale: 0.8;
+    }
+
     &.lootbox {
       scale: 0.9;
+    }
+
+    &.customization {
+      scale: 1.5;
     }
   }
 

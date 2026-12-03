@@ -1,5 +1,5 @@
 import { queryRegions } from '@/shared/game/domain/region/regions'
-import { oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
+import { booleanParam, oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 
@@ -26,5 +26,6 @@ export const recipeFilterParams = defineParams({
   ingredient3: selectionParam('ingredient3'),
   rewards: selectionParam('rewards'),
   mode: oneOfParam(recipeModes, 'verified', { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
+  groupSimilar: booleanParam(false, { label: 'group-similar', key: 'raccoonRecipes.groupSimilar' }),
   sort: oneOfParam(recipeSortOptions.map(option => option.value), 'popular', { key: 'raccoonRecipes.sort' }),
 })

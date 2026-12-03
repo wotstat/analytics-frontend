@@ -39,21 +39,31 @@
             {{ recipeModeDetails[option].label }}
           </span>
         </OptionButtons>
-        <span class="count">Всего: {{ filteredRecipes.size.toLocaleString('ru-RU') }}</span>
-        <div class="sort">
-          <span>Сортировка</span>
-          <OptionsSelect
-            v-model="sort"
-            :options="recipeSortOptions"
-            align="right" />
+        <span class="count">Всего: {{ recipeCards.length.toLocaleString('ru-RU') }}</span>
+        <div class="controls">
+          <Checkbox
+            v-model="groupSimilar"
+            class="group-similar"
+            accent-color="#825438"
+            checkmark-color="#fff0db">
+            Группировать схожие
+          </Checkbox>
+          <div class="sort">
+            <span>Сортировка</span>
+            <OptionsSelect
+              v-model="sort"
+              :options="recipeSortOptions"
+              align="right" />
+          </div>
         </div>
       </div>
-      <p v-if="filteredRecipes.size === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
+      <p v-if="recipeCards.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <div v-else class="recipe-list">
-        <RecipeCard v-for="recipe in visibleRecipes"
-          :key="JSON.stringify([recipe.ingredients, recipe.rewards])"
-          :recipe
-          :ingredients="filteredRecipes.get(recipe) ?? recipe.ingredients" />
+        <RecipeCard v-for="card in visibleRecipes"
+          :key="card.key"
+          :recipe="card.recipe"
+          :ingredients="card.ingredients"
+          :outcomes="card.outcomes" />
       </div>
       <button v-if="remainingRecipes > 0"
         class="load-more"
@@ -69,7 +79,7 @@
     <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
 
     <h6>Повторные рецепты</h6>
-    <p>Записи с одинаковым набором ингредиентов и наград объединяются в одну карточку.</p>
+    <p>Галочка «Группировать схожие» объединяет результаты походов с одинаковыми ингредиентами в одну карточку.</p>
 
     <h6>Первооткрыватель</h6>
     <p>Наведите на дату в карточке, чтобы увидеть игрока, чей мод первым прислал этот результат.</p>
@@ -79,6 +89,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
+import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
@@ -115,6 +126,7 @@ const { params, patch } = useQueryStorage(recipeFilterParams, { history: 'push' 
 const {
   rewards: storedRewards,
   mode: recipeMode,
+  groupSimilar,
   sort,
 } = params
 
@@ -203,11 +215,43 @@ const sortedRecipes = computed(() => {
     .map(({ recipe }) => recipe)
 })
 
-const recipeLimit = ref(recipePageSize)
-const visibleRecipes = computed(() => sortedRecipes.value.slice(0, recipeLimit.value))
-const remainingRecipes = computed(() => filteredRecipes.value.size - visibleRecipes.value.length)
+const recipeCards = computed(() => {
+  const grouped = groupSimilar.value
+  const matchingRecipes = filteredRecipes.value
+  const cards = new Map<string, {
+    key: string
+    recipe: RaidRecipe
+    ingredients: readonly RaidResource[]
+    outcomes: RaidRecipe[]
+  }>()
 
-watch([params.region, selectedIngredients, selectedRewards, recipeMode, sort], () => {
+  for (const recipe of sortedRecipes.value) {
+    const key = JSON.stringify(grouped ? recipe.ingredients : [recipe.ingredients, recipe.rewards])
+    const card = cards.get(key)
+    if (card) {
+      card.outcomes.push(recipe)
+      continue
+    }
+
+    const ingredients = matchingRecipes.get(recipe) ?? recipe.ingredients
+    cards.set(key, { key, recipe, ingredients, outcomes: [recipe] })
+  }
+
+  if (grouped && selectedRewards.value.size > 0) {
+    for (const recipe of recipesInMode.value) {
+      if (matchingRecipes.has(recipe)) continue
+      cards.get(JSON.stringify(recipe.ingredients))?.outcomes.push(recipe)
+    }
+  }
+
+  return [...cards.values()]
+})
+
+const recipeLimit = ref(recipePageSize)
+const visibleRecipes = computed(() => recipeCards.value.slice(0, recipeLimit.value))
+const remainingRecipes = computed(() => recipeCards.value.length - visibleRecipes.value.length)
+
+watch([params.region, selectedIngredients, selectedRewards, recipeMode, groupSimilar, sort], () => {
   recipeLimit.value = recipePageSize
 })
 
@@ -324,13 +368,25 @@ function loadMoreRecipes(event: MouseEvent) {
     }
   }
 
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px 16px;
+    margin-left: auto;
+    color: #dec8b6;
+    font-size: 13px;
+
+    .group-similar {
+      color: inherit;
+    }
+  }
+
   .sort {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
-    color: #dec8b6;
-    font-size: 13px;
   }
 
   .options-select {
@@ -347,11 +403,15 @@ function loadMoreRecipes(event: MouseEvent) {
   gap: 12px;
 
   @container content (width >=680px) {
+    --recipe-outcome-row-height: 16px;
+
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @container content (width >=980px) {
     &:has(> :nth-child(3)) {
+      --recipe-outcome-row-height: 20px;
+
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

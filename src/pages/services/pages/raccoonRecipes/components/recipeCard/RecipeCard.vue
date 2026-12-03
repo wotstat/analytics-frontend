@@ -12,18 +12,20 @@
         <span
           class="count mt-font"
           v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats">
-          <Checkmark v-if="recipe.isMastered" class="mastered-mark" />
+          <Checkmark v-if="outcomeStats.isMastered" class="mastered-mark" />
           <PlayerIcon class="player-icon" />
           <p>
-            <span>{{ formatOutcomeCount(recipe.outcomeRaids) }}</span>
-            <span v-if="hasMultipleOutcomes" class="count-total"> из {{ formatOutcomeCount(recipe.totalRaids) }}</span>
+            <span>{{ formatOutcomeCount(outcomeStats.outcomeRaids) }}</span>
+            <span v-if="outcomeStats.hasMultipleOutcomes" class="count-total">
+              из {{ formatOutcomeCount(outcomeStats.totalRaids) }}
+            </span>
           </p>
         </span>
         <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
       </div>
     </div>
 
-    <div class="combination">
+    <div class="combination" :class="{ grouped: groupedOutcomes.length > 0 }">
       <div class="ingredients">
         <div v-for="([kind, tag, amount, , , variant], slot) in ingredients"
           :key="slot"
@@ -40,7 +42,24 @@
 
       <span class="operator equals">=</span>
 
-      <div class="result">
+      <div v-if="groupedOutcomes.length > 0" class="outcomes nice-scrollbar">
+        <div v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)" class="outcome">
+          <span class="outcome-chance mt-font">{{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}</span>
+          <div v-if="outcome.rewards.length > 0" class="outcome-rewards">
+            <GameResource v-for="([kind, tag, amount, , , variant], rewardIndex) in outcome.rewards"
+              :key="rewardIndex"
+              class="compact-reward"
+              :tag
+              :kind
+              :variant
+              :amount
+              :quantity-label="amount === '1' ? '1' : undefined"
+              :fallback-label="tag || 'Награда не распознана'" />
+          </div>
+          <span v-else class="unknown-outcome">Награда не распознана</span>
+        </div>
+      </div>
+      <div v-else class="result">
         <div v-if="recipe.rewards.length > 0" class="rewards">
           <div v-for="([kind, tag, amount, , , variant], rewardIndex) in recipe.rewards"
             :key="rewardIndex"
@@ -54,7 +73,7 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="!recipe.isMastered && hasMultipleOutcomes"
+        <span v-if="!recipe.isMastered && outcomeStats.hasMultipleOutcomes"
           class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
@@ -77,12 +96,29 @@ import { vOutcomeTooltip } from './recipeOutcomeTooltip'
 const props = defineProps<{
   recipe: RaidRecipe
   ingredients: readonly RaidResource[]
+  outcomes: readonly RaidRecipe[]
 }>()
 
-const hasMultipleOutcomes = computed(() => props.recipe.outcomeRaids < props.recipe.totalRaids)
+function statsForOutcome({ isMastered, outcomeRaids, totalRaids }: RaidRecipe) {
+  return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: outcomeRaids < totalRaids }
+}
+
+const groupedOutcomes = computed(() => {
+  if (props.outcomes.length < 2) return []
+
+  return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
+})
+
 const outcomeStats = computed(() => {
-  const { isMastered, outcomeRaids, totalRaids } = props.recipe
-  return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: hasMultipleOutcomes.value }
+  if (groupedOutcomes.value.length === 0) return statsForOutcome(props.recipe)
+
+  const { totalRaids } = props.recipe
+  return {
+    isMastered: props.outcomes.some(outcome => outcome.isMastered),
+    outcomeRaids: totalRaids,
+    totalRaids,
+    hasMultipleOutcomes: false,
+  }
 })
 
 const discoveredAt = computed(() => new Date(props.recipe.discoveredAt))
@@ -166,6 +202,7 @@ const discovererUrl = computed(() => {
 
   .combination {
     --recipe-slot-gap: 12px;
+    --recipe-content-height: clamp(50px, 14cqw, 75px);
 
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr) var(--recipe-slot-gap)) minmax(0, 1fr) auto minmax(0, 1fr);
@@ -173,10 +210,19 @@ const discovererUrl = computed(() => {
     align-items: center;
     flex: 1;
 
+    &.grouped {
+      grid-template-columns: minmax(0, 1fr) auto fit-content(44%);
+      grid-template-areas: 'ingredients equals result';
+
+      .operator.equals {
+        padding-inline: 12px clamp(14px, 4cqw, 20px);
+      }
+    }
+
     .ingredient,
     .reward,
     .equals {
-      height: clamp(50px, 14cqw, 75px);
+      height: var(--recipe-content-height);
     }
 
     .ingredient,
@@ -199,8 +245,10 @@ const discovererUrl = computed(() => {
     }
 
     .operator {
+      box-sizing: border-box;
       display: grid;
       place-items: center;
+      padding-block-end: 5px;
       color: #cdb5a3;
       font-size: 22px;
       font-weight: 700;
@@ -216,6 +264,96 @@ const discovererUrl = computed(() => {
       &.equals {
         grid-area: equals;
         padding-inline: 12px;
+      }
+    }
+
+    .outcomes {
+      --outcome-row-height: var(--recipe-outcome-row-height, 20px);
+      --outcomes-height: round(down, calc(var(--recipe-content-height) + 14px), var(--outcome-row-height));
+
+      display: grid;
+      grid-area: result;
+      grid-template-columns: max-content minmax(0, 1fr);
+      grid-auto-rows: var(--outcome-row-height);
+      align-content: safe center;
+      column-gap: 2px;
+      block-size: var(--outcomes-height);
+      min-inline-size: 0;
+      margin-block: calc((var(--recipe-content-height) - var(--outcomes-height)) / 2);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #825438 transparent;
+      font-size: 14px;
+
+      .outcome {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: center;
+      }
+
+      .outcome-chance {
+        justify-self: end;
+        color: #dec8b6;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .outcome-rewards {
+        display: flex;
+        align-self: stretch;
+        gap: 6px;
+        min-width: 0;
+        min-height: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .compact-reward {
+        --resource-quantity-margin-bottom: 0px;
+
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 2px;
+        width: auto;
+
+        :deep(.picture) {
+          width: 24px;
+          overflow: clip;
+        }
+
+        :deep(.picture .artwork) {
+          max-width: 22px;
+          scale: 1.35;
+        }
+
+        :deep(.quantity) {
+          align-self: center;
+          max-width: none;
+          font-size: inherit;
+          line-height: 1;
+          white-space: nowrap;
+        }
+
+        :deep(.unknown.named) {
+          max-width: 48px;
+          padding: 0;
+          font-size: inherit;
+          text-align: left;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          display: block;
+        }
+      }
+
+      .unknown-outcome {
+        overflow: hidden;
+        color: #c9b6a8;
+        line-height: 1;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
     }
 
