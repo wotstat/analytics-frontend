@@ -29,6 +29,7 @@
             :kind
             :variant
             :amount
+            show-name-tooltip
             :fallback-label="tag" />
           <span v-if="slot < ingredients.length - 1" class="operator plus">+</span>
         </div>
@@ -47,6 +48,7 @@
               :kind
               :variant
               :amount
+              show-name-tooltip
               :quantity-label="amount === '1' ? '1' : undefined"
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
@@ -63,6 +65,7 @@
               :kind
               :variant
               :amount
+              show-name-tooltip
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
         </div>

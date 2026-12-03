@@ -1,7 +1,8 @@
 <template>
   <span
     class="resource mt-font"
-    :class="{ 'center-quantity': resource.isCurrency || centerQuantity }">
+    :class="{ 'center-quantity': resource.isCurrency || centerQuantity, 'has-name-tooltip': showNameTooltip }"
+    v-tooltip:recipeCardResource="nameTooltip">
     <span v-if="resource.icon"
       class="picture"
       :class="{ layered: resource.overlay }">
@@ -34,6 +35,7 @@ const props = defineProps<{
   amount?: string | number
   quantityLabel?: string
   centerQuantity?: boolean
+  showNameTooltip?: boolean
   kind?: string
   variant?: string
   fallbackLabel?: string
@@ -41,6 +43,10 @@ const props = defineProps<{
 
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
 const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value))
+const nameTooltip = computed(() => ({
+  text: resource.value.label || props.fallbackLabel || 'Ресурс не распознан',
+  disabled: !props.showNameTooltip,
+}))
 </script>
 
 <style scoped lang="scss">
@@ -50,6 +56,10 @@ const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(prop
   justify-items: center;
   width: 100%;
   height: 100%;
+
+  &.has-name-tooltip {
+    cursor: help;
+  }
 
   .picture,
   .unknown,

@@ -27,5 +27,5 @@ export const recipeFilterParams = defineParams({
   rewards: selectionParam('rewards'),
   mode: oneOfParam(recipeModes, 'verified', { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
   groupSimilar: booleanParam(false, { label: 'group-similar', key: 'raccoonRecipes.groupSimilar' }),
-  sort: oneOfParam(recipeSortOptions.map(option => option.value), 'popular', { key: 'raccoonRecipes.sort' }),
+  sort: oneOfParam(recipeSortOptions.map(option => option.value), 'profitability', { key: 'raccoonRecipes.sort' }),
 })
