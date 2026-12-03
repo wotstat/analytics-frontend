@@ -128,7 +128,7 @@ import RaccoonMascot from './raccoon/RaccoonMascot.vue'
 import { recipeFilterParams, recipeModes, recipeSortOptions } from './recipeFilterParams'
 import { isRecommendedRecipe } from './recommendedRecipes'
 import { recipeIngredientCost, recipeRewardValue } from './rewardValue'
-import { matchesResource, orderMatchingIngredients, type IngredientSlots } from './utils/recipeFilter'
+import { matchesResource, orderMatchingIngredients, splitResourceSelection, type IngredientSlots } from './utils/recipeFilter'
 import { getFilterOption, recipeFilterOptions } from './utils/recipeFilterOptions'
 import { recipesQuery, type RaidRecipe, type RaidResource } from './utils/recipesQuery'
 
@@ -208,13 +208,20 @@ const selectedRewards = computed({
   set: selection => { storedRewards.value = selection },
 })
 
+const rewardSelection = computed(() => splitResourceSelection(selectedRewards.value))
+const recipesWithAllowedRewards = computed(() => {
+  const { excluded } = rewardSelection.value
+  if (excluded.size === 0) return recipesInMode.value
+  return recipesInMode.value.filter(recipe => !recipe.rewards.some(reward => matchesResource(excluded, reward)))
+})
+
 const filteredRecipes = computed(() => {
-  const slots = selectedIngredients.value
-  const rewards = selectedRewards.value
+  const slots = selectedIngredients.value.map(splitResourceSelection)
+  const { included } = rewardSelection.value
   const matching = new Map<RaidRecipe, readonly RaidResource[]>()
 
-  for (const recipe of recipesInMode.value) {
-    if (rewards.size > 0 && !recipe.rewards.some(reward => matchesResource(rewards, reward))) continue
+  for (const recipe of recipesWithAllowedRewards.value) {
+    if (included.size > 0 && !recipe.rewards.some(reward => matchesResource(included, reward))) continue
 
     const ingredients = orderMatchingIngredients(recipe.ingredients, slots)
     if (ingredients) matching.set(recipe, ingredients)
@@ -256,11 +263,11 @@ const sortedRecipes = computed(() => {
     })
   }
 
-  const selection = selectedRewards.value
+  const { included } = rewardSelection.value
   const byProfitability = sortMode === 'profitability'
   const groupedValues = new Map<string, { weightedRewards: bigint, denominator: bigint }>()
   const valuedRecipes = data.map(recipe => {
-    const weightedRewards = recipeRewardValue(recipe.rewards, selection, { inSilver: byProfitability }) * BigInt(recipe.outcomeRaids)
+    const weightedRewards = recipeRewardValue(recipe.rewards, included, { inSilver: byProfitability }) * BigInt(recipe.outcomeRaids)
     const key = grouped ? JSON.stringify(recipe.ingredients) : undefined
     const group = key === undefined ? undefined : groupedValues.get(key)
     if (group) {
@@ -308,8 +315,8 @@ const recipeCards = computed(() => {
     cards.set(key, { key, recipe, ingredients, outcomes: [recipe] })
   }
 
-  if (grouped && selectedRewards.value.size > 0) {
-    for (const recipe of recipesInMode.value) {
+  if (grouped && rewardSelection.value.included.size > 0) {
+    for (const recipe of recipesWithAllowedRewards.value) {
       if (matchingRecipes.has(recipe)) continue
       cards.get(JSON.stringify(recipe.ingredients))?.outcomes.push(recipe)
     }

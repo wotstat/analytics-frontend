@@ -171,8 +171,8 @@ export function filterOptionSections(options: RecipeFilterOptions, search: strin
 }
 
 export function getFilterOption(options: RecipeFilterOptions, key: string) {
-  const { id, amount } = splitFilterOptionKey(key)
+  const { id, amount, excluded } = splitFilterOptionKey(key)
   const resource = options.get(id)
   if (!resource || (amount !== undefined && !resource.amounts.includes(amount))) return undefined
-  return { key, resource, amount }
+  return { key, resource, amount, excluded }
 }

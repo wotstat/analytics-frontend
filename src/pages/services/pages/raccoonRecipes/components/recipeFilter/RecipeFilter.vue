@@ -31,16 +31,17 @@
             <path d="M12 4v16M4 12h16" />
           </svg>
           <span v-else class="selection" :class="{ multiple: slot.compact }">
-            <GameResource v-for="option in slot.preview.slice(0, previewLimit)"
-              :key="option.key"
-              class="preview"
-              :tag="option.resource.tag"
-              :kind="option.resource.kind"
-              :variant="option.resource.variant"
-              :amount="option.amount"
-              :quantity-label="option.quantityLabel"
-              :center-quantity="option.centerQuantity"
-              :fallback-label="option.resource.label" />
+            <span v-for="option in slot.preview.slice(0, previewLimit)" :key="option.key" class="preview">
+              <GameResource
+                :tag="option.resource.tag"
+                :kind="option.resource.kind"
+                :variant="option.resource.variant"
+                :amount="option.amount"
+                :quantity-label="option.quantityLabel"
+                :center-quantity="option.centerQuantity"
+                :fallback-label="option.resource.label" />
+              <CrossIcon v-if="option.excluded" class="exclusion-mark" />
+            </span>
           </span>
           <span v-if="slot.preview.length > previewLimit" class="additional">
             Ещё {{ slot.preview.length - previewLimit }}
@@ -71,6 +72,7 @@
           :disabled="activeSelection.size === 0"
           v-tooltip:recipeFilterReset="'Сбросить выбор'"
           @click="clearSlot(activeSlot)" />
+        <span v-if="!isModal" class="modifier-hint">Alt + клик — исключить</span>
         <SearchLine :key="activeSlot" v-model="search" autofocus class="search-line" />
       </div>
     </template>
@@ -84,10 +86,10 @@
           <button v-for="{ resource, tile } in section.tiles"
             :key="tile.key"
             class="tile"
-            :class="{ selected: tileSelected(tile, resource) }"
+            :class="{ selected: tileSelected(tile, resource) || tileSelected(tile, resource, true) }"
             type="button"
             v-tooltip:recipeFilterResource="{ text: resource.label, disabled: !section.grouped }"
-            @click="toggleTile(tile, resource)">
+            @click="toggleTile(tile, resource, $event.altKey)">
             <GameResource
               :tag="resource.tag"
               :kind="resource.kind"
@@ -96,7 +98,8 @@
               :quantity-label="tile.quantityLabel"
               :center-quantity="tile.amount === undefined"
               :fallback-label="resource.label" />
-            <img v-if="tileSelected(tile, resource)"
+            <CrossIcon v-if="tileSelected(tile, resource, true)" class="exclusion-mark" />
+            <img v-else-if="tileSelected(tile, resource)"
               :src="SelectionCheck"
               class="checkmark"
               alt="">
@@ -110,10 +113,11 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ResetIcon from '@/assets/icons/reset.svg'
+import CrossIcon from '@/assets/icons/x.svg'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
 import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
-import { splitFilterOptionKey, type IngredientSlots } from '../../utils/recipeFilter'
+import { filterOptionKey, splitFilterOptionKey, type IngredientSlots } from '../../utils/recipeFilter'
 import {
   filterOptionSections, getFilterOption, quantityLabel,
   type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
@@ -146,15 +150,16 @@ const slots = computed(() => [...ingredients.value, rewards.value].map((value, i
   const selected = [...value]
     .map(key => getFilterOption(options, key))
     .filter(option => option !== undefined)
-    .filter(({ amount, resource }) => amount === undefined || !value.has(resource.id))
+    .filter(({ amount, resource, excluded }) => amount === undefined || !value.has(filterOptionKey(resource.id, undefined, excluded)))
 
   const compact = selected.length > 1
-  const preview = selected.map(({ key, resource, amount }) => {
+  const preview = selected.map(({ key, resource, amount, excluded }) => {
     const multipleAmounts = resource.tiles.length > 1
     const showQuantityLabel = multipleAmounts && (compact || amount !== undefined)
     return {
       key,
       resource,
+      excluded,
       amount: multipleAmounts ? undefined : resource.tiles[0].amount,
       quantityLabel: showQuantityLabel ? quantityLabel(amount, resource, compact) : undefined,
       centerQuantity: multipleAmounts && amount === undefined,
@@ -191,25 +196,27 @@ function clearSlot(index: number) {
   updateSelection(index, new Set())
 }
 
-function tileSelected({ key }: FilterResourceTile, resource: FilterResource) {
+function tileSelected({ amount }: FilterResourceTile, { id, amounts }: FilterResource, excluded = false) {
   const selection = activeSelection.value
-  if (!selection.has(resource.id)) return selection.has(key)
-  return key === resource.id || resource.amounts.length <= 1
+  if (selection.has(filterOptionKey(id, undefined, excluded))) return amount === undefined || amounts.length <= 1
+  return selection.has(filterOptionKey(id, amount, excluded))
 }
 
-function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
+function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded: boolean) {
   const { id } = resource
+  const { amount } = tile
   const selection = new Set(activeSelection.value)
-  const selected = tileSelected(tile, resource)
-  const clearResource = tile.key === id || selection.has(id)
+  const shouldDeselect = tileSelected(tile, resource, true) || (!excluded && tileSelected(tile, resource))
+  const clearResource = amount === undefined || selection.has(id) || selection.has(filterOptionKey(id, undefined, true))
 
   selection.delete(tile.key)
+  selection.delete(filterOptionKey(id, amount, true))
   if (clearResource) {
     for (const key of selection) {
       if (splitFilterOptionKey(key).id === id) selection.delete(key)
     }
   }
-  if (!selected) selection.add(tile.key)
+  if (!shouldDeselect) selection.add(filterOptionKey(id, amount, excluded))
   updateSelection(activeSlot.value, selection)
 }
 </script>
@@ -245,7 +252,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
     }
 
     @media (hover: hover) {
-      &:hover > .reset {
+      &:hover>.reset {
         opacity: 1;
         visibility: visible;
       }
@@ -261,12 +268,10 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
     aspect-ratio: 1;
     padding: clamp(3px, 0.7cqw, 8px);
     border-radius: 13%;
-    background: linear-gradient(
-      rgb(22 12 8 / 60%) 49%,
-      rgb(19 10 7 / 63.5%) 64%,
-      rgb(16 9 6 / 67.5%) 82%,
-      rgb(13 7 6 / 72%)
-    );
+    background: linear-gradient(rgb(22 12 8 / 60%) 49%,
+        rgb(19 10 7 / 63.5%) 64%,
+        rgb(16 9 6 / 67.5%) 82%,
+        rgb(13 7 6 / 72%));
     box-shadow:
       inset 0 0 22px var(--slot-glow, transparent),
       0 0 16px var(--slot-glow, transparent);
@@ -331,13 +336,30 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
       }
 
       .preview {
+        position: relative;
         overflow: hidden;
+
+        &:has(.exclusion-mark) :deep(.quantity) {
+          translate: 0 -4px;
+        }
       }
 
       &:not(.multiple) .preview {
         --resource-quantity-font-size: clamp(13px, 1.65cqw, 18px);
         --resource-quantity-margin-bottom: 8%;
         --resource-quantity-shadow: 0 1px 3px #140b07, 0 2px 6px #140b07;
+
+        overflow: visible;
+
+        > :deep(.resource) {
+          overflow: hidden;
+        }
+
+        .exclusion-mark {
+          width: clamp(16px, 23%, 20px);
+          height: auto;
+          transform: translate(-50%, 25%);
+        }
 
         :deep(.picture) {
           scale: 1.2;
@@ -368,6 +390,19 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
   }
 }
 
+.exclusion-mark {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+  fill: #ff887b;
+  filter: drop-shadow(0 0 4px #b83124) drop-shadow(0 0 2px #200907);
+  pointer-events: none;
+}
+
 .recipe-filter-header {
   display: flex;
   align-items: center;
@@ -375,6 +410,12 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
 
   .panel-header-title {
     flex: none;
+    white-space: nowrap;
+  }
+
+  .modifier-hint {
+    color: #dec8b6;
+    font-size: 12px;
     white-space: nowrap;
   }
 
@@ -466,6 +507,10 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
         user-select: none;
         filter: drop-shadow(0 0 5px #0ca40c) drop-shadow(0 0 2px #060d06);
       }
+
+      .exclusion-mark {
+        transform: translate(-50%, 50%);
+      }
     }
   }
 }
@@ -476,7 +521,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource) {
   --popover-background-color: #302019;
   --popover-border-color: #825438;
 
-  &.modal-window.responsive-panel-popup > .modal {
+  &.modal-window.responsive-panel-popup>.modal {
     background-color: var(--popover-background-color);
     border-color: var(--popover-border-color);
   }

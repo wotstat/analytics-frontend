@@ -15,7 +15,7 @@ export const recipeSortOptions = [
 function selectionParam(name: string) {
   return setParam(stringSerializer, [], {
     key: `raccoonRecipes.${name}`,
-    validate: value => /^[\w.!~*'()%,-]+$/.test(value),
+    validate: value => /^\w[\w.!~*'()%,-]*$/.test(value),
   })
 }
 
