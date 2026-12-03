@@ -45,12 +45,16 @@
     </div>
 
 
-    <!-- <SnowCardWrapper>
+    <SnowCardWrapper>
       <div class="card long">
-        <GenericInfo :status="mainStats.status" :value="mainStats.data.mandarin25"
-          :processor="useFixedSpaceProcessor(0)" description="Новогодние мандарины на Лесте" color="gold" />
+        <GenericInfo
+          :status="mainStats.status"
+          :value="mainStats.data.mandarins"
+          :processor="createFixedSpaceProcessor(0)"
+          description="Новогодние мандарины на Лесте"
+          color="gold" />
       </div>
-    </SnowCardWrapper> -->
+    </SnowCardWrapper>
     <!-- <div class="card long">
       <GenericInfo :status="mainStats.status" :value="mainStats.data.equipCoin" description="Компоненты " color="yellow"
         :processor="useLogProcessor()" />
@@ -80,7 +84,10 @@
       ресурсов, а не самого факта выпадения пакета. Позволяет рассчитать сколько коробок нужно открыть для получения
       <b>X</b> ресурсов.
     </p>
-    <p>При открытии пачкой награды записываются общей суммой. Вероятность конкретной награды для одной коробки из такой записи определить нельзя.</p>
+    <p>
+      При открытии пачкой награды записываются общей суммой. Вероятность конкретной награды для одной коробки из такой
+      записи определить нельзя.
+    </p>
   </template>
   <TableSection title="Другие контейнеры" v-bind="lootboxesStats" :localizer="lootboxLocalizer" :showOther />
 
@@ -88,7 +95,7 @@
     :left-align="true" :count-getter="t => Number(t.split(':')[1])" />
   <TableSection title="Билеты" v-bind="entitlementsStats" :localizer="entitlementsLocalizer" :by-number="1" :showOther
     :left-align="true" :count-getter="t => Number(t.split(':')[1])" />
-  <TableSection title="Мандарины" v-bind="mandarin25Stats" :by-number="1000" :showOther />
+  <TableSection title="Мандарины" v-bind="mandarinStats" :by-number="1000" :showOther />
   <TableSection title="Техника" v-bind="vehiclesStats" :localizer="tankTagLocalizer" :showOther />
   <TableSection title="Золото" v-bind="goldStats" :by-number="1000" :showOther />
   <TableSection title="Серебро" v-bind="creditsStats" :by-number="100000" :showOther />
@@ -133,6 +140,8 @@ import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { stringListParam } from '@/shared/legacyStatQuery/statQueryParams'
 import { useLocalStorage } from '@vueuse/core'
 import { useLootboxQueryOptions } from './useLootboxQueryOptions'
+import SnowCardWrapper from '@/shared/ui/components/SnowCardWrapper.vue'
+
 
 const params = useQueryStatParams()
 const queryOptions = useLootboxQueryOptions(params)
@@ -263,6 +272,8 @@ const rerollStats = queryComputed<{ tag: string, locale: LocalizedName, count: n
   `
 }, queryOptions)
 
+const mandarinTagPattern = '^ny[0-9]+_mandarin$'
+
 const mainStats = queryComputedFirst(() => `
 select
     sum(premiumPlus) as prem,
@@ -271,11 +282,10 @@ select
     sum(equipCoin) as equipCoin,
     sum(gold) as gold,
     sum(length(addedVehicles)) as vehicles,
-    sum(arraySum(arrayFilter(t -> t.1 == 'ny25_mandarin', arrayZip(extra.tag, extra.count)).2)) as mandarin25,
-    sum(arraySum(arrayFilter(t -> t.1 == 'ny25_mandarin', arrayZip(compensatedToys.currency, compensatedToys.count)).2)) as compensatedMandarin25
+    sum(arraySum(arrayFilter(t -> match(t.1, '${mandarinTagPattern}'), arrayZip(extra.tag, extra.count)).2)) as mandarins
 from Event_OnLootboxOpen
 where ${whereClause()}
-  `, { prem: 0, credits: 0, freeXP: 0, gold: 0, equipCoin: 0, vehicles: 0, mandarin25: 0, compensatedMandarin25: 0 }, queryOptions)
+  `, { prem: 0, credits: 0, freeXP: 0, gold: 0, equipCoin: 0, vehicles: 0, mandarins: 0 }, queryOptions)
 
 type Stats = {
   title: string,
@@ -376,13 +386,13 @@ const vehiclesStats = computed(() => ({
   status: vehiclesStatsData.value.status as Status
 }))
 
-const mandarin25Stats = load(() => getQuery(
+const mandarinStats = load(() => getQuery(
   'title',
   `array join arrayFilter(
-    t -> t.1 = 'ny25_mandarin' and not has(arrayZip(compensatedToys.currency, compensatedToys.count), t),
+    t -> match(t.1, '${mandarinTagPattern}') and not has(arrayZip(compensatedToys.currency, compensatedToys.count), t),
     arrayZip(extra.tag, extra.count)
   ).2 as title where title > 0`,
-  'lootbox_ny25mandarin_mv',
+  'lootbox_mandarin_mv',
   'title'
 ))
 
