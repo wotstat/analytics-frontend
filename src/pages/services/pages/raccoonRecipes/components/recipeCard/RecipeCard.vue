@@ -37,7 +37,11 @@
 
       <span class="operator equals">=</span>
 
-      <div v-if="groupedOutcomes.length > 0" class="outcomes nice-scrollbar">
+      <div v-if="groupedOutcomes.length > 0"
+        ref="result"
+        class="outcomes nice-scrollbar"
+        :class="{ 'has-results-tooltip': resultOutcomes?.length }"
+        v-results-tooltip:recipeCardResult="resultsTooltip">
         <div v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)" class="outcome">
           <span class="outcome-chance mt-font">{{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}</span>
           <div v-if="outcome.rewards.length > 0" class="outcome-rewards">
@@ -48,14 +52,17 @@
               :kind
               :variant
               :amount
-              show-name-tooltip
               :quantity-label="amount === '1' ? '1' : undefined"
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
           <span v-else class="unknown-outcome">Награда не распознана</span>
         </div>
       </div>
-      <div v-else class="result">
+      <div v-else
+        ref="result"
+        class="result"
+        :class="{ 'has-results-tooltip': resultOutcomes?.length }"
+        v-results-tooltip:recipeCardResult="resultsTooltip">
         <div v-if="recipe.rewards.length > 0" class="rewards">
           <div v-for="([kind, tag, amount, , , variant], rewardIndex) in recipe.rewards"
             :key="rewardIndex"
@@ -65,7 +72,7 @@
               :kind
               :variant
               :amount
-              show-name-tooltip
+              :show-name-tooltip="!resultOutcomes?.length"
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
         </div>
@@ -80,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
@@ -88,11 +95,13 @@ import RaidCountBadge from './RaidCountBadge.vue'
 import { vDiscovererTooltip } from './recipeDiscovererTooltip'
 import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
 import { vOutcomeTooltip } from './recipeOutcomeTooltip'
+import { vResultsTooltip } from './recipeResultsTooltip'
 
 const props = defineProps<{
   recipe: RaidRecipe
   ingredients: readonly RaidResource[]
   outcomes: readonly RaidRecipe[]
+  resultOutcomes?: readonly RaidRecipe[]
 }>()
 
 function statsForOutcome({ isMastered, outcomeRaids, totalRaids }: RaidRecipe) {
@@ -104,6 +113,13 @@ const groupedOutcomes = computed(() => {
 
   return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
 })
+
+const result = useTemplateRef<HTMLElement>('result')
+const resultsTooltip = computed(() => ({
+  anchor: result.value,
+  current: groupedOutcomes.value.length > 0 ? undefined : props.recipe,
+  outcomes: props.resultOutcomes ?? [],
+}))
 
 const outcomeStats = computed(() => {
   if (groupedOutcomes.value.length === 0) return statsForOutcome(props.recipe)
@@ -238,6 +254,10 @@ const discovererUrl = computed(() => {
         grid-area: equals;
         padding-inline: 12px;
       }
+    }
+
+    .has-results-tooltip {
+      cursor: help;
     }
 
     .outcomes {

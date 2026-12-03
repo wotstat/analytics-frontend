@@ -66,7 +66,8 @@
           :key="card.key"
           :recipe="card.recipe"
           :ingredients="card.ingredients"
-          :outcomes="card.outcomes" />
+          :outcomes="card.outcomes"
+          :result-outcomes="randomOutcomesByIngredients.get(JSON.stringify(card.recipe.ingredients))" />
       </div>
       <button v-if="remainingRecipes > 0"
         class="load-more"
@@ -209,6 +210,20 @@ function compareDiscoveryDate(a: RaidRecipe, b: RaidRecipe) {
 function comparePopularity(a: RaidRecipe, b: RaidRecipe) {
   return b.outcomeRaids - a.outcomeRaids
 }
+
+const randomOutcomesByIngredients = computed(() => {
+  const groups = new Map<string, RaidRecipe[]>()
+  for (const recipe of recipes.value.data) {
+    if (recipe.outcomeRaids === recipe.totalRaids) continue
+
+    const key = JSON.stringify(recipe.ingredients)
+    const group = groups.get(key)
+    if (group) group.push(recipe)
+    else groups.set(key, [recipe])
+  }
+  for (const group of groups.values()) group.sort(comparePopularity)
+  return groups
+})
 
 const sortedRecipes = computed(() => {
   const data = [...filteredRecipes.value.keys()]

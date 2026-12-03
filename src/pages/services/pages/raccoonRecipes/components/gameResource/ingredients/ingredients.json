@@ -295,7 +295,7 @@
     "sortOrder": 330,
     "kind": "item",
     "tag": "xpDirectivesBattleBooster1",
-    "label": "Экономическая инструкция «Руководство по тактике, тип 1» (+50% к боевому опыту за 1 бой)",
+    "label": "Руководство по тактике, тип 1",
     "icon": "xpDirectivesBattleBooster1.png",
     "overlay": "equipmentBooster",
     "options": [
