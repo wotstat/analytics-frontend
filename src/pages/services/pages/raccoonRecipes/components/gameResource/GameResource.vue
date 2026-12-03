@@ -115,11 +115,12 @@ const nameTooltip = computed(() => ({
     &.gold,
     &.credits {
       scale: 1.15;
+      transform: translateY(-2%);
     }
 
     &.nyLootboxFragment {
       scale: 1.15;
-      transform: translateY(5%);
+      transform: translateY(-2%);
     }
 
     &.recertificationForm {
@@ -128,7 +129,6 @@ const nameTooltip = computed(() => ({
 
     &.demountKit {
       scale: 0.9;
-      transform: translateY(5%);
     }
 
     &.booster_xp {
@@ -157,6 +157,10 @@ const nameTooltip = computed(() => ({
 
     &.customization {
       scale: 1.5;
+    }
+
+    &.universalBook {
+      transform: translateY(5%);
     }
   }
 
