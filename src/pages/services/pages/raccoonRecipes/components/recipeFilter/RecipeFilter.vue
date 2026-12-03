@@ -1,5 +1,5 @@
 <template>
-  <div class="recipe-filter">
+  <div ref="filterRow" class="recipe-filter">
     <template v-for="(slot, index) in slots" :key="index">
       <svg v-if="index > 0"
         class="operator"
@@ -111,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import { onKeyDown } from '@vueuse/core'
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import ResetIcon from '@/assets/icons/reset.svg'
 import CrossIcon from '@/assets/icons/x.svg'
@@ -140,6 +141,7 @@ const activeSlot = ref(0)
 const target = shallowRef<HTMLButtonElement | null>(null)
 const open = ref(false)
 const search = ref('')
+const filterRow = useTemplateRef<HTMLDivElement>('filterRow')
 const choices = useTemplateRef<HTMLDivElement>('choices')
 const activeSelection = computed(() => slots.value[activeSlot.value].value)
 const activeOptions = computed(() => slots.value[activeSlot.value].options)
@@ -175,13 +177,29 @@ watch([activeSlot, search], () => {
   if (scroll) scroll.scrollTop = 0
 }, { flush: 'post' })
 
+onKeyDown('Tab', event => {
+  if (!open.value || !filterRow.value?.isConnected || event.defaultPrevented) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+
+  const index = (activeSlot.value + 1) % slots.value.length
+  const button = filterRow.value.querySelectorAll<HTMLButtonElement>('.slot')[index]
+  if (!button) return
+
+  event.preventDefault()
+  openSlot(index, button)
+})
+
 function toggleSlot(index: number, event: MouseEvent) {
-  const shouldOpen = activeSlot.value !== index || !open.value
-  if (shouldOpen) search.value = ''
-  activeSlot.value = index
-  target.value = event.currentTarget as HTMLButtonElement
-  open.value = shouldOpen
+  if (open.value && activeSlot.value === index) open.value = false
+  else openSlot(index, event.currentTarget as HTMLButtonElement)
   emit('slotClick')
+}
+
+function openSlot(index: number, button: HTMLButtonElement) {
+  search.value = ''
+  activeSlot.value = index
+  target.value = button
+  open.value = true
 }
 
 function updateSelection(index: number, selection: Set<string>) {
