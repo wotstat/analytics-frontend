@@ -9,18 +9,12 @@
         {{ formatDiscoveryDate(discoveredAt) }}
       </time>
       <div class="raid-stats">
-        <span
-          class="count mt-font"
-          v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats">
-          <Checkmark v-if="outcomeStats.isMastered" class="mastered-mark" />
-          <PlayerIcon class="player-icon" />
-          <p>
-            <span>{{ formatOutcomeCount(outcomeStats.outcomeRaids) }}</span>
-            <span v-if="outcomeStats.hasMultipleOutcomes" class="count-total">
-              из {{ formatOutcomeCount(outcomeStats.totalRaids) }}
-            </span>
-          </p>
-        </span>
+        <RaidCountBadge
+          class="count"
+          :count="outcomeStats.outcomeRaids"
+          :total="outcomeStats.hasMultipleOutcomes ? outcomeStats.totalRaids : undefined"
+          :is-mastered="outcomeStats.isMastered"
+          v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats" />
         <strong class="mt-font">{{ formatRaidDuration(recipe.baseDuration) }}</strong>
       </div>
     </div>
@@ -85,12 +79,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
-import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import GameResource from '../gameResource/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
-import PlayerIcon from './player.svg'
+import RaidCountBadge from './RaidCountBadge.vue'
 import { vDiscovererTooltip } from './recipeDiscovererTooltip'
-import { formatDiscoveryDate, formatOutcomeChance, formatOutcomeCount, formatRaidDuration } from './recipeFormatting'
+import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
 import { vOutcomeTooltip } from './recipeOutcomeTooltip'
 
 const props = defineProps<{
@@ -168,30 +161,7 @@ const discovererUrl = computed(() => {
       white-space: nowrap;
 
       .count {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 1px 6px;
-        border-radius: 5px;
-        background: #714b3ba6;
-        font-weight: bold;
         cursor: help;
-
-        .count-total {
-          color: #dec8b6;
-          font-weight: 500;
-        }
-
-        .player-icon {
-          width: 11px;
-          height: 11px;
-        }
-
-        .mastered-mark {
-          width: 10px;
-          height: 10px;
-          fill: #b7e7aa;
-        }
       }
     }
 

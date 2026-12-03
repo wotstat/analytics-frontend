@@ -1,0 +1,54 @@
+<template>
+  <span class="raid-count mt-font">
+    <Checkmark v-if="isMastered" class="mastered-mark" />
+    <PlayerIcon class="player-icon" />
+    <span>
+      {{ formatOutcomeCount(count) }}
+      <span v-if="total !== undefined" class="total">из {{ formatOutcomeCount(total) }}</span>
+    </span>
+  </span>
+</template>
+
+<script setup lang="ts">
+import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
+import PlayerIcon from './player.svg'
+import { formatOutcomeCount } from './recipeFormatting'
+
+defineProps<{
+  count: number
+  total?: number
+  isMastered?: boolean
+}>()
+</script>
+
+<style scoped lang="scss">
+.raid-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #714b3ba6;
+  color: #eee0d5;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  .total {
+    color: #dec8b6;
+    font-weight: 500;
+  }
+
+  .player-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .mastered-mark {
+    width: 10px;
+    height: 10px;
+    fill: #b7e7aa;
+  }
+}
+</style>

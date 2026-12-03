@@ -33,7 +33,10 @@
           :options="recipeModes"
           class="recipe-modes"
           v-slot="{ option }">
-          <span
+          <span v-if="option === 'verified'" class="mode-label" v-verified-tooltip:recipeMode>
+            {{ recipeModeDetails.verified.label }}
+          </span>
+          <span v-else
             class="mode-label"
             v-tooltip:recipeMode="recipeModeDetails[option].description">
             {{ recipeModeDetails[option].label }}
@@ -74,6 +77,18 @@
     </template>
   </div>
 
+  <DefineVerifiedTooltip :arrow-size="7" :offset="7" :viewport-offset="popoverViewportOffset">
+    <div class="text-tooltip verified-tooltip">
+      <p>Рецепты с одним набором ингредиентов</p>
+      <dl>
+        <dt>Всегда один результат</dt>
+        <dd>от <RaidCountBadge :count="verifiedSameRewardMinRaids" /></dd>
+        <dt>Результаты различаются</dt>
+        <dd>от <RaidCountBadge :count="verifiedMixedRewardMinRaids" /></dd>
+      </dl>
+    </div>
+  </DefineVerifiedTooltip>
+
   <section class="data-source">
     <h5>Источник данных</h5>
     <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
@@ -89,13 +104,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
+import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
+import { defineTooltip } from '@/shared/uiKit/tooltip/tooltip'
 import RaccoonRecipesBackground from './components/background/RaccoonRecipesBackground.vue'
+import RaidCountBadge from './components/recipeCard/RaidCountBadge.vue'
 import RecipeCard from './components/recipeCard/RecipeCard.vue'
 import RecipeFilter from './components/recipeFilter/RecipeFilter.vue'
 import RaccoonMascot from './raccoon/RaccoonMascot.vue'
@@ -107,6 +125,9 @@ import { recipesQuery, type RaidRecipe, type RaidResource } from './utils/recipe
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
+const verifiedSameRewardMinRaids = 3
+const verifiedMixedRewardMinRaids = 5
+const { DefineTooltip: DefineVerifiedTooltip, vTooltipTarget: vVerifiedTooltip } = defineTooltip()
 const recipeModeDetails = {
   mastered: {
     label: 'Освоенные',
@@ -114,7 +135,6 @@ const recipeModeDetails = {
   },
   verified: {
     label: 'Проверенные',
-    description: 'Рецепты, которые сработали как минимум дважды и во всех записанных походах дали одну и ту же награду.',
   },
   all: {
     label: 'Все',
@@ -145,7 +165,10 @@ const recipesInMode = computed(() => {
   const mode = recipeMode.value
   if (mode === 'mastered') return data.filter(recipe => recipe.isMastered)
   if (mode === 'verified') {
-    return data.filter(({ outcomeRaids, totalRaids }) => outcomeRaids > 1 && outcomeRaids === totalRaids)
+    return data.filter(({ outcomeRaids, totalRaids }) => {
+      const minimumRaids = outcomeRaids === totalRaids ? verifiedSameRewardMinRaids : verifiedMixedRewardMinRaids
+      return totalRaids >= minimumRaids
+    })
   }
   return data
 })
@@ -427,6 +450,38 @@ function loadMoreRecipes(event: MouseEvent) {
 
   &:hover {
     background-color: #542d1b;
+  }
+}
+
+.verified-tooltip {
+  padding: 8px 10px;
+  font-size: 13px;
+
+  p {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e9b38d29;
+    font-weight: 600;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 5px 14px;
+    margin: 0;
+  }
+
+  dt {
+    color: #dec8b6;
+  }
+
+  dd {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    white-space: nowrap;
   }
 }
 
