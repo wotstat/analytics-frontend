@@ -47,7 +47,7 @@
 
     <!-- <SnowCardWrapper>
       <div class="card long">
-        <GenericInfo :status="mainStats.status" :value="mainStats.data.mandarin25"
+        <GenericInfo :status="mainStats.status" :value="mainStats.data.mandarins"
           :processor="useFixedSpaceProcessor(0)" description="Новогодние мандарины на Лесте" color="gold" />
       </div>
     </SnowCardWrapper> -->
@@ -73,12 +73,15 @@
   <RerollTable v-if="rerollStats.status == success && rerollStats.data.length" :data="rerollStats.data"
     :localizer="lootboxLocalizer" :showOther />
 
-  <h3>Вероятности</h3>
+  <StageVehicles v-if="selectedContainer.length === 1" :where="whereClause()" :query-options="queryOptions" />
+  <p v-else>Для расчёта частот техники по этапам выберите один тип контейнера.</p>
+
+  <h3>Общие частоты наград</h3>
+  <p>Эта общая выборка объединяет этапы и включает гаранты. Она не показывает шанс обычного розыгрыша на конкретном этапе.</p>
   <template
     v-if="goldStats.data.length + creditsStats.data.length + freeXpStats.data.length + premStats.data.length > 0">
-    <p>Столбик <b>«На X»</b> означает нормализованный процент. То есть шанс выпадения определённого количества
-      ресурсов, а не самого факта выпадения пакета. Позволяет рассчитать сколько коробок нужно открыть для получения
-      <b>X</b> ресурсов.
+    <p>Столбик <b>«На X»</b> означает нормализованный процент. Это среднее количество ресурсов
+      на коробку, выраженное в долях <b>X</b>; не вероятность получить пакет такого размера.
     </p>
     <p>При открытии пачкой награды записываются общей суммой. Вероятность конкретной награды для одной коробки из такой записи определить нельзя.</p>
   </template>
@@ -88,7 +91,7 @@
     :left-align="true" :count-getter="t => Number(t.split(':')[1])" />
   <TableSection title="Билеты" v-bind="entitlementsStats" :localizer="entitlementsLocalizer" :by-number="1" :showOther
     :left-align="true" :count-getter="t => Number(t.split(':')[1])" />
-  <TableSection title="Мандарины" v-bind="mandarin25Stats" :by-number="1000" :showOther />
+  <TableSection title="Мандарины" v-bind="mandarinStats" :by-number="1000" :showOther />
   <TableSection title="Техника" v-bind="vehiclesStats" :localizer="tankTagLocalizer" :showOther />
   <TableSection title="Золото" v-bind="goldStats" :by-number="1000" :showOther />
   <TableSection title="Серебро" v-bind="creditsStats" :by-number="100000" :showOther />
@@ -117,6 +120,7 @@ import { computed, ref } from 'vue'
 import TableSection from './TableSection.vue'
 import OpenByTable from './OpenByTable.vue'
 import RerollTable from './RerollTable.vue'
+import StageVehicles from './StageVehicles.vue'
 import {
   countLocalize,
   crewBookName,
@@ -133,6 +137,7 @@ import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { stringListParam } from '@/shared/legacyStatQuery/statQueryParams'
 import { useLocalStorage } from '@vueuse/core'
 import { useLootboxQueryOptions } from './useLootboxQueryOptions'
+import { mandarinRewards, rewardQuery } from './rewardQuery'
 
 const params = useQueryStatParams()
 const queryOptions = useLootboxQueryOptions(params)
@@ -271,11 +276,11 @@ select
     sum(equipCoin) as equipCoin,
     sum(gold) as gold,
     sum(length(addedVehicles)) as vehicles,
-    sum(arraySum(arrayFilter(t -> t.1 == 'ny25_mandarin', arrayZip(extra.tag, extra.count)).2)) as mandarin25,
-    sum(arraySum(arrayFilter(t -> t.1 == 'ny25_mandarin', arrayZip(compensatedToys.currency, compensatedToys.count)).2)) as compensatedMandarin25
+    sum(arraySum(arrayFilter(t -> match(t.1, '^ny[0-9]{2}_mandarin$'), arrayZip(extra.tag, extra.count)).2)) as mandarins,
+    sum(arraySum(arrayFilter(t -> match(t.1, '^ny[0-9]{2}_mandarin$'), arrayZip(compensatedToys.currency, compensatedToys.count)).2)) as compensatedMandarins
 from Event_OnLootboxOpen
 where ${whereClause()}
-  `, { prem: 0, credits: 0, freeXP: 0, gold: 0, equipCoin: 0, vehicles: 0, mandarin25: 0, compensatedMandarin25: 0 }, queryOptions)
+  `, { prem: 0, credits: 0, freeXP: 0, gold: 0, equipCoin: 0, vehicles: 0, mandarins: 0, compensatedMandarins: 0 }, queryOptions)
 
 type Stats = {
   title: string,
@@ -306,7 +311,7 @@ function getQuery(select: string, arrayJoin: string, materialized: string, tagPr
 
   return where ? `
 with
-  (select sum(recordBoxCount) from Event_OnLootboxOpen where ${where} ${andWhereTag}) as personalLootboxesCount,
+  (select sum(recordBoxCount) from Event_OnLootboxOpen where isOpenSuccess and ${where} ${andWhereTag}) as personalLootboxesCount,
   (select sum(recordBoxCount) from Event_OnLootboxOpen ${whereWhereTag}) as lootboxesCount
     ${prefix}
     select title,
@@ -319,7 +324,7 @@ from
   (
     select ${select}, count() as playerCount
         from Event_OnLootboxOpen
-        ${arrayJoin} and ${where} ${andWhereTag}
+        ${arrayJoin} and isOpenSuccess and ${where} ${andWhereTag}
         group by ${groupBy}
         having playerCount > 0
   ) as T
@@ -376,15 +381,13 @@ const vehiclesStats = computed(() => ({
   status: vehiclesStatsData.value.status as Status
 }))
 
-const mandarin25Stats = load(() => getQuery(
-  'title',
-  `array join arrayFilter(
-    t -> t.1 = 'ny25_mandarin' and not has(arrayZip(compensatedToys.currency, compensatedToys.count), t),
-    arrayZip(extra.tag, extra.count)
-  ).2 as title where title > 0`,
-  'lootbox_ny25mandarin_mv',
-  'title'
-))
+const mandarinStats = load(() => rewardQuery({
+  select: 'title',
+  arrayJoin: mandarinRewards,
+  tagProcessor: 'title',
+  where: whereClause(),
+  comparisonWhere: showOther.value ? whereClause(['date', 'player']) : undefined,
+}))
 
 const toysStats = load(() => getQuery(
   'concat(tag, \'|\', toys.count) as title, tag',
