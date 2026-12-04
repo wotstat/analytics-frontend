@@ -6,11 +6,6 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
-const countFormatter = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
-
 const chanceFormatter = new Intl.NumberFormat('en-RU', {
   maximumFractionDigits: 1,
 })
@@ -25,10 +20,6 @@ const chanceFormatterShort = new Intl.NumberFormat('en-RU', {
 
 export function formatDiscoveryDate(date: Date) {
   return dateFormatter.format(date).replace(',', '')
-}
-
-export function formatOutcomeCount(count: number) {
-  return countFormatter.format(count)
 }
 
 export function formatRaidDuration(seconds: number) {
@@ -46,8 +37,6 @@ export function formatOutcomeChance(count: number, total: number) {
 
   if (chance < 1) return `${chanceFormatterLong.format(chance)}%`
   if (chance < 10) return `${chanceFormatter.format(chance)}%`
-
   if (chance < 90 && chance > 10) return `${chanceFormatterShort.format(chance)}%`
-
   return `${chanceFormatter.format(chance)}%`
 }

@@ -3,16 +3,22 @@
     <Checkmark v-if="isMastered" class="mastered-mark" />
     <PlayerIcon class="player-icon" />
     <span>
-      {{ formatOutcomeCount(count) }}
-      <span v-if="total !== undefined" class="total">из {{ formatOutcomeCount(total) }}</span>
+      {{ countFormatter.format(count) }}
+      <span v-if="total !== undefined" class="total">из {{ countFormatter.format(total) }}</span>
     </span>
   </span>
 </template>
 
+<script lang="ts">
+const countFormatter = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+</script>
+
 <script setup lang="ts">
 import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import PlayerIcon from './player.svg'
-import { formatOutcomeCount } from './recipeFormatting'
 
 defineProps<{
   count: number

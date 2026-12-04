@@ -1,7 +1,7 @@
-import { formatResourceAmount, getResource, resourceFilterId } from '../components/gameResource/resourceCatalog'
-import ingredientCatalog from '../components/gameResource/ingredients/ingredients.json'
-import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from './recipeFilter'
-import type { RaidRecipe } from './recipesQuery'
+import { formatResourceAmount, getResource, resourceFilterId } from '../resources/resourceCatalog'
+import ingredientCatalog from '../resources/ingredients/ingredients.json'
+import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
+import type { RaidRecipe } from '../utils/recipesQuery'
 
 export type FilterResource = {
   id: string

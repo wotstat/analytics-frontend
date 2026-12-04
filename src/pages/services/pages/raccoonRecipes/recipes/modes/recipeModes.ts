@@ -1,0 +1,25 @@
+import type { RaidRecipe } from '../../utils/recipesQuery'
+import { isRecommendedRecipe } from './recommendedRecipes'
+
+export const recipeModes = ['recommended', 'mastered', 'verified', 'all'] as const
+export type RecipeMode = typeof recipeModes[number]
+
+export const verifiedSameRewardMinRaids = 3
+export const verifiedMixedRewardMinRaids = 5
+
+export function selectRecipesByMode(recipes: readonly RaidRecipe[], mode: RecipeMode, grouped: boolean) {
+  if (mode === 'all') return recipes
+  if (mode === 'mastered') return recipes.filter(recipe => recipe.isMastered)
+  if (mode === 'verified') {
+    return recipes.filter(({ outcomeRaids, totalRaids }) => {
+      const minimumRaids = outcomeRaids === totalRaids ? verifiedSameRewardMinRaids : verifiedMixedRewardMinRaids
+      return totalRaids >= minimumRaids
+    })
+  }
+
+  const recommended = recipes.filter(isRecommendedRecipe)
+  if (!grouped) return recommended
+
+  const ingredientKeys = new Set(recommended.map(recipe => JSON.stringify(recipe.ingredients)))
+  return recipes.filter(recipe => ingredientKeys.has(JSON.stringify(recipe.ingredients)))
+}

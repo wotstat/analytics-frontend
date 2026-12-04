@@ -31,7 +31,9 @@
             <path d="M12 4v16M4 12h16" />
           </svg>
           <span v-else class="selection" :class="{ multiple: slot.compact }">
-            <span v-for="option in slot.preview.slice(0, previewLimit)" :key="option.key" class="preview">
+            <span v-for="option in slot.preview.slice(0, previewLimit)"
+              :key="option.key"
+              class="preview">
               <GameResource
                 :tag="option.resource.tag"
                 :kind="option.resource.kind"
@@ -118,12 +120,13 @@ import CrossIcon from '@/assets/icons/x.svg'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
 import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
-import { filterOptionKey, splitFilterOptionKey, type IngredientSlots } from '../../utils/recipeFilter'
+import { filterOptionKey, splitFilterOptionKey } from '../utils/resourceSelection'
+import type { IngredientSlots } from './matchIngredients'
 import {
   filterOptionSections, getFilterOption, quantityLabel,
   type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
-} from '../../utils/recipeFilterOptions'
-import GameResource from '../gameResource/GameResource.vue'
+} from './recipeFilterOptions'
+import GameResource from '../resources/GameResource.vue'
 import SelectionCheck from './selection-check.png'
 
 const props = defineProps<{
@@ -236,6 +239,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
       if (splitFilterOptionKey(key).id === id) selection.delete(key)
     }
   }
+
   if (!shouldDeselect) selection.add(filterOptionKey(id, amount, excluded))
   updateSelection(activeSlot.value, selection)
 }

@@ -1,4 +1,4 @@
-import type { RaidRecipe, RaidResource } from './utils/recipesQuery'
+import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 
 type ResourceIdentity = readonly [kind: string, tag: string, amount: string, variant?: string]
 

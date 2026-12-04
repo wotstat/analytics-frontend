@@ -31,12 +31,12 @@
 <script setup lang="ts">
 import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
 import MetaCardBackground from '@/shared/ui/meta/components/MetaCardBackground.vue'
-import background from '../components/background/raid.webp'
-import credits from '../components/gameResource/ingredients/credits.png'
-import bonds from '../components/gameResource/ingredients/crystal.png'
-import freeXP from '../components/gameResource/ingredients/freeXP.png'
-import container from '../components/gameResource/rewards/ny_2027_big.png'
-import raccoon from '../raccoon/raid.webp'
+import background from '../background/raid.webp'
+import credits from '../resources/ingredients/credits.png'
+import bonds from '../resources/ingredients/crystal.png'
+import freeXP from '../resources/ingredients/freeXP.png'
+import container from '../resources/rewards/ny_2027_big.png'
+import raccoon from '../filters/mascot/raid.webp'
 
 const demoIngredients = [
   { icon: credits, name: 'Серебро', amount: '10 000' },
@@ -102,7 +102,7 @@ const demoIngredients = [
     border: 1px solid #d59a634d;
     border-radius: 16px;
     background:
-      url('../components/recipeCard/recipe-pattern.png') center top / 100% auto no-repeat,
+      url('../recipes/recipeCard/recipe-pattern.png') center top / 100% auto no-repeat,
       linear-gradient(180deg, #39251de8, #241a16f5);
     color: #cdb5a3;
     font-size: 36px;

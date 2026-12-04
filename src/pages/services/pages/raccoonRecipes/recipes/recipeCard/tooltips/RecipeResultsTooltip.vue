@@ -8,7 +8,9 @@
           class="outcome"
           :class="{ current: outcome === current }">
           <tr v-for="(reward, index) in rewards.length ? rewards : [null]" :key="index">
-            <td v-if="index === 0" class="chance mt-font" :rowspan="Math.max(1, rewards.length)">
+            <td v-if="index === 0"
+              class="chance mt-font"
+              :rowspan="Math.max(1, rewards.length)">
               {{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}
             </td>
             <td class="icon">
@@ -20,7 +22,9 @@
             </td>
             <td class="name" :class="{ unknown: !reward }">{{ reward?.label ?? 'Награда не распознана' }}</td>
             <td class="amount mt-font">{{ reward?.quantity }}</td>
-            <td v-if="index === 0" class="duration mt-font" :rowspan="Math.max(1, rewards.length)">
+            <td v-if="index === 0"
+              class="duration mt-font"
+              :rowspan="Math.max(1, rewards.length)">
               {{ formatRaidDuration(outcome.baseDuration) }}
             </td>
           </tr>
@@ -34,10 +38,10 @@
 import { computed, useTemplateRef } from 'vue'
 import { useElementBounding, useElementSize, useWindowSize } from '@vueuse/core'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
-import type { RaidRecipe } from '../../utils/recipesQuery'
-import GameResource from '../gameResource/GameResource.vue'
-import { formatResourceAmount, getResource } from '../gameResource/resourceCatalog'
-import { formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
+import type { RaidRecipe } from '../../../utils/recipesQuery'
+import GameResource from '../../../resources/GameResource.vue'
+import { formatResourceAmount, getResource } from '../../../resources/resourceCatalog'
+import { formatOutcomeChance, formatRaidDuration } from '../recipeFormatting'
 
 const props = withDefaults(defineProps<{
   anchor: HTMLElement | null
@@ -58,15 +62,18 @@ const maxHeight = computed(() => {
   const sideSpace = Math.max(anchor.left.value - left, viewport.width.value - right - anchor.right.value)
   const popoverBorder = 2
   const fitsBesideAnchor = tooltipWidth.value > 0 && tooltipWidth.value + popoverBorder + props.offset <= sideSpace
-  const verticalSpace = fitsBesideAnchor
-    ? viewportBottom - top
-    : Math.max(anchor.top.value - top, viewportBottom - anchor.bottom.value) - props.offset
+  if (fitsBesideAnchor) return Math.max(0, Math.floor(viewportBottom - top - popoverBorder))
+
+  const verticalSpace = Math.max(anchor.top.value - top, viewportBottom - anchor.bottom.value) - props.offset
   return Math.max(0, Math.floor(verticalSpace - popoverBorder))
 })
 
 const rows = computed(() => {
   const { current, outcomes } = props
-  const orderedOutcomes = current ? [current, ...outcomes.filter(outcome => outcome !== current)] : outcomes
+  const orderedOutcomes = current
+    ? [current, ...outcomes.filter(outcome => outcome !== current)]
+    : outcomes
+
   return orderedOutcomes.map(outcome => ({
     outcome,
     rewards: outcome.rewards.map(([kind, tag, amount, , , variant]) => {

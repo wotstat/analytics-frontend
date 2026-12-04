@@ -89,13 +89,11 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
-import GameResource from '../gameResource/GameResource.vue'
+import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
-import RaidCountBadge from './RaidCountBadge.vue'
-import { vDiscovererTooltip } from './recipeDiscovererTooltip'
+import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
 import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
-import { vOutcomeTooltip } from './recipeOutcomeTooltip'
-import { vResultsTooltip } from './recipeResultsTooltip'
+import { vDiscovererTooltip, vOutcomeTooltip, vResultsTooltip } from './tooltips/recipeTooltips'
 
 const props = defineProps<{
   recipe: RaidRecipe
