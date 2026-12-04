@@ -4,7 +4,6 @@
     :class="{
       'center-quantity': resource.isCurrency || centerQuantity,
       'has-name-tooltip': showNameTooltip,
-      'has-vehicle-caption': vehicleCaption,
     }"
     v-tooltip:recipeCardResource="nameTooltip">
     <span v-if="resource.icon || resource.vehicleName"
@@ -74,17 +73,10 @@ const nameTooltip = computed(() => ({
     cursor: help;
   }
 
-  &.has-vehicle-caption {
-    grid-template-rows: minmax(0, 1fr) auto;
-
-    .picture {
-      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    }
-  }
-
   .picture,
   .unknown,
-  .quantity {
+  .quantity,
+  .vehicle-name {
     grid-area: 1 / 1;
   }
 
@@ -94,7 +86,7 @@ const nameTooltip = computed(() => ({
     width: 100%;
     height: 100%;
 
-    &:has(+ .quantity) {
+    &:has(+ .quantity, ~ .vehicle-name) {
       translate: 0 var(--resource-picture-offset, -3px);
     }
 
@@ -224,18 +216,27 @@ const nameTooltip = computed(() => ({
     }
   }
 
-  .quantity {
+  .quantity,
+  .vehicle-name {
     z-index: 1;
     align-self: end;
-    justify-self: end;
     max-width: 100%;
     margin-bottom: var(--resource-quantity-margin-bottom, -5px);
     color: #fff0db;
     font-size: var(--resource-quantity-font-size, clamp(12px, 4.4cqw, 14px));
     line-height: 1.2;
-    font-variant-numeric: tabular-nums;
     text-shadow: var(--resource-quantity-shadow, 0 1px 5px #140b07);
     overflow-wrap: anywhere;
+  }
+
+  .quantity {
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+
+    &:has(+ .vehicle-name) {
+      align-self: start;
+      margin-bottom: 0;
+    }
   }
 
   .unknown.named+.quantity {
@@ -245,14 +246,9 @@ const nameTooltip = computed(() => ({
 
   .vehicle-name {
     display: -webkit-box;
-    grid-area: 2 / 1;
-    max-width: 100%;
     overflow: hidden;
-    overflow-wrap: anywhere;
-    color: #fff0db;
-    font-size: clamp(9px, 2.8cqw, 12px);
-    line-height: 1.15;
     text-align: center;
+    text-wrap: balance;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
