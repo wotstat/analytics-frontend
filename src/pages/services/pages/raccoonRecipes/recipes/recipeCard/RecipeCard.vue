@@ -11,9 +11,7 @@
       <div class="raid-stats">
         <RaidCountBadge
           class="count"
-          :count="outcomeStats.outcomeRaids"
-          :total="outcomeStats.hasMultipleOutcomes ? outcomeStats.totalRaids : undefined"
-          :is-mastered="outcomeStats.isMastered"
+          v-bind="raidCount"
           v-outcome-tooltip:recipeOutcomeCount="outcomeStats" />
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
@@ -118,13 +116,6 @@ const groupedOutcomes = computed(() => {
   return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
 })
 
-const result = useTemplateRef<HTMLElement>('result')
-const resultsTooltip = computed(() => ({
-  anchor: result.value,
-  current: groupedOutcomes.value.length > 0 ? undefined : props.recipe,
-  outcomes: props.resultOutcomes ?? [],
-}))
-
 const outcomeStats = computed(() => {
   if (!props.grouped) return individualStats.value
 
@@ -136,6 +127,19 @@ const outcomeStats = computed(() => {
     hasMultipleOutcomes: false,
   }
 })
+
+const raidCount = computed(() => {
+  const { outcomeRaids, totalRaids, hasMultipleOutcomes, isMastered } = outcomeStats.value
+  return { count: outcomeRaids, total: hasMultipleOutcomes ? totalRaids : undefined, isMastered }
+})
+
+const result = useTemplateRef<HTMLElement>('result')
+const resultsTooltip = computed(() => ({
+  anchor: result.value,
+  current: groupedOutcomes.value.length > 0 ? undefined : props.recipe,
+  outcomes: props.resultOutcomes ?? [],
+  raidCount: raidCount.value,
+}))
 
 const discoveredAt = computed(() => new Date(props.recipe.discoveredAt))
 const discovererUrl = computed(() => {

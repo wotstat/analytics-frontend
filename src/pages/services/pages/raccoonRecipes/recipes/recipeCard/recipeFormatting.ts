@@ -6,15 +6,15 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
-const chanceFormatter = new Intl.NumberFormat('en-RU', {
+const chanceFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 })
 
-const chanceFormatterLong = new Intl.NumberFormat('en-RU', {
+const chanceFormatterLong = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 3,
 })
 
-const chanceFormatterShort = new Intl.NumberFormat('en-RU', {
+const chanceFormatterShort = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 })
 

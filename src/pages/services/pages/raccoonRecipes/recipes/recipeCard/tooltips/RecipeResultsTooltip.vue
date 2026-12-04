@@ -1,6 +1,9 @@
 <template>
   <div ref="tooltip" class="results-tooltip" :style="{ maxHeight: `${maxHeight}px` }">
-    <h4>Записанные результаты</h4>
+    <div class="heading">
+      <h4>Записанные результаты</h4>
+      <RaidCountBadge v-bind="raidCount" />
+    </div>
     <div class="outcomes nice-scrollbar">
       <table>
         <tbody v-for="{ outcome, rewards } in rows"
@@ -41,6 +44,7 @@ import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeader
 import type { RaidRecipe } from '../../../utils/recipesQuery'
 import GameResource from '../../../resources/GameResource.vue'
 import { formatResourceAmount, getResource } from '../../../resources/resourceCatalog'
+import RaidCountBadge from '../../raidCountBadge/RaidCountBadge.vue'
 import { formatOutcomeChance, formatRaidDuration } from '../recipeFormatting'
 
 const props = withDefaults(defineProps<{
@@ -48,6 +52,11 @@ const props = withDefaults(defineProps<{
   current?: RaidRecipe
   offset?: number
   outcomes: readonly RaidRecipe[]
+  raidCount: {
+    count: number
+    total?: number
+    isMastered: boolean
+  }
 }>(), { offset: 0 })
 
 const tooltip = useTemplateRef<HTMLElement>('tooltip')
@@ -103,10 +112,18 @@ const rows = computed(() => {
   font-size: 12px;
   line-height: 1.25;
 
-  h4 {
-    margin: 0 6px 5px;
-    font-weight: 600;
-    font-size: 14px;
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 5px 5px;
+
+    h4 {
+      margin: 0;
+      font-weight: 600;
+      font-size: 14px;
+    }
   }
 
   .outcomes {
@@ -171,7 +188,7 @@ const rows = computed(() => {
   }
 
   .name {
-    padding-inline-end: 6px;
+    padding-inline-end: 14px;
     overflow-wrap: anywhere;
 
     &.unknown {
