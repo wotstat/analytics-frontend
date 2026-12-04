@@ -5,6 +5,7 @@ type ResourceIdentity = readonly [kind: string, tag: string, amount: string, var
 
 const demountKit = ['equip', 'demountKit', '1', 'common'] as const
 const retrainingForms = ['equip', 'recertificationForm', '10'] as const
+const freeAndCrewXpBoosters = ['booster', 'booster_free_xp_and_crew_xp', '10'] as const
 
 const recommendations = [
   {
@@ -22,6 +23,10 @@ const recommendations = [
   {
     ingredients: [retrainingForms, retrainingForms, retrainingForms],
     rewards: [['currency', 'freeXP', '100000']],
+  },
+  {
+    ingredients: [freeAndCrewXpBoosters, freeAndCrewXpBoosters, freeAndCrewXpBoosters],
+    rewards: [['currency', 'freeXP', '60000']],
   },
   {
     ingredients: [

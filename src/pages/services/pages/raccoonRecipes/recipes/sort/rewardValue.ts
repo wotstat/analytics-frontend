@@ -42,8 +42,8 @@ const silverPerReward: Record<string, Record<string, bigint>> = {
 }
 
 const estimatedSilverByKind: Record<string, bigint> = {
-  booster: 25n * silverPerGold,
-  crewBook: 50n * silverPerGold,
+  booster: 50n * silverPerGold,
+  crewBook: 100n * silverPerGold,
   customization: 50n * silverPerGold,
   equip: 50n * silverPerGold,
   item: 25n * silverPerGold,
