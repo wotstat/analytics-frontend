@@ -14,7 +14,7 @@
           :count="outcomeStats.outcomeRaids"
           :total="outcomeStats.hasMultipleOutcomes ? outcomeStats.totalRaids : undefined"
           :is-mastered="outcomeStats.isMastered"
-          v-outcome-tooltip:recipeOutcomeCount.instant="outcomeStats" />
+          v-outcome-tooltip:recipeOutcomeCount="outcomeStats" />
         <strong class="mt-font">{{ formatRaidDuration(baseDuration) }}</strong>
       </div>
     </div>

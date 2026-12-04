@@ -1,6 +1,6 @@
 <template>
   <div ref="tooltip" class="results-tooltip" :style="{ maxHeight: `${maxHeight}px` }">
-    <p>Записанные результаты</p>
+    <h4>Записанные результаты</h4>
     <div class="outcomes nice-scrollbar">
       <table>
         <tbody v-for="{ outcome, rewards } in rows"
@@ -93,9 +93,10 @@ const rows = computed(() => {
   font-size: 12px;
   line-height: 1.25;
 
-  p {
+  h4 {
     margin: 0 6px 5px;
     font-weight: 600;
+    font-size: 14px;
   }
 
   .outcomes {
@@ -118,7 +119,7 @@ const rows = computed(() => {
     vertical-align: middle;
   }
 
-  .outcome:not(.current) + .outcome:not(.current) > tr:first-child > td {
+  .outcome:not(.current)+.outcome:not(.current)>tr:first-child>td {
     border-top: 1px solid #e9b38d24;
   }
 
