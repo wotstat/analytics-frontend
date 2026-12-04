@@ -20,15 +20,17 @@
         :count="recipeCards.length" />
       <p v-if="recipeCards.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <div v-else class="recipe-list">
-        <RecipeCard v-for="card in visibleRecipes"
-          :key="card.key"
-          :recipe="card.recipe"
-          :ingredients="card.ingredients"
-          :outcomes="card.outcomes"
-          :grouped="groupSimilar"
-          :min-duration="card.minDuration"
-          :max-duration="card.maxDuration"
-          :result-outcomes="randomOutcomesFor(card.recipe)" />
+        <template v-for="card in visibleRecipes" :key="card.key">
+          <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" />
+          <RecipeCard v-else
+            :recipe="card.recipe"
+            :ingredients="card.ingredients"
+            :outcomes="card.outcomes"
+            :grouped="groupSimilar"
+            :min-duration="card.minDuration"
+            :max-duration="card.maxDuration"
+            :result-outcomes="randomOutcomesFor(card.recipe)" />
+        </template>
       </div>
       <button v-if="remainingRecipes > 0"
         class="load-more"
@@ -74,6 +76,7 @@ import type { IngredientSlots } from './filters/matchIngredients'
 import { getFilterOption, recipeFilterOptions } from './filters/recipeFilterOptions'
 import { recipeParams } from './recipeParams'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
+import AnimatedRecipeCard from './recipes/recipeCard/AnimatedRecipeCard.vue'
 import RecipeCard from './recipes/recipeCard/RecipeCard.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'

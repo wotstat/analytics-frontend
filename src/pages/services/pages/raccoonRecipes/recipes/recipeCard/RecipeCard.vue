@@ -92,7 +92,7 @@ import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
-import { formatDiscoveryDate, formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
+import { formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange } from './recipeFormatting'
 import { vDiscovererTooltip, vOutcomeTooltip, vResultsTooltip } from './tooltips/recipeTooltips'
 
 const props = defineProps<{
@@ -110,11 +110,7 @@ const individualStats = computed(() => {
   return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: outcomeRaids < totalRaids }
 })
 
-const durationLabel = computed(() => {
-  const min = formatRaidDuration(props.minDuration)
-  const max = formatRaidDuration(props.maxDuration)
-  return min === max ? min : `${min} – ${max}`
-})
+const durationLabel = computed(() => formatRaidDurationRange(props.minDuration, props.maxDuration))
 
 const groupedOutcomes = computed(() => {
   if (props.outcomes.length < 2) return []

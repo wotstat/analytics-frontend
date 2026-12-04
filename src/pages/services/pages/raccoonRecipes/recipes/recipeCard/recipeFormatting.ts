@@ -32,6 +32,12 @@ export function formatRaidDuration(seconds: number) {
   return parts.filter(Boolean).join(' ') || '0 с'
 }
 
+export function formatRaidDurationRange(minDuration: number, maxDuration: number) {
+  const min = formatRaidDuration(minDuration)
+  const max = formatRaidDuration(maxDuration)
+  return min === max ? min : `${min} – ${max}`
+}
+
 export function formatOutcomeChance(count: number, total: number) {
   const chance = 100 * count / total
 

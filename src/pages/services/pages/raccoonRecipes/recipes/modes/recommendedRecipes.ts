@@ -1,3 +1,4 @@
+import ingredientCatalog from '../../resources/ingredients/ingredients.json'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 
 type ResourceIdentity = readonly [kind: string, tag: string, amount: string, variant?: string]
@@ -41,8 +42,23 @@ function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIde
 }
 
 const recommendedKeys = new Set(recommendations.map(recipeKey))
+const tierOneEquipment = new Set(ingredientCatalog
+  .filter(resource => resource.overlay === 'modernized_1')
+  .map(resource => resource.tag))
 
 export function isRecommendedRecipe({ ingredients, rewards }: RaidRecipe) {
   const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
   return recommendedKeys.has(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
+}
+
+export function isEquipmentUpgradeRecipe({ ingredients, rewards }: RaidRecipe) {
+  if (ingredients.length !== 3 || rewards.length !== 1) return false
+
+  const [rewardKind, rewardTag, rewardAmount, , , rewardVariant] = rewards[0]
+  if (rewardKind !== 'item' || rewardAmount !== '1' || rewardVariant) return false
+
+  const tag = ingredients[0][1]
+  if (!tierOneEquipment.has(tag) || rewardTag !== tag.replace(/1$/, '2')) return false
+  return ingredients.every(([kind, ingredientTag, amount, , , variant]) =>
+    kind === 'item' && ingredientTag === tag && amount === '1' && !variant)
 }

@@ -3,6 +3,7 @@ import { orderMatchingIngredients, type IngredientSlots } from '../filters/match
 import type { RaidRecipe, RaidResource } from '../utils/recipesQuery'
 import { matchesResource, splitResourceSelection } from '../utils/resourceSelection'
 import { selectRecipesByMode, type RecipeMode } from './modes/recipeModes'
+import { isEquipmentUpgradeRecipe } from './modes/recommendedRecipes'
 import { comparePopularity, sortRecipes, type RecipeSort } from './sort/sortRecipes'
 
 type RecipeCardOptions = {
@@ -62,7 +63,7 @@ export function useRecipeCards(
     return groups
   })
 
-  const cards = computed(() => {
+  const sortedCards = computed(() => {
     const matchingRecipes = filteredRecipes.value
     const sortMode = sort.value
     const groupSimilar = grouped.value
@@ -110,6 +111,39 @@ export function useRecipeCards(
       if (durationOrder) return durationOrder
       return groupSimilar ? b.recipe.totalRaids - a.recipe.totalRaids : comparePopularity(a.recipe, b.recipe)
     })
+  })
+
+  const cards = computed(() => {
+    const sorted = sortedCards.value
+    if (mode.value !== 'recommended') return sorted
+
+    const upgrades = sorted.filter(card => isEquipmentUpgradeRecipe(card.recipe))
+    if (upgrades.length === 0) return sorted
+
+    const upgradeRecipes = upgrades.flatMap(card => card.outcomes.filter(isEquipmentUpgradeRecipe))
+    const recipesByEquipment = new Map(upgradeRecipes.map(recipe => [recipe.ingredients[0][1], recipe]))
+    const variants = [...recipesByEquipment.values()].map(({ ingredients, rewards }) =>
+      [ingredients[0], ingredients[1], ingredients[2], rewards[0]] as const)
+    const durations = upgradeRecipes.map(recipe => recipe.baseDuration)
+    const upgradeCard = {
+      key: 'equipment-upgrade',
+      animation: {
+        heading: 'Улучшение до T2',
+        variants,
+        minDuration: Math.min(...durations),
+        maxDuration: Math.max(...durations),
+        raidCount: upgradeRecipes.reduce((count, recipe) => count + recipe.outcomeRaids, 0),
+        isMastered: upgradeRecipes.every(recipe => recipe.isMastered),
+      },
+    }
+
+    const upgradeCards = new Set(upgrades)
+    const result: (typeof sorted[number] | typeof upgradeCard)[] = []
+    for (const card of sorted) {
+      if (card === upgrades[0]) result.push(upgradeCard)
+      else if (!upgradeCards.has(card)) result.push(card)
+    }
+    return result
   })
 
   return {
