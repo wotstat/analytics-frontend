@@ -47,6 +47,22 @@ const recommendations = [
     ],
     rewards: [['recruit', 'ny27_celeb_b_2', '1']],
   },
+  {
+    ingredients: [
+      ['currency', 'crystal', '25'],
+      ['currency', 'freeXP', '7500'],
+      ['equip', 'demountKit', '10', 'common'],
+    ],
+    rewards: [['currency', 'crystal', '200']],
+  },
+  {
+    ingredients: [
+      ['currency', 'crystal', '25'],
+      ['currency', 'freeXP', '250'],
+      ['equip', 'demountKit', '10', 'common'],
+    ],
+    rewards: [['currency', 'crystal', '100']],
+  },
 ] satisfies { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }[]
 
 function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }) {
