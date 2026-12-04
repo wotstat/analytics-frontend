@@ -1,4 +1,4 @@
-import { formatResourceAmount, getResource, resourceFilterId } from '../resources/resourceCatalog'
+import { formatResourceAmount, getResource, resourceFilterId, type ResourceOverlay } from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
 import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { RaidRecipe } from '../utils/recipesQuery'
@@ -44,9 +44,11 @@ const categoryByKind: Partial<Record<string, string>> = {
   customization: 'Внешний вид',
 }
 
-function resourceCategory(kind: string, tag: string, overlayKind?: string) {
-  if (overlayKind === 'modernization') return 'Оборудование'
-  if (overlayKind === 'directive' || /BattleBooster\d*$/.test(tag)) return 'Предбоевые инструкции'
+function resourceCategory(kind: string, tag: string, overlay?: ResourceOverlay) {
+  if (overlay?.kind === 'modernization') {
+    return overlay.tier === 1 ? 'Оборудование' : `Оборудование T${overlay.tier}`
+  }
+  if (overlay?.kind === 'directive' || /BattleBooster\d*$/.test(tag)) return 'Предбоевые инструкции'
   return categoryByKind[kind] ?? 'Прочее'
 }
 
@@ -89,7 +91,7 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     entries.set(id, {
       id, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
       label: label || tag || 'Неизвестный ресурс',
-      category: isPremiumAccount ? 'Премиум аккаунт' : resourceCategory(kind, tag, overlay?.kind),
+      category: isPremiumAccount ? 'Премиум аккаунт' : resourceCategory(kind, tag, overlay),
       amounts: new Set([amount]),
     })
   }

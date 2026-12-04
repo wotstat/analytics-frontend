@@ -76,6 +76,22 @@
     "icon": "universalBrochure.png"
   },
   {
+    "sortOrder": 555,
+    "kind": "item",
+    "tag": "modernizedTurbochargerRotationMechanism3",
+    "label": "Система повышения мобильности Т3",
+    "icon": "modernizedTurbochargerRotationMechanism.png",
+    "overlay": "modernized_3"
+  },
+  {
+    "sortOrder": 556,
+    "kind": "item",
+    "tag": "modernizedExtraHealthReserveAntifragmentationLining3",
+    "label": "Комплекс улучшения выживаемости Т3",
+    "icon": "modernizedExtraHealthReserveAntifragmentationLining.png",
+    "overlay": "modernized_3"
+  },
+  {
     "sortOrder": 620,
     "kind": "resource",
     "tag": "premiumPlus",

@@ -14,7 +14,7 @@
           class="icon">
         <img v-if="resource.overlay"
           :src="resource.overlay.icon"
-          :class="resource.overlay.kind"
+          :class="[resource.overlay.kind, resource.overlay.kind === 'modernization' && `tier-${resource.overlay.tier}`]"
           alt=""
           class="overlay">
       </span>
@@ -91,7 +91,7 @@ const nameTooltip = computed(() => ({
         width: min(100%, calc(100cqh * 4 / 3));
         height: auto;
         aspect-ratio: 4 / 3;
-        overflow: clip;
+        overflow: var(--resource-artwork-overflow, clip);
       }
     }
   }
@@ -166,6 +166,13 @@ const nameTooltip = computed(() => ({
       width: 150%;
       top: -31%;
       left: -24%;
+
+      &.tier-3 {
+        width: 166%;
+        top: -32%;
+        left: -20%;
+        mask-image: radial-gradient(ellipse 11% 13% at 22% 29%, #000 64%, transparent);
+      }
     }
 
     &.directive {

@@ -246,6 +246,13 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </script>
 
 <style scoped lang="scss">
+.recipe-filter,
+.recipe-filter-choices {
+  :deep(.resource:has(.modernization)) {
+    --resource-artwork-overflow: visible;
+  }
+}
+
 .recipe-filter {
   display: grid;
   grid-column: 1;
@@ -363,6 +370,10 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
         position: relative;
         overflow: hidden;
 
+        &:has(:deep(.modernization)) {
+          overflow: visible;
+        }
+
         &:has(.exclusion-mark) :deep(.quantity) {
           translate: 0 -4px;
         }
@@ -376,7 +387,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
         overflow: visible;
 
-        > :deep(.resource) {
+        > :deep(.resource:not(:has(.modernization))) {
           overflow: hidden;
         }
 

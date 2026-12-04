@@ -3,6 +3,7 @@ import ingredientCatalog from './ingredients/ingredients.json'
 import rewardCatalog from './rewards/rewards.json'
 import Modernized1 from './overlays/modernized_1.png'
 import Modernized2 from './overlays/modernized_2.png'
+import Modernized3 from './overlays/modernized_3.png'
 import EquipmentBooster from './overlays/equipmentBooster.png'
 import SkillBooster from './overlays/skillBooster.png'
 
@@ -22,9 +23,14 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
   import: 'default',
 })
 
-const resourceOverlays = new Map([
-  ['modernized_1', { icon: Modernized1, kind: 'modernization' }],
-  ['modernized_2', { icon: Modernized2, kind: 'modernization' }],
+export type ResourceOverlay =
+  | { icon: string, kind: 'modernization', tier: 1 | 2 | 3 }
+  | { icon: string, kind: 'directive' }
+
+const resourceOverlays = new Map<string, ResourceOverlay>([
+  ['modernized_1', { icon: Modernized1, kind: 'modernization', tier: 1 }],
+  ['modernized_2', { icon: Modernized2, kind: 'modernization', tier: 2 }],
+  ['modernized_3', { icon: Modernized3, kind: 'modernization', tier: 3 }],
   ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
 ])
@@ -42,7 +48,7 @@ const resources: ResourceEntry[] = [
   })),
   ...rewardCatalog.map(({ icon, ...resource }) => ({
     ...resource,
-    icon: resourceIcons[`./rewards/${icon}`],
+    icon: resourceIcons[`./rewards/${icon}`] ?? resourceIcons[`./ingredients/${icon}`],
   })),
 ]
 
