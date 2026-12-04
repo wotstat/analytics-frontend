@@ -18,10 +18,10 @@ const silverPerReward: Record<string, Record<string, bigint>> = {
     bpcoin: 10n * silverPerGold,
   },
   lootbox: {
-    ny_2027_tanks: 1000n * silverPerGold,
+    ny_2027_tanks: 3000n * silverPerGold,
     ny_2027_big: 250n * silverPerGold,
   },
-  token: { nyLootboxFragment: 50n * silverPerGold },
+  token: { nyLootboxFragment: 3000n * silverPerGold },
   equip: {
     demountKit: 10n * silverPerGold,
     recertificationForm: 200n * silverPerGold,
@@ -49,10 +49,10 @@ const estimatedSilverByKind: Record<string, bigint> = {
   item: 25n * silverPerGold,
   lootbox: 250n * silverPerGold,
   lootboxKey: 25n * silverPerGold,
-  recruit: 100n * silverPerGold,
+  recruit: 3000n * silverPerGold,
   rentedVehicle: 10n * silverPerGold,
   token: silverPerGold,
-  vehicle: 1000n * silverPerGold,
+  vehicle: 10000n * silverPerGold,
 }
 
 function resourceValueInSilver(kind: string, tag: string, variant: string, amount: bigint) {
