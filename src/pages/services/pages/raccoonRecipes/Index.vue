@@ -397,7 +397,7 @@ function loadMoreRecipes(event: MouseEvent) {
 
   h5,
   h6 {
-    color: #fff0db;
+    color: #fff7ec;
   }
 }
 
@@ -655,7 +655,7 @@ function loadMoreRecipes(event: MouseEvent) {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-height) - 2 * var(--content-page-margin));
-  color: #fff0db;
+  color: #fff7ec;
 
   .mobile-menu .indicator {
     background-color: #e9b38d17;
