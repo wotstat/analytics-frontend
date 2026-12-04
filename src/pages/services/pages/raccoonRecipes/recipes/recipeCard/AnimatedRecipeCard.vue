@@ -11,7 +11,7 @@
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>
-    <div class="combination">
+    <div class="combination" @mouseenter="pause" @mouseleave="resume">
       <div v-for="([kind, tag, amount, , , variant], slot) in activeVariant" :key="slot" class="slot">
         <span v-if="slot > 0" class="operator">{{ slot === activeVariant.length - 1 ? '=' : '+' }}</span>
         <Transition name="resource">
@@ -22,6 +22,7 @@
             :tag
             :variant
             :amount
+            show-name-tooltip
             :fallback-label="tag" />
         </Transition>
       </div>
@@ -59,7 +60,7 @@ const outcomeStats = computed(() => ({
   hasMultipleOutcomes: false,
 }))
 
-useIntervalFn(() => {
+const { pause, resume } = useIntervalFn(() => {
   if (props.variants.length > 1) frame.value++
 }, 1000)
 </script>
@@ -144,6 +145,10 @@ useIntervalFn(() => {
   .resource-enter-active,
   .resource-leave-active {
     transition: opacity 250ms ease, transform 250ms ease;
+  }
+
+  .resource-leave-active {
+    pointer-events: none;
   }
 
   .resource-enter-from {
