@@ -6,6 +6,8 @@ const numericAmount = String.raw`\d+(?:[.,]\d+)?`
 const amountPattern = new RegExp(`^${numericAmount}$`)
 const amountSuffix = new RegExp(`-x(${numericAmount})$`)
 
+export const anyVehicleFilterId = resourceFilterId('vehicle', '', '')
+
 export function isFilterAmount(amount: string) {
   return amountPattern.test(amount)
 }
@@ -36,6 +38,7 @@ export function splitResourceSelection(selection: ReadonlySet<string>) {
 export type ResourceSelection = ReturnType<typeof splitResourceSelection>
 
 export function matchesResource(selection: ReadonlySet<string>, [kind, tag, amount, , , variant]: RaidResource) {
+  if (kind === 'vehicle' && selection.has(anyVehicleFilterId)) return true
   const id = resourceFilterId(kind, tag, variant)
   return selection.has(id) || (isFilterAmount(amount) && selection.has(filterOptionKey(id, amount)))
 }

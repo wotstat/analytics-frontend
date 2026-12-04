@@ -23,6 +23,14 @@
     "icon": "mtl_1_43.png"
   },
   {
+    "id": "any-vehicle",
+    "sortOrder": 30,
+    "kind": "vehicle",
+    "tag": "",
+    "label": "Любой",
+    "icon": "any-vehicle.png"
+  },
+  {
     "sortOrder": 190,
     "kind": "currency",
     "tag": "nyrfood",

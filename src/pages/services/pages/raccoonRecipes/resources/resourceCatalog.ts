@@ -90,7 +90,7 @@ export function getResource(tag: string, kind?: string, variant?: string) {
   return {
     label: resource?.label ?? resourceName(kind, tag),
     icon: resource?.icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
-    vehicleName: resourceKind === 'vehicle' ? getTankName(tag, true) : undefined,
+    vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
     isCurrency: resourceKind === 'currency',
     isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),

@@ -121,7 +121,7 @@ import CrossIcon from '@/assets/icons/x.svg'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
 import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
-import { filterOptionKey, splitFilterOptionKey } from '../utils/resourceSelection'
+import { anyVehicleFilterId, filterOptionKey, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { IngredientSlots } from './matchIngredients'
 import {
   filterOptionSections, getFilterOption, quantityLabel,
@@ -161,15 +161,17 @@ const slots = computed(() => [...ingredients.value, rewards.value].map((value, i
 
   const compact = selected.length > 1
   const preview = selected.map(({ key, resource, amount, excluded }) => {
+    const [tile] = resource.tiles
     const multipleAmounts = resource.tiles.length > 1
+    const tileLabel = multipleAmounts ? undefined : tile.quantityLabel
     const showQuantityLabel = multipleAmounts && (compact || amount !== undefined)
     return {
       key,
       resource,
       excluded,
-      amount: multipleAmounts ? undefined : resource.tiles[0].amount,
-      quantityLabel: showQuantityLabel ? quantityLabel(amount, resource, compact) : undefined,
-      centerQuantity: multipleAmounts && amount === undefined,
+      amount: multipleAmounts ? undefined : tile.amount,
+      quantityLabel: showQuantityLabel ? quantityLabel(amount, resource, compact) : tileLabel,
+      centerQuantity: amount === undefined && (multipleAmounts || tileLabel !== undefined),
     }
   })
 
@@ -232,12 +234,15 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
   const selection = new Set(activeSelection.value)
   const shouldDeselect = tileSelected(tile, resource, true) || (!excluded && tileSelected(tile, resource))
   const clearResource = amount === undefined || selection.has(id) || selection.has(filterOptionKey(id, undefined, true))
+  const clearVehicles = resource.kind === 'vehicle' && (id === anyVehicleFilterId
+    || selection.has(anyVehicleFilterId) || selection.has(filterOptionKey(anyVehicleFilterId, undefined, true)))
 
   selection.delete(tile.key)
   selection.delete(filterOptionKey(id, amount, true))
-  if (clearResource) {
+  if (clearResource || clearVehicles) {
     for (const key of selection) {
-      if (splitFilterOptionKey(key).id === id) selection.delete(key)
+      const optionId = splitFilterOptionKey(key).id
+      if (optionId === id || (clearVehicles && activeOptions.value.get(optionId)?.kind === 'vehicle')) selection.delete(key)
     }
   }
 

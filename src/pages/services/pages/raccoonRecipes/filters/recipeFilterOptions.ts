@@ -1,6 +1,6 @@
 import { formatResourceAmount, getResource, resourceFilterId, type ResourceOverlay } from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
-import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
+import { anyVehicleFilterId, filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { RaidRecipe } from '../utils/recipesQuery'
 
 export type FilterResource = {
@@ -72,8 +72,9 @@ export function quantityLabel(amount: string | undefined, resource: Pick<FilterR
   return formatResourceAmount(amount, resource, { showSingle: true, compactMillions: compact })
 }
 
-function resourceTiles(resource: Pick<FilterResource, 'id' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
+function resourceTiles(resource: Pick<FilterResource, 'id' | 'label' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
   const { id } = resource
+  if (id === anyVehicleFilterId) return [{ key: id, quantityLabel: resource.label }]
   if (amounts.length <= 1) {
     const [amount] = amounts
     return [{ key: filterOptionKey(id, amount), amount }]
@@ -92,11 +93,11 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
   }
   const entries = new Map<string, Entry>()
 
-  function addAmount(kind: string, tag: string, variant: string, amount: string) {
+  function addResource(kind: string, tag: string, variant: string, amount?: string) {
     const id = resourceFilterId(kind, tag, variant)
     const existing = entries.get(id)
     if (existing) {
-      existing.amounts.add(amount)
+      if (amount !== undefined) existing.amounts.add(amount)
       return
     }
 
@@ -105,18 +106,22 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
       id, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
       label: label || tag || 'Неизвестный ресурс',
       category: isPremiumAccount ? 'Премиум аккаунт' : resourceCategory(kind, tag, overlay),
-      amounts: new Set([amount]),
+      amounts: new Set(amount === undefined ? [] : [amount]),
     })
   }
 
   if (source === 'ingredients') {
     for (const { kind, tag, variant, options } of ingredientCatalog) {
-      for (const { amount } of options) addAmount(kind, tag, variant ?? '', String(amount))
+      for (const { amount } of options) addResource(kind, tag, variant ?? '', String(amount))
     }
   }
 
   for (const recipe of recipes) {
-    for (const [kind, tag, amount, , , variant] of recipe[source]) addAmount(kind, tag, variant, amount)
+    for (const [kind, tag, amount, , , variant] of recipe[source]) addResource(kind, tag, variant, amount)
+  }
+
+  if (source === 'rewards' && [...entries.values()].some(entry => entry.kind === 'vehicle')) {
+    addResource('vehicle', '', '')
   }
 
   const sortedEntries = [...entries.values()].sort((a, b) =>
