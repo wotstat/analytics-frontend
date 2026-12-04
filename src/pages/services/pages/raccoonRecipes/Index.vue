@@ -91,6 +91,10 @@
         Загрузить ещё {{ Math.min(recipePageSize, remainingRecipes) }}
       </button>
       <p v-if="recipeMode === 'recommended'" class="recommendation-invite">
+        <a href="/install?preset=analytics" target="_blank" rel="noopener noreferrer">Установите мод</a> чтобы
+        автоматически делиться результатами своих походов.
+        <br>
+        <br>
         Нашли рецепт, который считаете выгодным? Напишите мне в
         <a :href="DISCORD_URL" target="_blank" rel="noopener">Discord</a>
         или на почту <a href="mailto:support@wotstat.info">support@wotstat.info</a>.
@@ -565,7 +569,7 @@ function loadMoreRecipes(event: MouseEvent) {
 }
 
 .recommendation-invite {
-  max-inline-size: 64ch;
+  max-inline-size: 80ch;
   margin: 32px auto 24px;
   color: #fff0db;
   font-size: 14px;
