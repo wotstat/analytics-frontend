@@ -10,6 +10,10 @@ const WG_SEASON_LENGTH = 40 * ONE_DAY
 export const comp7SeasonSchedule = [
   // https://tanki.su/ru/news/game-events/onslaught-ice-falcon/
   { region: 'RU', season: 'comp7_6_2', start: '2026-12-02T06:00:00+03:00', end: '2027-01-27' },
+  // https://worldoftanks.eu/en/news/general-news/onslaught-season-of-the-phoenix-1/
+  { region: 'EU', season: 'comp7_6_1', start: '2026-09-02T00:30:00Z', end: '2026-10-11' },
+  // https://worldoftanks.eu/en/news/general-news/onslaught-season-of-the-dragon-3/
+  { region: 'EU', season: 'comp7_5_3', start: '2026-04-22T01:30:00Z', end: '2026-06-01' },
 ]
 
 const SEASON_LENGTHS = {
@@ -19,7 +23,6 @@ const SEASON_LENGTHS = {
   'asia:comp7_5_3': 42 * ONE_DAY, // в ASIA сезон 42 день
   'ru:comp7_5_4': 42 * ONE_DAY,
 
-  'eu:comp7_6_1': ['2026-01-02', '2026-02-11'], // https://worldoftanks.eu/en/news/general-news/onslaught-season-of-the-phoenix-1/
   'na:comp7_6_1': ['2026-01-02', '2026-02-11'], // https://worldoftanks.com/en/news/general-news/onslaught-season-of-the-phoenix-1/
   'asia:comp7_6_1': ['2026-01-02', '2026-02-11'], // https://worldoftanks.com/en/news/general-news/onslaught-season-of-the-phoenix-1/
 

@@ -242,8 +242,8 @@ function calculateForward(ctx: IntervalOptions) {
   const result: { label: string, key: string, value: number, size: number, start: number, end: number }[] = []
   result.push({ label: '', key: '', value: to, size: 0, start: lastEnd, end: lastEnd })
 
-  gen.next() // skip the first value which is out of bounds
   for (const value of gen) {
+    if (value >= to) continue
 
     const { p: start, label, size, half, key } = compute(value)
     const end = lastEnd
