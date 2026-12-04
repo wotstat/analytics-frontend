@@ -46,6 +46,14 @@ const recommendations = [
   },
   {
     ingredients: [
+      ['currency', 'crystal', '1000'],
+      ['currency', 'freeXP', '150000'],
+      ['currency', 'gold', '5000'],
+    ],
+    rewards: [['vehicle', 'uk:GB101_FV1066_Senlac', '1']],
+  },
+  {
+    ingredients: [
       ['currency', 'gold', '50'],
       ['equip', 'recertificationForm', '3'],
       ['crewBook', 'brochure:ussr', '5'],
