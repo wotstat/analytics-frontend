@@ -15,7 +15,7 @@
         <span ref="artwork" class="artwork">
           <img src="./raid.webp" class="art" alt="Матрас" draggable="false">
           <Transition name="counter">
-            <MascotClickCounter v-if="clickCount > 100" :count="Math.min(clickCount, maxClickCount)" class="counter" />
+            <MascotClickCounter v-if="clickCount > 20" :count="Math.min(clickCount, maxClickCount)" class="counter" />
           </Transition>
         </span>
       </button>
@@ -194,7 +194,7 @@ onBeforeUnmount(clearReaction)
     bottom: 10%;
     left: 50%;
     width: 86%;
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(-50%, 0%, 0);
 
     @container raccoon (height > 0px) {
       width: 42%;
@@ -207,7 +207,7 @@ onBeforeUnmount(clearReaction)
 
   .counter-enter-from {
     opacity: 0;
-    transform: translateY(28%) scale(0.85);
+    transform: translate3d(-50%, 40%, 0) scale(0.8);
   }
 
   .hearts {
