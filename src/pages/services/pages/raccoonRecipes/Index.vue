@@ -391,6 +391,16 @@ function loadMoreRecipes(event: MouseEvent) {
 <style scoped lang="scss">
 @use '../statistics/shared/statisticsDataSource.scss';
 
+.data-source {
+  border-color: #e9b38d29;
+  color: #dec8b6;
+
+  h5,
+  h6 {
+    color: #fff0db;
+  }
+}
+
 .raccoon-recipes-body {
   flex-grow: 1;
 }
@@ -431,6 +441,8 @@ function loadMoreRecipes(event: MouseEvent) {
     grid-column: 1;
 
     .heading {
+      --tip-background-color: #825438;
+
       display: flex;
       align-items: center;
       gap: 8px;
@@ -643,6 +655,11 @@ function loadMoreRecipes(event: MouseEvent) {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-height) - 2 * var(--content-page-margin));
+  color: #fff0db;
+
+  .mobile-menu .indicator {
+    background-color: #e9b38d17;
+  }
 }
 
 body:has(.raccoon-recipes-filters) #context-menu-root .context-menu-panel {
