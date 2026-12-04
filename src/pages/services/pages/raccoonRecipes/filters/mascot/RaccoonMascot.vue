@@ -15,7 +15,7 @@
         <span ref="artwork" class="artwork">
           <img src="./raid.webp" class="art" alt="Матрас" draggable="false">
           <Transition name="counter">
-            <MascotClickCounter v-if="clickCount > 20" :count="Math.min(clickCount, maxClickCount)" class="counter" />
+            <MascotClickCounter v-if="clickCount > 20" :count="Math.min(clickCount, 999_999)" class="counter" />
           </Transition>
         </span>
       </button>
@@ -39,8 +39,9 @@ type Heart = {
 }
 
 const heartImages = [RedHeart, PinkHeart, SparklingHeart, GrowingHeart]
-const maxHearts = 64
-const maxClickCount = 999_999
+const maxHearts = 256
+const minHeartsPerClick = 3
+const maxHeartsPerClick = 13
 const figure = useTemplateRef<HTMLElement>('figure')
 const artwork = useTemplateRef<HTMLSpanElement>('artwork')
 const hearts = shallowRef<Heart[]>([])
@@ -48,6 +49,7 @@ const clickCount = useLocalStorage('raccoon-recipes:mascot-clicks', 0)
 
 let lastClickAt = -Infinity
 let nextHeartId = 0
+let pendingHearts = 0
 let tilt = 1
 let wobble: Animation | undefined
 
@@ -68,15 +70,26 @@ function playWobble(art: HTMLSpanElement) {
 
 function react() {
   const art = artwork.value
-  const frame = figure.value
-  if (!art || !frame) return
+  if (!art || !figure.value) return
 
-  clickCount.value = Math.min(clickCount.value + 1, maxClickCount)
+  clickCount.value += 1
   const now = performance.now()
   const interval = now - lastClickAt
-  const count = 3 + Math.floor(10 * Math.max(0, 1 - interval / 450))
+  const intensity = Math.max(0, 1 - interval / 450)
+  const count = minHeartsPerClick + Math.floor((maxHeartsPerClick - minHeartsPerClick) * intensity)
   lastClickAt = now
 
+  pendingHearts = Math.min(pendingHearts + count, maxHeartsPerClick)
+  spawnPendingHearts()
+  playWobble(art)
+}
+
+function spawnPendingHearts() {
+  const frame = figure.value
+  const count = Math.min(pendingHearts, maxHearts - hearts.value.length)
+  if (!frame || count === 0) return
+
+  pendingHearts -= count
   const { clientWidth: width, clientHeight: height } = frame
   const bounds = frame.getBoundingClientRect()
   const scale = bounds.width / width
@@ -113,18 +126,19 @@ function react() {
     }
   })
 
-  hearts.value = [...hearts.value, ...burst].slice(-maxHearts)
-  playWobble(art)
+  hearts.value = [...hearts.value, ...burst]
 }
 
 function removeHeart(id: number) {
   hearts.value = hearts.value.filter(heart => heart.id !== id)
+  spawnPendingHearts()
 }
 
 function clearReaction() {
   wobble?.cancel()
   wobble = undefined
   hearts.value = []
+  pendingHearts = 0
   lastClickAt = -Infinity
 }
 
