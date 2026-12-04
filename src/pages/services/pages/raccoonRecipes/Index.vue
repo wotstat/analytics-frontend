@@ -79,6 +79,9 @@
           :recipe="card.recipe"
           :ingredients="card.ingredients"
           :outcomes="card.outcomes"
+          :grouped="groupSimilar"
+          :min-duration="card.minDuration"
+          :max-duration="card.maxDuration"
           :result-outcomes="randomOutcomesByIngredients.get(JSON.stringify(card.recipe.ingredients))" />
       </div>
       <button v-if="remainingRecipes > 0"
@@ -288,7 +291,7 @@ const sortedRecipes = computed(() => {
 
   const { included } = rewardSelection.value
   const byProbability = sortMode === 'probability'
-  const byProfitability = sortMode === 'profitability'
+  const byProfitability = sortMode === 'profitability' || sortMode === 'longest'
   const groupedValues = new Map<string, { numerator: bigint, denominator: bigint }>()
   const valuedRecipes = data.map(recipe => {
     const weight = byProbability ? 1n : recipeRewardValue(recipe.rewards, included, { inSilver: byProfitability })
@@ -349,7 +352,23 @@ const recipeCards = computed(() => {
     }
   }
 
-  return [...cards.values()]
+  const result = [...cards.values()].map(card => {
+    let minDuration = card.recipe.baseDuration
+    let maxDuration = minDuration
+    for (const { baseDuration } of card.outcomes) {
+      minDuration = Math.min(minDuration, baseDuration)
+      maxDuration = Math.max(maxDuration, baseDuration)
+    }
+    return { ...card, minDuration, maxDuration }
+  })
+  if (sort.value !== 'longest') return result
+
+  // При равных длительности и числе походов сохраняем порядок по выгодности.
+  return result.sort((a, b) => {
+    const durationOrder = b.maxDuration - a.maxDuration
+    if (durationOrder) return durationOrder
+    return grouped ? b.recipe.totalRaids - a.recipe.totalRaids : comparePopularity(a.recipe, b.recipe)
+  })
 })
 
 const recipeLimit = ref(recipePageSize)

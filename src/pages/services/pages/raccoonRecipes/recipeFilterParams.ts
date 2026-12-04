@@ -8,6 +8,7 @@ export const recipeModes = ['recommended', 'mastered', 'verified', 'all'] as con
 export const recipeSortOptions = [
   { value: 'newest', label: 'Сначала новые' },
   { value: 'popular', label: 'Сначала популярные' },
+  { value: 'longest', label: 'Самые долгие' },
   { value: 'value', label: 'По ценности' },
   { value: 'profitability', label: 'Сначала выгодные' },
   { value: 'probability', label: 'Сначала вероятные' },

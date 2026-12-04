@@ -15,7 +15,7 @@
           :total="outcomeStats.hasMultipleOutcomes ? outcomeStats.totalRaids : undefined"
           :is-mastered="outcomeStats.isMastered"
           v-outcome-tooltip:recipeOutcomeCount="outcomeStats" />
-        <strong class="mt-font">{{ formatRaidDuration(baseDuration) }}</strong>
+        <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>
 
@@ -77,7 +77,7 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="!recipe.isMastered && outcomeStats.hasMultipleOutcomes"
+        <span v-if="!recipe.isMastered && individualStats.hasMultipleOutcomes"
           class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
@@ -101,22 +101,28 @@ const props = defineProps<{
   recipe: RaidRecipe
   ingredients: readonly RaidResource[]
   outcomes: readonly RaidRecipe[]
+  grouped: boolean
+  minDuration: number
+  maxDuration: number
   resultOutcomes?: readonly RaidRecipe[]
 }>()
 
-function statsForOutcome({ isMastered, outcomeRaids, totalRaids }: RaidRecipe) {
+const individualStats = computed(() => {
+  const { isMastered, outcomeRaids, totalRaids } = props.recipe
   return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: outcomeRaids < totalRaids }
-}
+})
+
+const durationLabel = computed(() => {
+  const min = formatRaidDuration(props.minDuration)
+  const max = formatRaidDuration(props.maxDuration)
+  return min === max ? min : `${min} – ${max}`
+})
 
 const groupedOutcomes = computed(() => {
   if (props.outcomes.length < 2) return []
 
   return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
 })
-
-const baseDuration = computed(() => props.outcomes.reduce(
-  (fastest, outcome) => Math.min(fastest, outcome.baseDuration), props.recipe.baseDuration,
-))
 
 const result = useTemplateRef<HTMLElement>('result')
 const resultsTooltip = computed(() => ({
@@ -126,7 +132,7 @@ const resultsTooltip = computed(() => ({
 }))
 
 const outcomeStats = computed(() => {
-  if (groupedOutcomes.value.length === 0) return statsForOutcome(props.recipe)
+  if (!props.grouped) return individualStats.value
 
   const { totalRaids } = props.recipe
   return {
@@ -181,6 +187,8 @@ const discovererUrl = computed(() => {
     .raid-stats {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 6px;
       margin-inline-start: auto;
       white-space: nowrap;
