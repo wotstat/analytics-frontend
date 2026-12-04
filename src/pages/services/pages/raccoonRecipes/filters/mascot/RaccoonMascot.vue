@@ -12,12 +12,12 @@
           @animationend="removeHeart(heart.id)">
       </div>
       <button type="button" class="hit-area" @click="react">
-        <img
-          ref="image"
-          src="./raid.webp"
-          class="art"
-          alt="Матрас"
-          draggable="false">
+        <span ref="artwork" class="artwork">
+          <img src="./raid.webp" class="art" alt="Матрас" draggable="false">
+          <Transition name="counter">
+            <MascotClickCounter v-if="clickCount > 100" :count="Math.min(clickCount, maxClickCount)" class="counter" />
+          </Transition>
+        </span>
       </button>
     </div>
   </div>
@@ -26,6 +26,7 @@
 <script setup lang="ts">
 import { useLocalStorage } from '@vueuse/core'
 import { onBeforeUnmount, onDeactivated, shallowRef, useTemplateRef } from 'vue'
+import MascotClickCounter from './counter/MascotClickCounter.vue'
 import GrowingHeart from './hearts/growing.png'
 import PinkHeart from './hearts/pink.png'
 import RedHeart from './hearts/red.png'
@@ -39,8 +40,9 @@ type Heart = {
 
 const heartImages = [RedHeart, PinkHeart, SparklingHeart, GrowingHeart]
 const maxHearts = 64
+const maxClickCount = 999_999
 const figure = useTemplateRef<HTMLElement>('figure')
-const image = useTemplateRef<HTMLImageElement>('image')
+const artwork = useTemplateRef<HTMLSpanElement>('artwork')
 const hearts = shallowRef<Heart[]>([])
 const clickCount = useLocalStorage('raccoon-recipes:mascot-clicks', 0)
 
@@ -49,7 +51,7 @@ let nextHeartId = 0
 let tilt = 1
 let wobble: Animation | undefined
 
-function playWobble(art: HTMLImageElement) {
+function playWobble(art: HTMLSpanElement) {
   const isWobbling = wobble?.playState === 'running'
   const initial = isWobbling ? getComputedStyle(art).transform : 'none'
   wobble?.cancel()
@@ -65,11 +67,11 @@ function playWobble(art: HTMLImageElement) {
 }
 
 function react() {
-  const art = image.value
+  const art = artwork.value
   const frame = figure.value
   if (!art || !frame) return
 
-  clickCount.value++
+  clickCount.value = Math.min(clickCount.value + 1, maxClickCount)
   const now = performance.now()
   const interval = now - lastClickAt
   const count = 3 + Math.floor(10 * Math.max(0, 1 - interval / 450))
@@ -171,13 +173,41 @@ onBeforeUnmount(clearReaction)
     }
   }
 
+  .artwork {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: center 78%;
+    pointer-events: none;
+  }
+
   .art {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    transform-origin: center 78%;
-    pointer-events: none;
+  }
+
+  .counter {
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    width: 86%;
+    transform: translate3d(-50%, 0, 0);
+
+    @container raccoon (height > 0px) {
+      width: 42%;
+    }
+  }
+
+  .counter-enter-active {
+    transition: opacity 240ms ease-out, transform 360ms cubic-bezier(0.18, 0.75, 0.32, 1.3);
+  }
+
+  .counter-enter-from {
+    opacity: 0;
+    transform: translateY(28%) scale(0.85);
   }
 
   .hearts {
@@ -201,7 +231,8 @@ onBeforeUnmount(clearReaction)
     transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
   }
 
-  20%, 60% {
+  20%,
+  60% {
     opacity: 1;
   }
 
