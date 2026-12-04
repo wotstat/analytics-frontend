@@ -31,6 +31,22 @@ const recommendations = [
     ],
     rewards: [['token', 'nyLootboxFragment', '1']],
   },
+  {
+    ingredients: [
+      ['currency', 'gold', '5000'],
+      ['currency', 'credits', '250000'],
+      ['currency', 'freeXP', '50000'],
+    ],
+    rewards: [['vehicle', 'ussr:R115_IS-3_auto', '1']],
+  },
+  {
+    ingredients: [
+      ['currency', 'gold', '50'],
+      ['equip', 'recertificationForm', '3'],
+      ['crewBook', 'brochure:ussr', '5'],
+    ],
+    rewards: [['recruit', 'ny27_celeb_b_2', '1']],
+  },
 ] satisfies { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }[]
 
 function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }) {

@@ -11,7 +11,8 @@ export function selectRecipesByMode(recipes: readonly RaidRecipe[], mode: Recipe
   if (mode === 'all') return recipes
   if (mode === 'mastered') return recipes.filter(recipe => recipe.isMastered)
   if (mode === 'verified') {
-    return recipes.filter(({ outcomeRaids, totalRaids }) => {
+    return recipes.filter(({ isMastered, outcomeRaids, totalRaids }) => {
+      if (isMastered) return true
       const minimumRaids = outcomeRaids === totalRaids ? verifiedSameRewardMinRaids : verifiedMixedRewardMinRaids
       return totalRaids >= minimumRaids
     })

@@ -36,7 +36,7 @@
 
   <DefineVerifiedTooltip :arrow-size="7" :offset="7" :viewport-offset="popoverViewportOffset">
     <div class="text-tooltip verified-tooltip">
-      <p>Рецепты с одним набором ингредиентов</p>
+      <p>Рецепты полученные несколько раз</p>
       <dl>
         <dt>Всегда один результат</dt>
         <dd>от
