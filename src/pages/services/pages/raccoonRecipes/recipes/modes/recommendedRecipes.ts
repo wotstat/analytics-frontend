@@ -74,23 +74,29 @@ function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIde
 }
 
 const recommendedKeys = new Set(recommendations.map(recipeKey))
-const tierOneEquipment = new Set(ingredientCatalog
-  .filter(resource => resource.overlay === 'modernized_1')
-  .map(resource => resource.tag))
+
+export const equipmentUpgradeTiers = [2, 3] as const
+
+const upgradeTierByIngredient = new Map(equipmentUpgradeTiers.flatMap(tier => ingredientCatalog
+  .filter(resource => resource.overlay === `modernized_${tier - 1}`)
+  .map(({ tag }) => [tag, tier] as const)))
 
 export function isRecommendedRecipe({ ingredients, rewards }: RaidRecipe) {
   const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
   return recommendedKeys.has(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
 }
 
-export function isEquipmentUpgradeRecipe({ ingredients, rewards }: RaidRecipe) {
-  if (ingredients.length !== 3 || rewards.length !== 1) return false
+export function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
+  if (ingredients.length !== 3 || rewards.length !== 1) return
 
   const [rewardKind, rewardTag, rewardAmount, , , rewardVariant] = rewards[0]
-  if (rewardKind !== 'item' || rewardAmount !== '1' || rewardVariant) return false
+  if (rewardKind !== 'item' || rewardAmount !== '1' || rewardVariant) return
 
   const tag = ingredients[0][1]
-  if (!tierOneEquipment.has(tag) || rewardTag !== tag.replace(/1$/, '2')) return false
-  return ingredients.every(([kind, ingredientTag, amount, , , variant]) =>
+  const tier = upgradeTierByIngredient.get(tag)
+  if (tier === undefined || rewardTag !== `${tag.slice(0, -1)}${tier}`) return
+
+  const matchingIngredients = ingredients.every(([kind, ingredientTag, amount, , , variant]) =>
     kind === 'item' && ingredientTag === tag && amount === '1' && !variant)
+  if (matchingIngredients) return tier
 }

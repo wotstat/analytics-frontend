@@ -92,6 +92,30 @@
     "overlay": "modernized_3"
   },
   {
+    "sortOrder": 557,
+    "kind": "item",
+    "tag": "modernizedAimDrivesAimingStabilizer3",
+    "label": "Система управления огнём Т3",
+    "icon": "modernizedAimDrivesAimingStabilizer.png",
+    "overlay": "modernized_3"
+  },
+  {
+    "sortOrder": 558,
+    "kind": "item",
+    "tag": "modernizedDamageVentilation3",
+    "label": "Расточка каморы Т3",
+    "icon": "modernizedDamageVentilation.png",
+    "overlay": "modernized_3"
+  },
+  {
+    "sortOrder": 559,
+    "kind": "item",
+    "tag": "modernizedTankRammerSights3",
+    "label": "Многозубая каретка досылателя Т3",
+    "icon": "modernizedTankRammerSights.png",
+    "overlay": "modernized_3"
+  },
+  {
     "sortOrder": 620,
     "kind": "resource",
     "tag": "premiumPlus",
