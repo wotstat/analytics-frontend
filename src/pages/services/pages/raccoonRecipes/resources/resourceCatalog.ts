@@ -6,6 +6,7 @@ import Modernized2 from './overlays/modernized_2.png'
 import Modernized3 from './overlays/modernized_3.png'
 import EquipmentBooster from './overlays/equipmentBooster.png'
 import SkillBooster from './overlays/skillBooster.png'
+import RecruitIcon from './rewards/tankman.png'
 
 type ResourceEntry = {
   id?: string
@@ -75,6 +76,7 @@ const sortOrderByKind: Partial<Record<string, number>> = {
   crewBook: 499,
   item: 599,
   customization: 669,
+  recruit: 670,
   resource: 699,
 }
 
@@ -87,7 +89,8 @@ export function getResource(tag: string, kind?: string, variant?: string) {
 
   return {
     label: resource?.label ?? resourceName(kind, tag),
-    icon: resource?.icon,
+    icon: resource?.icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
+    vehicleName: resourceKind === 'vehicle' ? getTankName(tag, true) : undefined,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
     isCurrency: resourceKind === 'currency',
     isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),
@@ -140,6 +143,7 @@ function resourceName(kind: string | undefined, tag: string) {
   switch (kind) {
     case 'item': return getArtefactName(tag)
     case 'crewBook': return crewBookName(tag)
+    case 'recruit': return 'Член экипажа'
     case 'vehicle': return getTankName(tag)
     case 'rentedVehicle': return `Аренда · ${getTankName(tag)}`
     case 'removedVehicle': return `Списано · ${getTankName(tag)}`

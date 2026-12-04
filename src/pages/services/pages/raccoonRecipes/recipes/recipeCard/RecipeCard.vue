@@ -51,6 +51,7 @@
               :variant
               :amount
               :quantity-label="amount === '1' ? '1' : undefined"
+              hide-vehicle-name
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
           <span v-else class="unknown-outcome">Награда не распознана</span>

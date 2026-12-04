@@ -40,11 +40,24 @@ const categoryByKind: Partial<Record<string, string>> = {
   removedVehicle: 'Техника',
   booster: 'Личные резервы',
   crewBook: 'Учебные материалы',
+  recruit: 'Члены экипажа',
   equip: 'Оборудование',
   customization: 'Внешний вид',
 }
 
+const petCareCategory = 'Уход за Матрасом'
+const petCareTags = ['nyrfood', 'nyrfun', 'nyractiv']
+const categorySortOrder: Partial<Record<string, number>> = {
+  Контейнеры: -2,
+  Техника: -1,
+  // Эти разделы идут сразу после свободного опыта с весом 150.
+  'Члены экипажа': 151,
+  'Внешний вид': 152,
+  [petCareCategory]: 153,
+}
+
 function resourceCategory(kind: string, tag: string, overlay?: ResourceOverlay) {
+  if (kind === 'currency' && petCareTags.includes(tag)) return petCareCategory
   if (overlay?.kind === 'modernization') {
     return overlay.tier === 1 ? 'Оборудование' : `Оборудование T${overlay.tier}`
   }
@@ -107,7 +120,8 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
   }
 
   const sortedEntries = [...entries.values()].sort((a, b) =>
-    a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, 'ru') || a.id.localeCompare(b.id))
+    (categorySortOrder[a.category] ?? a.sortOrder) - (categorySortOrder[b.category] ?? b.sortOrder)
+    || a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, 'ru') || a.id.localeCompare(b.id))
 
   const resourcesById = new Map<string, FilterResource>()
   for (const { amounts, sortOrder, ...entry } of sortedEntries) {

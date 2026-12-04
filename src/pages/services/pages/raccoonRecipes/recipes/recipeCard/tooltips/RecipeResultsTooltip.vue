@@ -21,7 +21,8 @@
                 class="reward-icon"
                 :tag="reward.tag"
                 :kind="reward.kind"
-                :variant="reward.variant" />
+                :variant="reward.variant"
+                hide-vehicle-name />
             </td>
             <td class="name" :class="{ unknown: !reward }">{{ reward?.label ?? 'Награда не распознана' }}</td>
             <td class="amount mt-font">{{ reward?.quantity }}</td>
@@ -92,7 +93,7 @@ const rows = computed(() => {
         tag,
         variant,
         label: resource.label || 'Награда не распознана',
-        hasIcon: Boolean(resource.icon),
+        hasIcon: Boolean(resource.icon || resource.vehicleName),
         quantity: formatResourceAmount(amount, resource, { showSingle: true }),
       }
     }),

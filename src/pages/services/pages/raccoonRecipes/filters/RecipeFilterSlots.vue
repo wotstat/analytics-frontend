@@ -41,6 +41,7 @@
                 :amount="option.amount"
                 :quantity-label="option.quantityLabel"
                 :center-quantity="option.centerQuantity"
+                :hide-vehicle-name="slot.compact"
                 :fallback-label="option.resource.label" />
               <CrossIcon v-if="option.excluded" class="exclusion-mark" />
             </span>

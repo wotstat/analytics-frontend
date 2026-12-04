@@ -1,13 +1,22 @@
 <template>
   <span
     class="resource mt-font"
-    :class="{ 'center-quantity': resource.isCurrency || centerQuantity, 'has-name-tooltip': showNameTooltip }"
+    :class="{
+      'center-quantity': resource.isCurrency || centerQuantity,
+      'has-name-tooltip': showNameTooltip,
+      'has-vehicle-caption': vehicleCaption,
+    }"
     v-tooltip:recipeCardResource="nameTooltip">
-    <span v-if="resource.icon"
+    <span v-if="resource.icon || resource.vehicleName"
       class="picture"
       :class="{ layered: resource.overlay }">
       <span class="artwork">
-        <img
+        <VehicleImage v-if="resource.vehicleName"
+          :tag
+          size="preview"
+          :alt="resource.label"
+          class="icon" />
+        <img v-else
           :src="resource.icon"
           :alt="resource.label"
           :class="[tag, props.kind]"
@@ -23,11 +32,13 @@
       {{ fallbackLabel || '?' }}
     </span>
     <span v-if="quantity" class="quantity">{{ quantity }}</span>
+    <span v-if="vehicleCaption" class="vehicle-name">{{ vehicleCaption }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import VehicleImage from '@/shared/game/components/vehicles/vehicleImage/VehicleImage.vue'
 import { formatResourceAmount, getResource } from './resourceCatalog'
 
 const props = defineProps<{
@@ -36,12 +47,14 @@ const props = defineProps<{
   quantityLabel?: string
   centerQuantity?: boolean
   showNameTooltip?: boolean
+  hideVehicleName?: boolean
   kind?: string
   variant?: string
   fallbackLabel?: string
 }>()
 
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
+const vehicleCaption = computed(() => props.hideVehicleName ? undefined : resource.value.vehicleName)
 const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value))
 const nameTooltip = computed(() => ({
   text: resource.value.label || props.fallbackLabel || 'Ресурс не распознан',
@@ -59,6 +72,14 @@ const nameTooltip = computed(() => ({
 
   &.has-name-tooltip {
     cursor: help;
+  }
+
+  &.has-vehicle-caption {
+    grid-template-rows: minmax(0, 1fr) auto;
+
+    .picture {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    }
   }
 
   .picture,
@@ -220,6 +241,20 @@ const nameTooltip = computed(() => ({
   .unknown.named+.quantity {
     grid-row: 2;
     margin-bottom: 0;
+  }
+
+  .vehicle-name {
+    display: -webkit-box;
+    grid-area: 2 / 1;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: #fff0db;
+    font-size: clamp(9px, 2.8cqw, 12px);
+    line-height: 1.15;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   &.center-quantity .quantity {

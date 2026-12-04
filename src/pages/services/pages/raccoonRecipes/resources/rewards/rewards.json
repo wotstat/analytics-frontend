@@ -113,5 +113,12 @@
     "variant": "projectionDecal",
     "label": "Декаль: Матрас, шестёрка и семёрка",
     "icon": "NY27_Decal_08_147_preview.png"
+  },
+  {
+    "sortOrder": 670,
+    "kind": "recruit",
+    "tag": "ny27_celeb_b_2",
+    "label": "Дед Мороз Гарик",
+    "icon": "ny27_celeb_b_2.png"
   }
 ]
