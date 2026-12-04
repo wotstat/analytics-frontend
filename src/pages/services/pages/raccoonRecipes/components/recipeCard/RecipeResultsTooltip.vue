@@ -20,6 +20,9 @@
             </td>
             <td class="name" :class="{ unknown: !reward }">{{ reward?.label ?? 'Награда не распознана' }}</td>
             <td class="amount mt-font">{{ reward?.quantity }}</td>
+            <td v-if="index === 0" class="duration mt-font" :rowspan="Math.max(1, rewards.length)">
+              {{ formatRaidDuration(outcome.baseDuration) }}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -34,7 +37,7 @@ import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeader
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import GameResource from '../gameResource/GameResource.vue'
 import { formatResourceAmount, getResource } from '../gameResource/resourceCatalog'
-import { formatOutcomeChance } from './recipeFormatting'
+import { formatOutcomeChance, formatRaidDuration } from './recipeFormatting'
 
 const props = withDefaults(defineProps<{
   anchor: HTMLElement | null
@@ -131,14 +134,23 @@ const rows = computed(() => {
     }
   }
 
-  .chance {
-    padding-inline: 6px 4px;
+  .chance,
+  .duration {
     color: #dec8b6;
-    font-size: 14px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-align: end;
     white-space: nowrap;
+  }
+
+  .chance {
+    padding-inline: 6px 4px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .duration {
+    padding-inline: 8px 6px;
+    font-size: 13px;
   }
 
   .icon {
