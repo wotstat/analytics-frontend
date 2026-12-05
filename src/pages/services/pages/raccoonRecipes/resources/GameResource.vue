@@ -206,8 +206,7 @@ const tooltip = computed(() => ({
     }
 
     &.ny27_celeb_g_2 {
-      scale: 1.4;
-      transform: translateY(5%);
+      transform: scale(1.4) translateY(5%);
     }
 
     &.ny27_celeb_b_2 {
@@ -215,8 +214,7 @@ const tooltip = computed(() => ({
     }
 
     &.vehicle.shop {
-      scale: 1.2;
-      transform: translateX(-8%);
+      transform: scale(1.2) translateX(-8%);
     }
   }
 
