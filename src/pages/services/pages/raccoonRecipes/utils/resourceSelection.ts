@@ -37,7 +37,8 @@ export type ResourceSelection = ReturnType<typeof splitResourceSelection>
 
 export function matchesResource(selection: ReadonlySet<string>, [kind, tag, amount, , , variant]: RaidResource) {
   const id = resourceFilterId(kind, tag, variant)
-  if (selection.has(id) || (isFilterAmount(amount) && selection.has(filterOptionKey(id, amount)))) return true
+  if (kind !== 'lootbox' && selection.has(id)) return true
+  if (isFilterAmount(amount) && selection.has(filterOptionKey(id, amount))) return true
   const groupId = resourceGroupFilterId(kind, tag, variant)
   return groupId !== undefined && selection.has(groupId)
 }

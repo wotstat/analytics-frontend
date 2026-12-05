@@ -1,5 +1,5 @@
 import {
-  anyVehicleFilterId, compareResourceOrder, equipmentGroupKind, formatResourceAmount,
+  anyContainerFilterId, anyVehicleFilterId, compareResourceOrder, equipmentGroupKind, formatResourceAmount,
   getResource, getResourceCategory, resourceFilterId, resourceGroupFilterId,
 } from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
@@ -35,6 +35,11 @@ type FilterOptionSection = {
 }
 
 const amountOrder = new Intl.Collator('ru-RU', { numeric: true })
+const sectionsAfter = new Map([
+  ['category/Ресурсы', ['category/Усовершенствованное оборудование']],
+  [resourceFilterId('currency', 'freeXP', ''), [resourceFilterId('resource', 'premiumPlus', ''), 'category/Премиум аккаунт']],
+  ['category/Внешний вид', ['category/Оборудование T2', 'category/Оборудование T3']],
+])
 
 export function quantityLabel(amount: string | undefined, resource: Pick<FilterResource, 'isCurrency' | 'isPremiumAccount'>, compact = false) {
   if (amount === undefined) return 'Любое'
@@ -44,7 +49,14 @@ export function quantityLabel(amount: string | undefined, resource: Pick<FilterR
 function resourceTiles(resource: Pick<FilterResource, 'id' | 'groupId' | 'kind' | 'label' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
   const { id } = resource
   if (id === resource.groupId) {
-    return [{ key: id, quantityLabel: resource.kind === equipmentGroupKind ? 'Любое' : resource.label }]
+    return [{ key: id, quantityLabel: id === anyVehicleFilterId ? resource.label : 'Любое' }]
+  }
+  if (resource.kind === 'lootbox') {
+    return amounts.map(amount => ({
+      key: filterOptionKey(id, amount),
+      amount,
+      quantityLabel: amounts.length > 1 ? quantityLabel(amount, resource) : undefined,
+    }))
   }
   if (amounts.length <= 1) {
     const [amount] = amounts
@@ -96,7 +108,8 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
   }
 
   for (const id of groupIds) {
-    if (id !== anyVehicleFilterId) addResource(equipmentGroupKind, id, '')
+    if (id === anyContainerFilterId) addResource('lootbox', '', '')
+    else if (id !== anyVehicleFilterId) addResource(equipmentGroupKind, id, '')
     else if (source === 'rewards') addResource('vehicle', '', '')
   }
 
@@ -106,7 +119,7 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
   for (const { amounts, sortOrder, ...entry } of sortedEntries) {
     const sortedAmounts = [...amounts].filter(isFilterAmount).sort(amountOrder.compare)
     const resource = { ...entry, amounts: sortedAmounts, tiles: resourceTiles(entry, sortedAmounts) }
-    resourcesById.set(resource.id, resource)
+    if (resource.tiles.length > 0) resourcesById.set(resource.id, resource)
   }
 
   return resourcesById
@@ -154,7 +167,7 @@ export function filterOptionSections(options: RecipeFilterOptions, search: strin
   const sections = new Map<string, FilterOptionSection>()
 
   for (const resource of searchFilterOptions(options, search)) {
-    const grouped = resource.amounts.length <= 1
+    const grouped = resource.kind === 'lootbox' || resource.amounts.length <= 1
     const key = grouped ? `category/${resource.category}` : resource.id
     let section = sections.get(key)
     if (!section) {
@@ -167,12 +180,22 @@ export function filterOptionSections(options: RecipeFilterOptions, search: strin
     else section.tiles.push(...tiles)
   }
 
-  return [...sections.values()]
+  let ordered = [...sections.values()]
+  for (const [key, followingKeys] of sectionsAfter) {
+    const anchor = sections.get(key)
+    if (!anchor) continue
+
+    const following = followingKeys.map(key => sections.get(key)).filter(section => section !== undefined)
+    ordered = ordered.filter(section => !following.includes(section))
+    ordered.splice(ordered.indexOf(anchor) + 1, 0, ...following)
+  }
+  return ordered
 }
 
 export function getFilterOption(options: RecipeFilterOptions, key: string) {
   const { id, amount, excluded } = splitFilterOptionKey(key)
   const resource = options.get(id)
   if (!resource || (amount !== undefined && !resource.amounts.includes(amount))) return undefined
+  if (resource.kind === 'lootbox' && amount === undefined && id !== anyContainerFilterId) return undefined
   return { key, resource, amount, excluded }
 }

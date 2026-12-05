@@ -8,6 +8,7 @@ import SkillBooster from './overlays/skillBooster.png'
 import DeluxeEquipment from './overlays/delux.png'
 import TrophyBasic from './overlays/trophy-basic.png'
 import TrophyUpgraded from './overlays/trophy-upgraded.png'
+import AnyContainerIcon from './rewards/any-container.png'
 import RecruitIcon from './rewards/tankman.png'
 import { findResourceEntry, otherResources, resourceEntries } from './utils/resourceEntries'
 
@@ -51,9 +52,11 @@ const equipmentFilterByResource = new Map(resourceEntries.flatMap(({ kind, tag, 
 }))
 
 export const anyVehicleFilterId = resourceFilterId('vehicle', '', '')
+export const anyContainerFilterId = 'any-container'
 
 export function resourceGroupFilterId(kind: string, tag: string, variant: string) {
   if (kind === 'vehicle') return anyVehicleFilterId
+  if (kind === 'lootbox') return anyContainerFilterId
   if (kind === equipmentGroupKind) return equipmentFilterById.get(tag)?.id
   return equipmentFilterByResource.get(resourceKey(kind, tag, variant))?.id
 }
@@ -105,9 +108,10 @@ const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResourceEntry(tag, kind, variant)
   const resourceKind = resource?.kind ?? kind
+  const isAnyContainer = resourceKind === 'lootbox' && tag === ''
   const equipmentFilter = kind === equipmentGroupKind ? equipmentFilterById.get(tag) : undefined
   const filterIcon = equipmentFilter && resourceOverlays.get(equipmentFilter.overlay)?.icon
-  const icon = resource && (resourceIcons[`./${resource.source}/${resource.icon}`]
+  const icon = isAnyContainer ? AnyContainerIcon : resource && (resourceIcons[`./${resource.source}/${resource.icon}`]
     ?? resourceIcons[`./ingredients/${resource.icon}`])
 
   return {
@@ -115,6 +119,7 @@ export function getResource(tag: string, kind?: string, variant?: string) {
     description: resource?.description,
     icon: filterIcon ?? icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
     vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
+    isAnyContainer,
     isEquipmentFilter: equipmentFilter !== undefined,
     equipmentCategory: (equipmentFilter ?? equipmentFilterByOverlay.get(resource?.overlay ?? ''))?.category,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
@@ -152,6 +157,7 @@ function resourceKey(kind: string, tag: string, variant = '') {
 }
 
 export function resourceFilterId(kind: string, tag: string, variant: string) {
+  if (kind === 'lootbox' && tag === '') return anyContainerFilterId
   if (kind === equipmentGroupKind && equipmentFilterById.has(tag)) return tag
   const id = resourceIdByKey.get(resourceKey(kind, tag, variant))
   // Суффикс -x с числом зарезервирован для количества.
@@ -197,6 +203,7 @@ export function formatRecipeResource([kind, tag, amount, , , variant]: RaidResou
 
 function resourceName(kind: string | undefined, tag: string) {
   switch (kind) {
+    case 'lootbox': return tag || 'Любой контейнер'
     case 'item': return getArtefactName(tag)
     case 'crewBook': return crewBookName(tag)
     case 'recruit': return 'Член экипажа'

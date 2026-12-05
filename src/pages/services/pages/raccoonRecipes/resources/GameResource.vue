@@ -25,7 +25,7 @@
         <img v-else
           :src="resource.icon"
           :alt="resource.label"
-          :class="[tag, props.kind]"
+          :class="[tag, props.kind, { 'any-container': resource.isAnyContainer }]"
           class="icon">
         <img v-if="resource.overlay"
           :src="resource.overlay.icon"
@@ -199,6 +199,10 @@ const tooltip = computed(() => ({
 
     &.lootbox {
       scale: 0.9;
+
+      &.any-container {
+        scale: 0.75;
+      }
     }
 
     &.customization {
