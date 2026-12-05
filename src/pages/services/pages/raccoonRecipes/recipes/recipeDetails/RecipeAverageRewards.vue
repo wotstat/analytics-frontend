@@ -10,6 +10,7 @@
           :kind="reward.kind"
           :tag="reward.tag"
           :variant="reward.variant"
+          vehicle-image-size="shop"
           hide-vehicle-name />
         <div class="reward-text">
           <div class="label">{{ reward.displayLabel }}</div>

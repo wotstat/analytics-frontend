@@ -8,6 +8,7 @@
         :kind="reward.kind"
         :tag="reward.tag"
         :variant="reward.variant"
+        :vehicle-image-size
         hide-vehicle-name />
       <span class="details">
         <span>{{ reward.label || 'Награда не распознана' }}</span>
@@ -34,6 +35,7 @@ const props = defineProps<{
   rewards: readonly RaidResource[]
   alignAmounts?: boolean
   hideSingleAmount?: boolean
+  vehicleImageSize?: 'preview' | 'shop'
 }>()
 
 const items = computed(() => props.rewards.map(reward => {

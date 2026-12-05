@@ -39,7 +39,8 @@
         <h2>{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
         <RecipeRewardList
           class="featured-rewards mt-font"
-          :rewards="discovery.rewards" />
+          :rewards="discovery.rewards"
+          vehicle-image-size="shop" />
       </section>
       <section v-else class="results">
         <h2>Результаты походов</h2>
@@ -48,7 +49,7 @@
             <tr v-for="row in rows" :key="row.key">
               <td class="chance mt-font">{{ row.chance }}</td>
               <td class="outcome-rewards">
-                <RecipeRewardList :rewards="row.rewards" align-amounts>
+                <RecipeRewardList :rewards="row.rewards" vehicle-image-size="shop" align-amounts>
                   <template #footer>
                     <span class="outcome-stats mt-font">
                       <b>{{ row.chance }}</b>

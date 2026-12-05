@@ -19,9 +19,9 @@
         :style="{ '--equipment-glow-color': resource.overlay?.glowColor }">
         <VehicleImage v-if="resource.vehicleName"
           :tag
-          size="preview"
+          :size="vehicleImageSize"
           :alt="resource.label"
-          class="icon" />
+          class="icon vehicle" :class="vehicleImageSize" />
         <img v-else
           :src="resource.icon"
           :alt="resource.label"
@@ -56,6 +56,7 @@ const props = defineProps<{
   centerQuantity?: boolean
   showNameTooltip?: boolean
   hideVehicleName?: boolean
+  vehicleImageSize?: 'preview' | 'shop'
   kind?: string
   variant?: string
   fallbackLabel?: string
@@ -210,6 +211,11 @@ const nameTooltip = computed(() => ({
 
     &.ny27_celeb_b_2 {
       scale: 1.2;
+    }
+
+    &.vehicle.shop {
+      scale: 1.2;
+      transform: translateX(-8%);
     }
   }
 
