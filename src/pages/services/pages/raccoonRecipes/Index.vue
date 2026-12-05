@@ -143,7 +143,7 @@ const catalogUrl = computed(() => {
   const { [recipeQueryKey]: _, ...query } = route.query
   return router.resolve({ path: route.path, query }).fullPath
 })
-const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey], route.hash))
+const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey]))
 const selectedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? '') ?? [])
 const recipeMeta = computed(() => summarizeRecipe(selectedOutcomes.value))
 usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
@@ -169,13 +169,8 @@ watch(recipeId, id => {
 
 async function closeRecipe() {
   if (router.options.history.state.back === catalogUrl.value) return router.back()
-
-  if (route.query[recipeQueryKey]) {
-    patch({ recipe: undefined }, { history: 'replace' })
-    await flush('recipe')
-  }
-
-  if (route.hash) await router.replace(catalogUrl.value)
+  patch({ recipe: undefined }, { history: 'replace' })
+  await flush('recipe')
 }
 
 const recipeLimit = ref(recipePageSize)

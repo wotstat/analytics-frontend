@@ -6,7 +6,7 @@ import { recipeMetaTags } from '../utils/recipeMetaData'
 import RaccoonRecipeMetaCard from './RaccoonRecipeMetaCard.vue'
 import { recipeMetaContext, recipeMetaKey } from './recipeMetaContext'
 
-const recipeIdFromUrl = (url: URL) => readRecipeId(url.searchParams.get(recipeQueryKey), url.hash)
+const recipeIdFromUrl = (url: URL) => readRecipeId(url.searchParams.get(recipeQueryKey))
 
 function findRecipe(url: URL, recipes: Awaited<ReturnType<typeof recipeMetaContext.load>> | undefined) {
   const id = recipeIdFromUrl(url)
