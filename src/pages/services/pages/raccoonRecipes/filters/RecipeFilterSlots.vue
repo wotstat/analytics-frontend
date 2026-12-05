@@ -121,7 +121,7 @@ import CrossIcon from '@/assets/icons/x.svg'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
 import ResponsivePanelPopover from '@/shared/ui/popover/ResponsivePanelPopover.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
-import { anyVehicleFilterId, filterOptionKey, splitFilterOptionKey } from '../utils/resourceSelection'
+import { filterOptionKey, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { IngredientSlots } from './matchIngredients'
 import {
   filterOptionSections, getFilterOption, quantityLabel,
@@ -230,20 +230,20 @@ function tileSelected({ amount }: FilterResourceTile, { id, amounts }: FilterRes
 }
 
 function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded: boolean) {
-  const { id } = resource
+  const { id, groupId } = resource
   const { amount } = tile
   const selection = new Set(activeSelection.value)
   const shouldDeselect = tileSelected(tile, resource, true) || (!excluded && tileSelected(tile, resource))
   const clearResource = amount === undefined || selection.has(id) || selection.has(filterOptionKey(id, undefined, true))
-  const clearVehicles = resource.kind === 'vehicle' && (id === anyVehicleFilterId
-    || selection.has(anyVehicleFilterId) || selection.has(filterOptionKey(anyVehicleFilterId, undefined, true)))
+  const clearGroup = groupId !== undefined && (id === groupId
+    || selection.has(groupId) || selection.has(filterOptionKey(groupId, undefined, true)))
 
   selection.delete(tile.key)
   selection.delete(filterOptionKey(id, amount, true))
-  if (clearResource || clearVehicles) {
+  if (clearResource || clearGroup) {
     for (const key of selection) {
       const optionId = splitFilterOptionKey(key).id
-      if (optionId === id || (clearVehicles && activeOptions.value.get(optionId)?.kind === 'vehicle')) selection.delete(key)
+      if (optionId === id || (clearGroup && activeOptions.value.get(optionId)?.groupId === groupId)) selection.delete(key)
     }
   }
 
@@ -253,13 +253,6 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </script>
 
 <style scoped lang="scss">
-.recipe-filter,
-.recipe-filter-choices {
-  :deep(.resource:has(.modernization)) {
-    --resource-artwork-overflow: visible;
-  }
-}
-
 .recipe-filter {
   display: grid;
   grid-column: 1;
@@ -377,10 +370,6 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
         position: relative;
         overflow: hidden;
 
-        &:has(:deep(.modernization)) {
-          overflow: visible;
-        }
-
         &:has(.exclusion-mark) :deep(.quantity) {
           translate: 0 -4px;
         }
@@ -394,7 +383,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
         overflow: visible;
 
-        > :deep(.resource:not(:has(.modernization))) {
+        > :deep(.resource) {
           overflow: hidden;
         }
 
@@ -404,7 +393,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
           transform: translate(-50%, 25%);
         }
 
-        :deep(.picture) {
+        :deep(.picture:not(:has(.equipment-filter-icon))) {
           scale: 1.2;
         }
       }

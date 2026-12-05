@@ -9,7 +9,14 @@
     <span v-if="resource.icon || resource.vehicleName"
       class="picture"
       :class="{ layered: resource.overlay }">
-      <span class="artwork">
+      <img v-if="resource.isEquipmentFilter"
+        :src="resource.icon"
+        :alt="resource.label"
+        class="equipment-filter-icon">
+      <span v-else
+        class="artwork"
+        :class="{ 'has-glow': resource.overlay?.glowColor }"
+        :style="{ '--equipment-glow-color': resource.overlay?.glowColor }">
         <VehicleImage v-if="resource.vehicleName"
           :tag
           size="preview"
@@ -22,7 +29,8 @@
           class="icon">
         <img v-if="resource.overlay"
           :src="resource.overlay.icon"
-          :class="[resource.overlay.kind, resource.overlay.kind === 'modernization' && `tier-${resource.overlay.tier}`]"
+          :class="resource.overlay.kind"
+          :style="{ scale: resource.overlay.scale }"
           alt=""
           class="overlay">
       </span>
@@ -106,15 +114,33 @@ const nameTooltip = computed(() => ({
         width: min(100%, calc(100cqh * 4 / 3));
         height: auto;
         aspect-ratio: 4 / 3;
-        overflow: var(--resource-artwork-overflow, clip);
+        overflow: clip;
+
+        &.has-glow {
+          overflow: visible;
+
+          .icon {
+            filter: drop-shadow(0 0 min(12cqh, 9cqw) var(--equipment-glow-color));
+          }
+        }
       }
     }
   }
 
   .icon,
-  .overlay {
+  .overlay,
+  .equipment-filter-icon {
     pointer-events: none;
     user-select: none;
+  }
+
+  .equipment-filter-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 90px;
+    max-height: 90px;
+    object-fit: contain;
   }
 
   .icon {
@@ -161,6 +187,10 @@ const nameTooltip = computed(() => ({
       scale: 0.75;
     }
 
+    &.deluxEnhancedAimDrives {
+      scale: 0.8;
+    }
+
     &.camouflageBattleBooster {
       scale: 0.8;
     }
@@ -172,22 +202,24 @@ const nameTooltip = computed(() => ({
     &.customization {
       scale: 1.5;
     }
+
+    &.ny27_celeb_g_2 {
+      scale: 1.4;
+      transform: translateY(5%);
+    }
+
+    &.ny27_celeb_b_2 {
+      scale: 1.2;
+    }
   }
 
   .overlay {
     position: absolute;
 
-    &.modernization {
-      width: 150%;
-      top: -31%;
-      left: -24%;
-
-      &.tier-3 {
-        width: 166%;
-        top: -32%;
-        left: -20%;
-        mask-image: radial-gradient(ellipse 11% 13% at 22% 29%, #000 64%, transparent);
-      }
+    &.equipment {
+      width: 32%;
+      inset-block-start: 1%;
+      inset-inline-start: 4%;
     }
 
     &.directive {
@@ -257,6 +289,19 @@ const nameTooltip = computed(() => ({
 
   &.center-quantity .quantity {
     justify-self: center;
+  }
+
+  &:has(.equipment-filter-icon) {
+    grid-template-rows: minmax(0, 1fr) auto;
+
+    .picture {
+      translate: none;
+    }
+
+    .quantity {
+      grid-row: 2;
+      margin-bottom: var(--resource-quantity-margin-bottom, 0px);
+    }
   }
 }
 </style>

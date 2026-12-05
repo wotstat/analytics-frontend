@@ -124,6 +124,86 @@
     "overlay": "modernized_3"
   },
   {
+    "sortOrder": 570,
+    "kind": "item",
+    "tag": "deluxImprovedVentilation",
+    "label": "Система отвода пороховых газов",
+    "icon": "deluxImprovedVentilation.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 571,
+    "kind": "item",
+    "tag": "deluxRammer",
+    "label": "Экспериментальная система заряжания",
+    "icon": "deluxRammer.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 572,
+    "kind": "item",
+    "tag": "deluxAimingStabilizer",
+    "label": "Комплекс стабилизационного оборудования",
+    "icon": "deluxAimingStabilizer.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 573,
+    "kind": "item",
+    "tag": "deluxEnhancedAimDrives",
+    "label": "Износостойкие приводы наводки",
+    "icon": "deluxEnhancedAimDrives.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 574,
+    "kind": "item",
+    "tag": "deluxeImprovedSights",
+    "label": "Усовершенствованный прицел",
+    "icon": "deluxeImprovedSights.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 575,
+    "kind": "item",
+    "tag": "deluxCoatedOptics",
+    "label": "Юстированная оптика",
+    "icon": "deluxCoatedOptics.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 576,
+    "kind": "item",
+    "tag": "deluxImprovedConfiguration",
+    "label": "Усовершенствованная компоновка",
+    "icon": "deluxImprovedConfiguration.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 577,
+    "kind": "item",
+    "tag": "deluxeExtraHealthReserve",
+    "label": "Повышенная снарядостойкость",
+    "icon": "deluxeExtraHealthReserve.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 578,
+    "kind": "item",
+    "tag": "deluxeTurbocharger",
+    "label": "Улучшенный компрессор",
+    "icon": "deluxeTurbocharger.png",
+    "overlay": "deluxe"
+  },
+  {
+    "sortOrder": 579,
+    "kind": "item",
+    "tag": "deluxeImprovedRotationMechanism",
+    "label": "Усовершенствованная бортовая передача",
+    "icon": "deluxeImprovedRotationMechanism.png",
+    "overlay": "deluxe"
+  },
+  {
     "sortOrder": 620,
     "kind": "resource",
     "tag": "premiumPlus",
@@ -152,5 +232,12 @@
     "tag": "ny27_celeb_b_2",
     "label": "Дед Мороз Гарик",
     "icon": "ny27_celeb_b_2.png"
+  },
+  {
+    "sortOrder": 671,
+    "kind": "recruit",
+    "tag": "ny27_celeb_g_2",
+    "label": "Снегурочка Яна",
+    "icon": "ny27_celeb_g_2.png"
   }
 ]

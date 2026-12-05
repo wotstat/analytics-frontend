@@ -1,10 +1,14 @@
-import { compareResourceOrder, formatResourceAmount, getResource, getResourceCategory, resourceFilterId } from '../resources/resourceCatalog'
+import {
+  anyVehicleFilterId, compareResourceOrder, equipmentGroupKind, formatResourceAmount,
+  getResource, getResourceCategory, resourceFilterId, resourceGroupFilterId,
+} from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
-import { anyVehicleFilterId, filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
+import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { RaidRecipe } from '../utils/recipesQuery'
 
 export type FilterResource = {
   id: string
+  groupId?: string
   kind: string
   tag: string
   variant: string
@@ -36,9 +40,11 @@ export function quantityLabel(amount: string | undefined, resource: Pick<FilterR
   return formatResourceAmount(amount, resource, { showSingle: true, compactMillions: compact })
 }
 
-function resourceTiles(resource: Pick<FilterResource, 'id' | 'label' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
+function resourceTiles(resource: Pick<FilterResource, 'id' | 'groupId' | 'kind' | 'label' | 'isCurrency' | 'isPremiumAccount'>, amounts: readonly string[]): FilterResourceTile[] {
   const { id } = resource
-  if (id === anyVehicleFilterId) return [{ key: id, quantityLabel: resource.label }]
+  if (id === resource.groupId) {
+    return [{ key: id, quantityLabel: resource.kind === equipmentGroupKind ? 'Любое' : resource.label }]
+  }
   if (amounts.length <= 1) {
     const [amount] = amounts
     return [{ key: filterOptionKey(id, amount), amount }]
@@ -56,6 +62,7 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     sortOrder: number
   }
   const entries = new Map<string, Entry>()
+  const groupIds = new Set<string>()
 
   function addResource(kind: string, tag: string, variant: string, amount?: string) {
     const id = resourceFilterId(kind, tag, variant)
@@ -67,8 +74,10 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
 
     const resource = getResource(tag, kind, variant)
     const { label, sortOrder, isCurrency, isPremiumAccount } = resource
+    const groupId = resourceGroupFilterId(kind, tag, variant)
+    if (groupId !== undefined) groupIds.add(groupId)
     entries.set(id, {
-      id, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
+      id, groupId, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
       label: label || tag || 'Неизвестный ресурс',
       category: getResourceCategory(kind, tag, resource),
       amounts: new Set(amount === undefined ? [] : [amount]),
@@ -85,8 +94,9 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     for (const [kind, tag, amount, , , variant] of recipe[source]) addResource(kind, tag, variant, amount)
   }
 
-  if (source === 'rewards' && [...entries.values()].some(entry => entry.kind === 'vehicle')) {
-    addResource('vehicle', '', '')
+  for (const id of groupIds) {
+    if (id !== anyVehicleFilterId) addResource(equipmentGroupKind, id, '')
+    else if (source === 'rewards') addResource('vehicle', '', '')
   }
 
   const sortedEntries = [...entries.values()].sort(compareResourceOrder)
@@ -148,7 +158,9 @@ export function filterOptionSections(options: RecipeFilterOptions, search: strin
       sections.set(key, section)
     }
 
-    section.tiles.push(...resource.tiles.map(tile => ({ resource, tile })))
+    const tiles = resource.tiles.map(tile => ({ resource, tile }))
+    if (resource.id === resource.groupId) section.tiles.unshift(...tiles)
+    else section.tiles.push(...tiles)
   }
 
   return [...sections.values()]

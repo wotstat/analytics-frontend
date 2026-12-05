@@ -13,9 +13,31 @@ type ResourceEntry = {
   source: 'ingredients' | 'rewards'
 }
 
+const trophyEquipment = [
+  ['AdditionalInvisibilityDevice', 'Трофейная система выхлопа', 'additionalInvisibilityDevice.png'],
+  ['AimDrives', 'Трофейные приводы наводки', 'enhancedAimDrives.png'],
+  ['AimingStabilizer', 'Трофейный стабилизатор', 'aimingStabilizer.png'],
+  ['CoatedOptics', 'Трофейная оптика', 'coatedOptics.png'],
+  ['ExtraHealthReserve', 'Трофейная закалка', 'extraHealthReserve.png'],
+  ['ImprovedConfiguration', 'Трофейные технологии защиты', 'improvedConfiguration.png'],
+  ['ImprovedRotationMechanism', 'Трофейные механизмы поворота', 'improvedRotationMechanism.png'],
+  ['ImprovedSights', 'Трофейный прицел', 'improvedSights.png'],
+  ['ImprovedVentilation', 'Трофейная вентиляция', 'improvedVentilation.png'],
+  ['TankRammer', 'Трофейный досылатель', 'rammer.png'],
+  ['Turbocharger', 'Трофейный турбонагнетатель', 'turbocharger.png'],
+] as const
+
+const trophyStages = [
+  { prefix: 'trophyBasic', overlay: 'trophy-basic', sortOrder: 581 },
+  { prefix: 'trophyUpgraded', overlay: 'trophy-upgraded', sortOrder: 591 },
+] as const
+
 export const resourceEntries: readonly ResourceEntry[] = [
   ...ingredients.map(entry => ({ ...entry, source: 'ingredients' as const })),
   ...rewards.map(entry => ({ ...entry, source: 'rewards' as const })),
+  ...trophyStages.flatMap(({ prefix, overlay, sortOrder }) => trophyEquipment.map(([tag, label, icon]) => ({
+    kind: 'item', tag: prefix + tag, label, icon, overlay, sortOrder, source: 'rewards' as const,
+  }))),
 ]
 
 export const otherResources: Partial<Record<string, { label: string, sortOrder: number }>> = {

@@ -1,10 +1,13 @@
 import { countLocalize, crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
 import type { RaidResource } from '../utils/recipesQuery'
-import Modernized1 from './overlays/modernized_1.png'
-import Modernized2 from './overlays/modernized_2.png'
-import Modernized3 from './overlays/modernized_3.png'
+import Modernized1 from './overlays/modernized-1.png'
+import Modernized2 from './overlays/modernized-2.png'
+import Modernized3 from './overlays/modernized-3.png'
 import EquipmentBooster from './overlays/equipmentBooster.png'
 import SkillBooster from './overlays/skillBooster.png'
+import DeluxeEquipment from './overlays/delux.png'
+import TrophyBasic from './overlays/trophy-basic.png'
+import TrophyUpgraded from './overlays/trophy-upgraded.png'
 import RecruitIcon from './rewards/tankman.png'
 import { findResourceEntry, otherResources, resourceEntries } from './utils/resourceEntries'
 
@@ -13,19 +16,47 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
   import: 'default',
 })
 
-export type ResourceOverlay =
-  | { icon: string, kind: 'modernization', tier: 1 | 2 | 3 }
-  | { icon: string, kind: 'directive' }
+type ResourceOverlay = { icon: string, kind: 'equipment' | 'directive', scale?: number, glowColor?: string }
+
+const modernizedGlowColor = '#FF9900'
 
 const resourceOverlays = new Map<string, ResourceOverlay>([
-  ['modernized_1', { icon: Modernized1, kind: 'modernization', tier: 1 }],
-  ['modernized_2', { icon: Modernized2, kind: 'modernization', tier: 2 }],
-  ['modernized_3', { icon: Modernized3, kind: 'modernization', tier: 3 }],
+  ['modernized_1', { icon: Modernized1, kind: 'equipment', glowColor: modernizedGlowColor }],
+  ['modernized_2', { icon: Modernized2, kind: 'equipment', glowColor: modernizedGlowColor }],
+  ['modernized_3', { icon: Modernized3, kind: 'equipment', glowColor: modernizedGlowColor }],
   ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
+  ['deluxe', { icon: DeluxeEquipment, kind: 'equipment', scale: 0.82, glowColor: '#A036FF' }],
+  ['trophy-basic', { icon: TrophyBasic, kind: 'equipment' }],
+  ['trophy-upgraded', { icon: TrophyUpgraded, kind: 'equipment' }],
 ])
 
 const resourceIdByKey = new Map(resourceEntries.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
+
+export const equipmentGroupKind = 'equipment-group'
+
+const equipmentFilters = [
+  { id: 'any-equipment-t1', overlay: 'modernized_1', category: 'Оборудование', label: 'Любое оборудование Т1', sortOrder: 559 },
+  { id: 'any-equipment-t2', overlay: 'modernized_2', category: 'Оборудование T2', label: 'Любое оборудование Т2', sortOrder: 510 },
+  { id: 'any-equipment-t3', overlay: 'modernized_3', category: 'Оборудование T3', label: 'Любое оборудование Т3', sortOrder: 554 },
+  { id: 'any-deluxe-equipment', overlay: 'deluxe', category: 'Усовершенствованное оборудование', label: 'Любое усовершенствованное оборудование', sortOrder: 569 },
+  { id: 'any-trophy-basic', overlay: 'trophy-basic', category: 'Трофейное оборудование', label: 'Любое трофейное оборудование', sortOrder: 580 },
+  { id: 'any-trophy-upgraded', overlay: 'trophy-upgraded', category: 'Трофейное оборудование с наладкой', label: 'Любое трофейное оборудование с наладкой', sortOrder: 590 },
+]
+const equipmentFilterById = new Map(equipmentFilters.map(filter => [filter.id, filter]))
+const equipmentFilterByOverlay = new Map(equipmentFilters.map(filter => [filter.overlay, filter]))
+const equipmentFilterByResource = new Map(resourceEntries.flatMap(({ kind, tag, variant, overlay }) => {
+  const filter = equipmentFilterByOverlay.get(overlay ?? '')
+  return filter ? [[resourceKey(kind, tag, variant), filter] as const] : []
+}))
+
+export const anyVehicleFilterId = resourceFilterId('vehicle', '', '')
+
+export function resourceGroupFilterId(kind: string, tag: string, variant: string) {
+  if (kind === 'vehicle') return anyVehicleFilterId
+  if (kind === equipmentGroupKind) return equipmentFilterById.get(tag)?.id
+  return equipmentFilterByResource.get(resourceKey(kind, tag, variant))?.id
+}
 
 const sortOrderByKind: Partial<Record<string, number>> = {
   lootbox: 29,
@@ -74,30 +105,32 @@ const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResourceEntry(tag, kind, variant)
   const resourceKind = resource?.kind ?? kind
+  const equipmentFilter = kind === equipmentGroupKind ? equipmentFilterById.get(tag) : undefined
+  const filterIcon = equipmentFilter && resourceOverlays.get(equipmentFilter.overlay)?.icon
   const icon = resource && (resourceIcons[`./${resource.source}/${resource.icon}`]
     ?? resourceIcons[`./ingredients/${resource.icon}`])
 
   return {
-    label: resource?.label ?? resourceName(kind, tag),
-    icon: icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
+    label: equipmentFilter?.label ?? resource?.label ?? resourceName(kind, tag),
+    icon: filterIcon ?? icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
     vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
+    isEquipmentFilter: equipmentFilter !== undefined,
+    equipmentCategory: (equipmentFilter ?? equipmentFilterByOverlay.get(resource?.overlay ?? ''))?.category,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
     isCurrency: resourceKind === 'currency',
     isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),
-    sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
+    sortOrder: equipmentFilter?.sortOrder ?? resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
 }
 
 export function getResourceCategory(
   kind: string,
   tag: string,
-  { isPremiumAccount, overlay }: { isPremiumAccount: boolean, overlay?: ResourceOverlay },
+  { isPremiumAccount, overlay, equipmentCategory }: Pick<ReturnType<typeof getResource>, 'isPremiumAccount' | 'overlay' | 'equipmentCategory'>,
 ) {
   if (isPremiumAccount) return 'Премиум аккаунт'
   if (kind === 'currency' && petCareTags.includes(tag)) return petCareCategory
-  if (overlay?.kind === 'modernization') {
-    return overlay.tier === 1 ? 'Оборудование' : `Оборудование T${overlay.tier}`
-  }
+  if (equipmentCategory) return equipmentCategory
   if (overlay?.kind === 'directive' || /BattleBooster\d*$/.test(tag)) return 'Предбоевые инструкции'
   return categoryByKind[kind] ?? 'Прочее'
 }
@@ -118,6 +151,7 @@ function resourceKey(kind: string, tag: string, variant = '') {
 }
 
 export function resourceFilterId(kind: string, tag: string, variant: string) {
+  if (kind === equipmentGroupKind && equipmentFilterById.has(tag)) return tag
   const id = resourceIdByKey.get(resourceKey(kind, tag, variant))
   // Суффикс -x с числом зарезервирован для количества.
   if (id !== undefined) return id.replace(/-x(?=\d)/g, '-%78')

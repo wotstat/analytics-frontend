@@ -62,6 +62,14 @@ const recommendations = [
   },
   {
     ingredients: [
+      ['currency', 'gold', '50'],
+      ['crewBook', 'brochure:ussr', '5'],
+      retrainingForms,
+    ],
+    rewards: [['recruit', 'ny27_celeb_g_2', '1']],
+  },
+  {
+    ingredients: [
       ['currency', 'crystal', '25'],
       ['currency', 'freeXP', '7500'],
       ['equip', 'demountKit', '10', 'common'],
