@@ -182,7 +182,7 @@ const tooltip = computed(() => ({
     }
 
     &.enhancedAimDrivesBattleBooster {
-      scale: 0.7;
+      transform: scale(0.8) translateY(10%);
     }
 
     &.aimingStabilizerBattleBooster {
@@ -190,7 +190,7 @@ const tooltip = computed(() => ({
     }
 
     &.deluxEnhancedAimDrives {
-      scale: 0.8;
+      transform: scale(0.8) translateY(10%);
     }
 
     &.camouflageBattleBooster {
@@ -205,12 +205,9 @@ const tooltip = computed(() => ({
       scale: 1.5;
     }
 
-    &.ny27_celeb_g_2 {
-      transform: scale(1.4) translateY(5%);
-    }
-
+    &.ny27_celeb_g_2,
     &.ny27_celeb_b_2 {
-      scale: 1.2;
+      transform: scale(1.2) translateY(-2%);
     }
 
     &.vehicle.shop {
