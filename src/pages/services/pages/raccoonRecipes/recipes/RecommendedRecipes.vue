@@ -26,6 +26,7 @@ const props = defineProps<{
 
 const sectionTitles = {
   vehicles: 'Техника',
+  fragments: 'Фрагменты',
   equipment: 'Оборудование',
   crewAndCustomization: 'Экипаж и кастомизация',
   other: 'Прочее',
@@ -35,6 +36,7 @@ const sectionOrder = Object.keys(sectionTitles) as RecommendationSection[]
 const sections = computed(() => {
   const cardsBySection: Record<RecommendationSection, RecipeListCard[]> = {
     vehicles: [],
+    fragments: [],
     equipment: [],
     crewAndCustomization: [],
     other: [],

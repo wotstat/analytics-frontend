@@ -4,11 +4,12 @@ import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 
 type ResourceIdentity = readonly [kind: string, tag: string, amount: string, variant?: string]
 
-type ManualRecommendationSection = 'equipment' | 'other'
+type ManualRecommendationSection = 'fragments' | 'equipment' | 'other'
 export type RecommendationSection = 'vehicles' | 'crewAndCustomization' | ManualRecommendationSection
 
 const retrainingForms = ['equip', 'recertificationForm', '10'] as const
 const freeAndCrewXpBoosters = ['booster', 'booster_free_xp_and_crew_xp', '10'] as const
+const lootboxFragment = ['token', 'nyLootboxFragment', '1'] as const
 
 const recommendations = [
   {
@@ -22,13 +23,22 @@ const recommendations = [
     rewards: [['currency', 'freeXP', '60000']],
   },
   {
-    section: 'other',
+    section: 'fragments',
     ingredients: [
       ['currency', 'crystal', '250'],
       ['currency', 'freeXP', '50000'],
       ['currency', 'gold', '2000'],
     ],
-    rewards: [['token', 'nyLootboxFragment', '1']],
+    rewards: [lootboxFragment],
+  },
+  {
+    section: 'fragments',
+    ingredients: [
+      ['currency', 'crystal', '250'],
+      ['currency', 'freeXP', '150000'],
+      ['currency', 'gold', '5000'],
+    ],
+    rewards: [lootboxFragment],
   },
   {
     section: 'other',
