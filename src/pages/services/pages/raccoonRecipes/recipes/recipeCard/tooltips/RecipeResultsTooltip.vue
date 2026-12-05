@@ -45,9 +45,10 @@ import { computed, useTemplateRef } from 'vue'
 import { useElementBounding, useElementSize, useWindowSize } from '@vueuse/core'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
 import GameResource from '../../../resources/GameResource.vue'
+import { formatRecipeResource } from '../../../resources/resourceCatalog'
 import type { RaidRecipe } from '../../../utils/recipesQuery'
 import RaidCountBadge from '../../raidCountBadge/RaidCountBadge.vue'
-import { formatOutcomeChance, formatRaidDuration, formatRecipeResource } from '../../utils/recipeFormatting'
+import { formatOutcomeChance, formatRaidDuration } from '../../utils/recipeFormatting'
 
 const props = withDefaults(defineProps<{
   anchor: HTMLElement | null

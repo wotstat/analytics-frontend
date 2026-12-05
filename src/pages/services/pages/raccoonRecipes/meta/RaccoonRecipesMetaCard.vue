@@ -1,5 +1,10 @@
 <template>
-  <MetaCard class="raccoon-card" label="Мир танков" footer="Новогодние походы">
+  <MetaCard
+    class="raccoon-card"
+    :class="{ 'single-recipe': recipe }"
+    label="Мир танков"
+    footer="Новогодние походы"
+    :context>
     <template #background>
       <MetaCardBackground class="scene" palette="copper">
         <img :src="background" class="backdrop" alt="">
@@ -9,26 +14,35 @@
 
     <template #content>
       <div class="overview">
-        <h2>Рецепты<br>Енота Матраса</h2>
-        <p>Ингредиенты и награды за походы</p>
-
-        <div class="demo">
-          <template v-for="({ icon, name, amount }, index) in demoIngredients" :key="name">
-            <span v-if="index > 0">+</span>
-            <div class="ingredient">
-              <img :src="icon" :alt="name">
-              <span class="amount mt-font">{{ amount }}</span>
-            </div>
-          </template>
-          <span class="equal">=</span>
-          <img :src="container" alt="Новогодний контейнер">
-        </div>
+        <h2>{{ recipe ? 'Рецепт' : 'Рецепты' }}<br>Енота Матраса</h2>
+        <template v-if="recipe">
+          <RecipeMetaStats class="stats" :recipe />
+          <RecipeMetaCombination
+            class="combination"
+            :ingredients="recipe.ingredients"
+            :rewards="recipe.outcomes[0].rewards" />
+        </template>
+        <template v-else>
+          <p>Ингредиенты и награды за походы</p>
+          <div class="demo">
+            <template v-for="({ icon, name, amount }, index) in demoIngredients" :key="name">
+              <span v-if="index > 0">+</span>
+              <div class="ingredient">
+                <img :src="icon" :alt="name">
+                <span class="amount mt-font">{{ amount }}</span>
+              </div>
+            </template>
+            <span class="equal">=</span>
+            <img :src="container" alt="Новогодний контейнер">
+          </div>
+        </template>
       </div>
     </template>
   </MetaCard>
 </template>
 
 <script setup lang="ts">
+import type { RenderContext } from '@/meta/utils'
 import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
 import MetaCardBackground from '@/shared/ui/meta/components/MetaCardBackground.vue'
 import background from '../background/raid.webp'
@@ -37,6 +51,11 @@ import bonds from '../resources/ingredients/crystal.png'
 import freeXP from '../resources/ingredients/freeXP.png'
 import container from '../resources/rewards/ny_2027_big.png'
 import raccoon from '../filters/mascot/raid.webp'
+import RecipeMetaCombination from './utils/RecipeMetaCombination.vue'
+import RecipeMetaStats from './utils/RecipeMetaStats.vue'
+import type { RecipeMetaData } from './utils/recipeMetaData'
+
+defineProps<{ recipe?: RecipeMetaData | null, context?: RenderContext }>()
 
 const demoIngredients = [
   { icon: credits, name: 'Серебро', amount: '10 000' },
@@ -48,6 +67,10 @@ const demoIngredients = [
 <style scoped lang="scss">
 .raccoon-card {
   --meta-card-padding: 42px 60px 32px;
+
+  :deep(.heading-brand) {
+    color: #fff0db;
+  }
 }
 
 .scene {
@@ -142,6 +165,29 @@ const demoIngredients = [
         text-shadow: 0 0px 5px #140b07;
       }
     }
+  }
+}
+
+.single-recipe {
+  .scene .raccoon {
+    right: -14px;
+    bottom: 44px;
+  }
+
+  .overview h2 {
+    font-size: 84px;
+  }
+
+  .stats {
+    margin-top: 16px;
+  }
+
+  .combination {
+    --recipe-combination-icon-height: 114px;
+    --recipe-combination-quantity-size: 28px;
+
+    width: 690px;
+    margin-top: 22px;
   }
 }
 </style>

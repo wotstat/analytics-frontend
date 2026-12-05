@@ -73,9 +73,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
+import { isErrorStatus, loading, queryComputed } from '@/db'
+import { usePageMeta } from '@/meta/pageMeta'
 import { DISCORD_URL } from '@/shared/external/externalUrl'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
@@ -85,18 +86,20 @@ import RaccoonRecipesBackground from './background/RaccoonRecipesBackground.vue'
 import RecipeFilters from './filters/RecipeFilters.vue'
 import type { IngredientSlots } from './filters/matchIngredients'
 import { getFilterOption, recipeFilterOptions } from './filters/recipeFilterOptions'
+import { recipeMetaTags, summarizeRecipe } from './meta/utils/recipeMetaData'
 import { recipeParams } from './recipeParams'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import AnimatedRecipeCard from './recipes/recipeCard/AnimatedRecipeCard.vue'
 import RecipeCard from './recipes/recipeCard/RecipeCard.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
-import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
+import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
+import { recipesQuery, recipesQueryOptions, type RaidRecipe } from './utils/recipesQuery'
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
 
-const { params, patch } = useQueryStorage(recipeParams, { history: 'push' })
+const { params, patch, flush } = useQueryStorage(recipeParams, { history: 'push' })
 const {
   rewards: storedRewards,
   mode: recipeMode,
@@ -109,12 +112,7 @@ const selectedIngredients = computed({
   set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
 })
 
-const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), {
-  cache: DEFAULT_CACHE,
-  proxyCache: true,
-  format: 'JSONCompact',
-  settings: { max_execution_time: 10, max_rows_to_read: '100000' },
-})
+const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), recipesQueryOptions)
 
 const ingredientOptions = computed(() => recipeFilterOptions(recipes.value.data, 'ingredients'))
 const rewardOptions = computed(() => recipeFilterOptions(recipes.value.data, 'rewards'))
@@ -141,14 +139,24 @@ const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value.
 
 const route = useRoute()
 const router = useRouter()
-const catalogUrl = computed(() => router.resolve({ path: route.path, query: route.query }).fullPath)
-const recipeId = computed(() => route.hash.startsWith('#r-') ? route.hash.slice(3) : undefined)
+const catalogUrl = computed(() => {
+  const { [recipeQueryKey]: _, ...query } = route.query
+  return router.resolve({ path: route.path, query }).fullPath
+})
+const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey], route.hash))
 const selectedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? '') ?? [])
+const recipeMeta = computed(() => summarizeRecipe(selectedOutcomes.value))
+usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
+
+onActivated(() => {
+  // Открытый рецепт задаёт ссылка, даже если queryStorage запомнил предыдущий.
+  if (!route.query[recipeQueryKey]) patch({ recipe: undefined }, { history: 'replace' })
+})
 
 const shareUrl = computed(() => {
   const region = params.region.value
-  const query = region === 'RU' ? {} : { region }
-  const { href } = router.resolve({ path: route.path, query, hash: route.hash })
+  const query = { [recipeQueryKey]: recipeId.value, region: region === 'RU' ? undefined : region }
+  const { href } = router.resolve({ path: route.path, query })
   return new URL(href, window.location.origin).href
 })
 
@@ -159,9 +167,15 @@ watch(recipeId, id => {
   }
 })
 
-function closeRecipe() {
+async function closeRecipe() {
   if (router.options.history.state.back === catalogUrl.value) return router.back()
-  void router.replace(catalogUrl.value)
+
+  if (route.query[recipeQueryKey]) {
+    patch({ recipe: undefined }, { history: 'replace' })
+    await flush('recipe')
+  }
+
+  if (route.hash) await router.replace(catalogUrl.value)
 }
 
 const recipeLimit = ref(recipePageSize)

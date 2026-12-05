@@ -11,7 +11,9 @@
         hide-vehicle-name />
       <span class="details">
         <span>{{ reward.label || 'Награда не распознана' }}</span>
-        <b class="amount mt-font">{{ reward.quantity }}</b>
+        <b v-if="!hideSingleAmount || reward.quantity" class="amount mt-font">
+          {{ reward.quantity }}
+        </b>
         <slot v-if="index === items.length - 1" name="footer" />
       </span>
     </span>
@@ -25,15 +27,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
+import { formatRecipeResource } from '../../resources/resourceCatalog'
 import type { RaidResource } from '../../utils/recipesQuery'
-import { formatRecipeResource } from '../utils/recipeFormatting'
 
 const props = defineProps<{
   rewards: readonly RaidResource[]
   alignAmounts?: boolean
+  hideSingleAmount?: boolean
 }>()
 
-const items = computed(() => props.rewards.map(formatRecipeResource))
+const items = computed(() => props.rewards.map(reward => {
+  const item = formatRecipeResource(reward)
+  if (props.hideSingleAmount && reward[2] === '1') item.quantity = ''
+  return item
+}))
 </script>
 
 <style scoped lang="scss">

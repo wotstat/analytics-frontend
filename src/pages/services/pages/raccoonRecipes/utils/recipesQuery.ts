@@ -22,13 +22,21 @@ export type RaidRecipe = {
   baseDuration: number
 }
 
-export const recipesQuery = (region: QueryRegion) => `
+export const recipesQueryOptions = {
+  cache: { ttl: 60 },
+  proxyCache: true,
+  format: 'JSONCompact',
+  settings: { max_execution_time: 10, max_rows_to_read: '100000' },
+} as const
+
+export const recipesQuery = (region?: QueryRegion) => `
 SELECT
+    outcomes.region AS region,
     outcomes.recipeId AS recipeId,
     CAST(outcomes.ingredients AS Array(Tuple(String, String, String, Float64, Float64, String))) AS ingredients,
     CAST(outcomes.rewards AS Array(Tuple(String, String, String, Float64, Float64, String))) AS rewards,
     outcomeRaids,
-    sum(outcomeRaids) OVER (PARTITION BY outcomes.ingredients) AS totalRaids,
+    sum(outcomeRaids) OVER (PARTITION BY outcomes.region, outcomes.ingredients) AS totalRaids,
     CAST(outcomes.recipeStatus = 'true' AS Bool) AS isMastered,
     toUnixTimestamp64Milli(discovery.receivedAt) AS discoveredAt,
     discovery.playerName AS discoverer,
@@ -38,6 +46,7 @@ FROM
 (
     SELECT
         any(source.recipeId) AS recipeId,
+        region,
         ingredients,
         rewards,
         countMerge(raidCount) AS outcomeRaids,
@@ -45,8 +54,8 @@ FROM
         -- В Enum8 подтверждение имеет приоритет над false и unknown.
         max(isRecipe) AS recipeStatus
     FROM WOT.RaccoonRecipeOutcomes AS source
-    WHERE region = '${region}' AND season = 'ny27' AND length(ingredients) = 3
-    GROUP BY ingredients, rewards
+    WHERE season = 'ny27' AND length(ingredients) = 3${region ? ` AND region = '${region}'` : ''}
+    GROUP BY region, ingredients, rewards
 ) AS outcomes
 ORDER BY discoveredAt DESC, outcomes.ingredients, outcomes.rewards
 `

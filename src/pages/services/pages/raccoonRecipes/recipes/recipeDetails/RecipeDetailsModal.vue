@@ -12,9 +12,7 @@
         @click="copy(shareUrl)" />
     </template>
     <template v-if="isMastered || showIngredients" #header-content>
-      <span v-if="isMastered" class="mastered-badge">
-        <Checkmark /> Освоенный рецепт
-      </span>
+      <RecipeMasteredBadge v-if="isMastered" />
       <div v-if="showIngredients" class="ingredients">
         <template v-for="(ingredient, slot) in ingredients" :key="slot">
           <IngredientPlus v-if="slot > 0" class="ingredient-plus" />
@@ -113,20 +111,20 @@ import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regi
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
-import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import GameResource from '../../resources/GameResource.vue'
+import { formatRecipeResource } from '../../resources/resourceCatalog'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
+import RecipeMasteredBadge from '../utils/RecipeMasteredBadge.vue'
+import RecipeRewardList from '../utils/RecipeRewardList.vue'
 import PlayerIcon from '../utils/player.svg'
 import {
   formatDiscoveryDate,
   formatOutcomeChance,
   formatRaidDuration,
   formatRaidDurationRange,
-  formatRecipeResource,
 } from '../utils/recipeFormatting'
 import RecipeAverageRewards from './RecipeAverageRewards.vue'
-import RecipeRewardList from './RecipeRewardList.vue'
 
 const props = defineProps<{
   display: boolean
@@ -296,25 +294,6 @@ const rows = computed(() => props.outcomes.map(outcome => ({
 </style>
 
 <style scoped lang="scss">
-.mastered-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: #b7e7aa14;
-  color: #b7e7aa;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  svg {
-    width: 11px;
-    height: 11px;
-    fill: currentColor;
-  }
-}
-
 .state {
   margin: 22px 0 30px;
   color: #dec8b6;

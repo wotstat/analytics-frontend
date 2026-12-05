@@ -38,6 +38,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VehicleImage from '@/shared/game/components/vehicles/vehicleImage/VehicleImage.vue'
+import { vTextTooltip as vTooltip } from '@/shared/ui/tooltip/textTooltip'
 import { formatResourceAmount, getResource } from './resourceCatalog'
 
 const props = defineProps<{
@@ -82,6 +83,7 @@ const nameTooltip = computed(() => ({
 
   .picture {
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     width: 100%;
     height: 100%;

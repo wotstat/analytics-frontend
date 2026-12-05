@@ -1,23 +1,12 @@
 import { countLocalize, crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
-import ingredientCatalog from './ingredients/ingredients.json'
-import rewardCatalog from './rewards/rewards.json'
+import type { RaidResource } from '../utils/recipesQuery'
 import Modernized1 from './overlays/modernized_1.png'
 import Modernized2 from './overlays/modernized_2.png'
 import Modernized3 from './overlays/modernized_3.png'
 import EquipmentBooster from './overlays/equipmentBooster.png'
 import SkillBooster from './overlays/skillBooster.png'
 import RecruitIcon from './rewards/tankman.png'
-
-type ResourceEntry = {
-  id?: string
-  sortOrder: number
-  kind: string
-  tag: string
-  variant?: string
-  label: string
-  icon: string
-  overlay?: string
-}
+import { findResourceEntry, otherResources, resourceEntries } from './utils/resourceEntries'
 
 const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './rewards/*.png'], {
   eager: true,
@@ -36,35 +25,7 @@ const resourceOverlays = new Map<string, ResourceOverlay>([
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
 ])
 
-const resources: ResourceEntry[] = [
-  ...ingredientCatalog.map(({ id, sortOrder, kind, tag, variant, label, icon, overlay }) => ({
-    id,
-    sortOrder,
-    kind,
-    tag,
-    variant,
-    label,
-    icon: resourceIcons[`./ingredients/${icon}`],
-    overlay,
-  })),
-  ...rewardCatalog.map(({ icon, ...resource }) => ({
-    ...resource,
-    icon: resourceIcons[`./rewards/${icon}`] ?? resourceIcons[`./ingredients/${icon}`],
-  })),
-]
-
-const resourceIdByKey = new Map(resources.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
-
-const otherResources: Partial<Record<string, { label: string, sortOrder: number }>> = {
-  xp: { label: 'Боевой опыт', sortOrder: 140 },
-  tankmenXP: { label: 'Опыт экипажа', sortOrder: 160 },
-  eventCoin: { label: 'Праздничные жетоны', sortOrder: 170 },
-  bpcoin: { label: 'Жетоны боевого пропуска', sortOrder: 180 },
-  premium: { label: 'Дни премиум аккаунта', sortOrder: 610 },
-  premiumVip: { label: 'Дни премиум аккаунта VIP', sortOrder: 630 },
-  slots: { label: 'Слоты в Ангаре', sortOrder: 640 },
-  berths: { label: 'Койки в Казарме', sortOrder: 650 },
-}
+const resourceIdByKey = new Map(resourceEntries.map(({ id, kind, tag, variant }) => [resourceKey(kind, tag, variant), id]))
 
 const sortOrderByKind: Partial<Record<string, number>> = {
   lootbox: 29,
@@ -111,12 +72,14 @@ const numberFormatter = new Intl.NumberFormat('ru-RU')
 const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 
 export function getResource(tag: string, kind?: string, variant?: string) {
-  const resource = findResource(tag, kind, variant)
+  const resource = findResourceEntry(tag, kind, variant)
   const resourceKind = resource?.kind ?? kind
+  const icon = resource && (resourceIcons[`./${resource.source}/${resource.icon}`]
+    ?? resourceIcons[`./ingredients/${resource.icon}`])
 
   return {
     label: resource?.label ?? resourceName(kind, tag),
-    icon: resource?.icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
+    icon: icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
     vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
     overlay: resourceOverlays.get(resource?.overlay ?? ''),
     isCurrency: resourceKind === 'currency',
@@ -148,13 +111,6 @@ export function compareResourceOrder(a: OrderedResource, b: OrderedResource) {
     || a.sortOrder - b.sortOrder
     || a.label.localeCompare(b.label, 'ru')
     || a.id.localeCompare(b.id)
-}
-
-function findResource(tag: string, kind?: string, variant?: string) {
-  return resources.find(resource =>
-    resource.tag === tag &&
-    (kind === undefined || resource.kind === kind) &&
-    (variant === undefined || (resource.variant ?? '') === variant))
 }
 
 function resourceKey(kind: string, tag: string, variant = '') {
@@ -189,6 +145,18 @@ export function formatResourceAmount(
     return `${prefix}${millionsFormatter.format(Number(value) / 1_000_000)}M`
   }
   return `${prefix}${numberFormatter.format(value)}`
+}
+
+export function formatRecipeResource([kind, tag, amount, , , variant]: RaidResource) {
+  const resource = getResource(tag, kind, variant)
+  return {
+    kind,
+    tag,
+    variant,
+    label: resource.label,
+    hasIcon: Boolean(resource.icon || resource.vehicleName),
+    quantity: formatResourceAmount(amount, resource, { showSingle: true }),
+  }
 }
 
 function resourceName(kind: string | undefined, tag: string) {

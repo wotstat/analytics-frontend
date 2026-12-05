@@ -1,9 +1,9 @@
-import { queryRegions } from '@/shared/game/domain/region/regions'
-import { booleanParam, oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
+import { booleanParam, oneOfParam, setParam, stringParam } from '@/shared/uiKit/queryStorage/params'
 import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/stringSerializer'
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { recipeModes } from './recipes/modes/recipeModes'
 import { recipeSortOptions } from './recipes/sort/sortRecipes'
+import { recipeQueryKey, recipeRegionParam } from './utils/recipeUrl'
 
 function selectionParam(name: string) {
   return setParam(stringSerializer, [], {
@@ -13,7 +13,8 @@ function selectionParam(name: string) {
 }
 
 export const recipeParams = defineParams({
-  region: oneOfParam(queryRegions, 'RU', { key: 'raccoonRecipes.region' }),
+  region: recipeRegionParam,
+  recipe: stringParam(undefined, { label: recipeQueryKey, key: 'raccoonRecipes.recipe' }),
   ingredient1: selectionParam('ingredient1'),
   ingredient2: selectionParam('ingredient2'),
   ingredient3: selectionParam('ingredient3'),
