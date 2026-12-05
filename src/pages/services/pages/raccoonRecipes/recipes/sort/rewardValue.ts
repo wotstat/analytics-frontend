@@ -24,7 +24,7 @@ const silverPerReward: Record<string, Record<string, bigint>> = {
   token: { nyLootboxFragment: 3000n * silverPerGold },
   equip: {
     demountKit: 10n * silverPerGold,
-    recertificationForm: 200n * silverPerGold,
+    recertificationForm: 50n * silverPerGold,
   },
   item: {
     xpDirectivesBattleBooster1: 10_000n,
@@ -49,7 +49,7 @@ const estimatedSilverByKind: Record<string, bigint> = {
   item: 25n * silverPerGold,
   lootbox: 250n * silverPerGold,
   lootboxKey: 25n * silverPerGold,
-  recruit: 3000n * silverPerGold,
+  recruit: 5000n * silverPerGold,
   rentedVehicle: 10n * silverPerGold,
   token: silverPerGold,
   vehicle: 10000n * silverPerGold,
