@@ -67,18 +67,9 @@ const threeColumns = computed(() => sections.value.some(section => section.cards
   gap: 26px;
 
   h3 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
     margin: 0 0 10px;
     color: #fff0db;
     font-size: 16px;
-
-    &::after {
-      content: '';
-      flex: 1;
-      border-block-end: 1px solid #e9b38d29;
-    }
   }
 }
 </style>
