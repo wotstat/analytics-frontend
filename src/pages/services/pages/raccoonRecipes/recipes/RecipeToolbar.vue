@@ -71,7 +71,7 @@ const { DefineTooltip: DefineVerifiedTooltip, vTooltipTarget: vVerifiedTooltip }
 const recipeModeDetails = {
   recommended: {
     label: 'Рекомендации',
-    description: 'Полезные рецепты, которые мы отобрали вручную.',
+    description: 'Рецепты с техникой, экипажем и кастомизацией, улучшения оборудования и другие отобранные рецепты.',
   },
   mastered: {
     label: 'Освоенные',

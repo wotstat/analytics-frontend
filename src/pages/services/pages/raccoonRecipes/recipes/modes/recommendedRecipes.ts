@@ -1,34 +1,28 @@
 import ingredientCatalog from '../../resources/ingredients/ingredients.json'
+import rewardCatalog from '../../resources/rewards/rewards.json'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 
 type ResourceIdentity = readonly [kind: string, tag: string, amount: string, variant?: string]
 
-const demountKit = ['equip', 'demountKit', '1', 'common'] as const
+type ManualRecommendationSection = 'equipment' | 'other'
+export type RecommendationSection = 'vehicles' | 'crewAndCustomization' | ManualRecommendationSection
+
 const retrainingForms = ['equip', 'recertificationForm', '10'] as const
 const freeAndCrewXpBoosters = ['booster', 'booster_free_xp_and_crew_xp', '10'] as const
 
 const recommendations = [
   {
-    ingredients: [demountKit, demountKit, demountKit],
-    rewards: [['customization', '#vehicle_customization:NY27_Decal_08_147/name', '1', 'projectionDecal']],
-  },
-  {
-    ingredients: [
-      ['item', 'fireFightingBattleBooster', '1'],
-      ['item', 'lastEffortBattleBooster', '1'],
-      ['item', 'rancorousBattleBooster', '1'],
-    ],
-    rewards: [['customization', '#vehicle_customization:NY27_Decal_07_147/name', '1', 'projectionDecal']],
-  },
-  {
+    section: 'other',
     ingredients: [retrainingForms, retrainingForms, retrainingForms],
     rewards: [['currency', 'freeXP', '100000']],
   },
   {
+    section: 'other',
     ingredients: [freeAndCrewXpBoosters, freeAndCrewXpBoosters, freeAndCrewXpBoosters],
     rewards: [['currency', 'freeXP', '60000']],
   },
   {
+    section: 'other',
     ingredients: [
       ['currency', 'crystal', '250'],
       ['currency', 'freeXP', '50000'],
@@ -37,38 +31,7 @@ const recommendations = [
     rewards: [['token', 'nyLootboxFragment', '1']],
   },
   {
-    ingredients: [
-      ['currency', 'gold', '5000'],
-      ['currency', 'credits', '250000'],
-      ['currency', 'freeXP', '50000'],
-    ],
-    rewards: [['vehicle', 'ussr:R115_IS-3_auto', '1']],
-  },
-  {
-    ingredients: [
-      ['currency', 'crystal', '1000'],
-      ['currency', 'freeXP', '150000'],
-      ['currency', 'gold', '5000'],
-    ],
-    rewards: [['vehicle', 'uk:GB101_FV1066_Senlac', '1']],
-  },
-  {
-    ingredients: [
-      ['currency', 'gold', '50'],
-      ['equip', 'recertificationForm', '3'],
-      ['crewBook', 'brochure:ussr', '5'],
-    ],
-    rewards: [['recruit', 'ny27_celeb_b_2', '1']],
-  },
-  {
-    ingredients: [
-      ['currency', 'gold', '50'],
-      ['crewBook', 'brochure:ussr', '5'],
-      retrainingForms,
-    ],
-    rewards: [['recruit', 'ny27_celeb_g_2', '1']],
-  },
-  {
+    section: 'other',
     ingredients: [
       ['currency', 'crystal', '25'],
       ['currency', 'freeXP', '7500'],
@@ -77,6 +40,7 @@ const recommendations = [
     rewards: [['currency', 'crystal', '200']],
   },
   {
+    section: 'other',
     ingredients: [
       ['currency', 'crystal', '25'],
       ['currency', 'freeXP', '250'],
@@ -84,7 +48,11 @@ const recommendations = [
     ],
     rewards: [['currency', 'crystal', '100']],
   },
-] satisfies { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }[]
+] satisfies {
+  section: ManualRecommendationSection
+  ingredients: readonly ResourceIdentity[]
+  rewards: readonly ResourceIdentity[]
+}[]
 
 function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }) {
   const resourceKeys = (resources: readonly ResourceIdentity[]) => resources
@@ -94,20 +62,47 @@ function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIde
   return JSON.stringify([resourceKeys(ingredients), resourceKeys(rewards)])
 }
 
-const recommendedKeys = new Set(recommendations.map(recipeKey))
+const manualSections = new Map(recommendations.map(recipe => [recipeKey(recipe), recipe.section] as const))
 
-export const equipmentUpgradeTiers = [2, 3] as const
+const equipmentUpgradeTiers = [2, 3] as const
 
 const upgradeTierByIngredient = new Map(equipmentUpgradeTiers.flatMap(tier => ingredientCatalog
   .filter(resource => resource.overlay === `modernized_${tier - 1}`)
   .map(({ tag }) => [tag, tier] as const)))
 
-export function isRecommendedRecipe({ ingredients, rewards }: RaidRecipe) {
-  const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
-  return recommendedKeys.has(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
+const deluxeByBoosterTag = new Map<string, string>(rewardCatalog
+  .filter(resource => resource.kind === 'item' && resource.overlay === 'deluxe')
+  .map(({ tag }) => {
+    const equipment = tag.replace(/^deluxe?([A-Z])/, (_, initial: string) => initial.toLowerCase())
+    return [`${equipment}BattleBooster`, tag] as const
+  }))
+
+export const equipmentRecipeGroups = [
+  ...equipmentUpgradeTiers.map(tier => ({
+    key: `equipment-upgrade-${tier}`,
+    heading: `Улучшение до T${tier}`,
+    getVariant: (recipe: RaidRecipe) => equipmentUpgradeTier(recipe) === tier ? recipe : undefined,
+  })),
+  {
+    key: 'deluxe-equipment',
+    heading: 'Боновое',
+    getVariant: deluxeEquipmentVariant,
+  },
+]
+
+export function isEquipmentRecommendation(recipe: RaidRecipe) {
+  return equipmentRecipeGroups.some(group => group.getVariant(recipe) !== undefined)
 }
 
-export function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
+export function recommendationSection({ ingredients, rewards }: RaidRecipe): RecommendationSection | undefined {
+  if (rewards.some(([kind]) => kind === 'vehicle' || kind === 'rentedVehicle')) return 'vehicles'
+  if (rewards.some(([kind]) => kind === 'recruit' || kind === 'customization')) return 'crewAndCustomization'
+
+  const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
+  return manualSections.get(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
+}
+
+function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
   if (ingredients.length !== 3 || rewards.length !== 1) return
 
   const [rewardKind, rewardTag, rewardAmount, , , rewardVariant] = rewards[0]
@@ -120,4 +115,22 @@ export function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
   const matchingIngredients = ingredients.every(([kind, ingredientTag, amount, , , variant]) =>
     kind === 'item' && ingredientTag === tag && amount === '1' && !variant)
   if (matchingIngredients) return tier
+}
+
+function deluxeEquipmentVariant(recipe: RaidRecipe) {
+  const { ingredients, rewards } = recipe
+  if (ingredients.length !== 3 || rewards.length !== 1) return
+
+  const [rewardKind, rewardTag, rewardAmount, , , rewardVariant] = rewards[0]
+  if (rewardKind !== 'item' || rewardAmount !== '1' || rewardVariant) return
+
+  const booster = ingredients.find(([kind, tag, amount, , , variant]) =>
+    kind === 'item' && amount === '100' && !variant && deluxeByBoosterTag.get(tag) === rewardTag)
+  if (!booster) return
+
+  const credits = ingredients.find(([kind, tag, amount, , , variant]) =>
+    kind === 'currency' && tag === 'credits' && amount === '2000000' && !variant)
+  const bonds = ingredients.find(([kind, tag, amount, , , variant]) =>
+    kind === 'currency' && tag === 'crystal' && amount === '1000' && !variant)
+  if (credits && bonds) return { ...recipe, ingredients: [credits, bonds, booster] }
 }

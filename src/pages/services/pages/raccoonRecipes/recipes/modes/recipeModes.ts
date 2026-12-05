@@ -1,5 +1,5 @@
 import type { RaidRecipe } from '../../utils/recipesQuery'
-import { equipmentUpgradeTier, isRecommendedRecipe } from './recommendedRecipes'
+import { isEquipmentRecommendation, recommendationSection } from './recommendedRecipes'
 
 export const recipeModes = ['recommended', 'mastered', 'verified', 'all'] as const
 export type RecipeMode = typeof recipeModes[number]
@@ -18,9 +18,11 @@ export function selectRecipesByMode(recipes: readonly RaidRecipe[], mode: Recipe
     })
   }
 
-  if (!grouped) return recipes.filter(recipe => equipmentUpgradeTier(recipe) !== undefined || isRecommendedRecipe(recipe))
+  if (!grouped) {
+    return recipes.filter(recipe => isEquipmentRecommendation(recipe) || recommendationSection(recipe) !== undefined)
+  }
 
-  const recommended = recipes.filter(isRecommendedRecipe)
+  const recommended = recipes.filter(recipe => recommendationSection(recipe) !== undefined)
   const recommendedIds = new Set(recommended.map(recipe => recipe.recipeId))
-  return recipes.filter(recipe => equipmentUpgradeTier(recipe) !== undefined || recommendedIds.has(recipe.recipeId))
+  return recipes.filter(recipe => isEquipmentRecommendation(recipe) || recommendedIds.has(recipe.recipeId))
 }

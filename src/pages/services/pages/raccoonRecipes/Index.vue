@@ -19,19 +19,14 @@
         v-model:sort="sort"
         :count="recipeCards.length" />
       <p v-if="recipeCards.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
-      <div v-else class="recipe-list">
-        <template v-for="card in visibleRecipes" :key="card.key">
-          <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" />
-          <RecipeCard v-else
-            :recipe="card.recipe"
-            :ingredients="card.ingredients"
-            :outcomes="card.outcomes"
-            :grouped="groupSimilar"
-            :min-duration="card.minDuration"
-            :max-duration="card.maxDuration"
-            :result-outcomes="outcomesById.get(card.recipe.recipeId)" />
-        </template>
-      </div>
+      <RecommendedRecipes v-else-if="recipeMode === 'recommended'"
+        :cards="visibleRecipes"
+        :grouped="groupSimilar"
+        :outcomes-by-id />
+      <RecipeCardGrid v-else
+        :cards="visibleRecipes"
+        :grouped="groupSimilar"
+        :outcomes-by-id />
       <button v-if="remainingRecipes > 0"
         class="load-more"
         type="button"
@@ -88,9 +83,9 @@ import type { IngredientSlots } from './filters/matchIngredients'
 import { getFilterOption, recipeFilterOptions } from './filters/recipeFilterOptions'
 import { recipeMetaTags, summarizeRecipe } from './meta/utils/recipeMetaData'
 import { recipeParams } from './recipeParams'
+import RecipeCardGrid from './recipes/RecipeCardGrid.vue'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
-import AnimatedRecipeCard from './recipes/recipeCard/AnimatedRecipeCard.vue'
-import RecipeCard from './recipes/recipeCard/RecipeCard.vue'
+import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
@@ -201,26 +196,6 @@ function loadMoreRecipes(event: MouseEvent) {
 
 .raccoon-recipes-body {
   flex-grow: 1;
-}
-
-.recipe-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-
-  @container content (width >=680px) {
-    --recipe-outcome-row-height: 16px;
-
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @container content (width >=980px) {
-    &:has(> :nth-child(3)) {
-      --recipe-outcome-row-height: 20px;
-
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
 }
 
 .load-more {

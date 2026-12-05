@@ -3,7 +3,7 @@ import { orderMatchingIngredients, type IngredientSlots } from '../filters/match
 import type { RaidRecipe, RaidResource } from '../utils/recipesQuery'
 import { matchesResource, splitResourceSelection } from '../utils/resourceSelection'
 import { selectRecipesByMode, type RecipeMode } from './modes/recipeModes'
-import { equipmentUpgradeTier, equipmentUpgradeTiers } from './modes/recommendedRecipes'
+import { equipmentRecipeGroups } from './modes/recommendedRecipes'
 import { comparePopularity, sortRecipes, type RecipeSort } from './sort/sortRecipes'
 
 type RecipeCardOptions = {
@@ -114,32 +114,32 @@ export function useRecipeCards(
     const sorted = sortedCards.value
     if (mode.value !== 'recommended') return sorted
 
-    const upgradeGroups = equipmentUpgradeTiers.flatMap(tier => {
-      const upgrades = sorted.filter(card => equipmentUpgradeTier(card.recipe) === tier)
-      if (upgrades.length === 0) return []
+    const equipmentGroups = equipmentRecipeGroups.flatMap(({ key, heading, getVariant }) => {
+      const members = sorted.filter(card => getVariant(card.recipe) !== undefined)
+      if (members.length === 0) return []
 
-      const upgradeRecipes = upgrades.flatMap(card => card.outcomes.filter(recipe => equipmentUpgradeTier(recipe) === tier))
-      const recipesByEquipment = new Map(upgradeRecipes.map(recipe => [recipe.ingredients[0][1], recipe]))
-      const durations = upgradeRecipes.map(recipe => recipe.baseDuration)
-      const upgradeCard = {
-        key: `equipment-upgrade-${tier}`,
+      const variants = members.flatMap(card => card.outcomes.flatMap(recipe => getVariant(recipe) ?? []))
+      const recipesByEquipment = new Map(variants.map(recipe => [recipe.rewards[0][1], recipe]))
+      const durations = variants.map(recipe => recipe.baseDuration)
+      const animatedCard = {
+        key,
         animation: {
-          heading: `Улучшение до T${tier}`,
+          heading,
           variants: [...recipesByEquipment.values()],
           minDuration: Math.min(...durations),
           maxDuration: Math.max(...durations),
-          raidCount: upgradeRecipes.reduce((count, recipe) => count + recipe.outcomeRaids, 0),
-          isMastered: upgradeRecipes.every(recipe => recipe.isMastered),
+          raidCount: variants.reduce((count, recipe) => count + recipe.outcomeRaids, 0),
+          isMastered: variants.every(recipe => recipe.isMastered),
         },
       }
 
-      return [{ first: upgrades[0], members: new Set(upgrades), upgradeCard }]
+      return [{ first: members[0], members: new Set(members), animatedCard }]
     })
 
-    return sorted.flatMap<typeof sorted[number] | typeof upgradeGroups[number]['upgradeCard']>(card => {
-      const group = upgradeGroups.find(({ members }) => members.has(card))
+    return sorted.flatMap<typeof sorted[number] | typeof equipmentGroups[number]['animatedCard']>(card => {
+      const group = equipmentGroups.find(({ members }) => members.has(card))
       if (!group) return [card]
-      return card === group.first ? [group.upgradeCard] : []
+      return card === group.first ? [group.animatedCard] : []
     })
   })
 
@@ -148,3 +148,5 @@ export function useRecipeCards(
     outcomesById,
   }
 }
+
+export type RecipeListCard = ReturnType<typeof useRecipeCards>['cards']['value'][number]
