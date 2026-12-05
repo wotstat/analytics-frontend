@@ -115,6 +115,7 @@
     "time": 3600,
     "value": 50,
     "label": "Личный резерв к серебру",
+    "description": "+50% к серебру за бой на 1 час.",
     "icon": "booster_credits.png",
     "options": [
       { "componentId": 31, "amount": 1 },
@@ -128,7 +129,8 @@
     "tag": "booster_xp",
     "time": 3600,
     "value": 100,
-    "label": "Улучшенный личный резерв (+100% к боевому опыту на 1 час)",
+    "label": "Улучшенный личный резерв",
+    "description": "+100% к боевому опыту за бой на 1 час.",
     "icon": "booster_xp.png",
     "options": [
       { "componentId": 33, "amount": 1 },
@@ -143,8 +145,9 @@
     "tag": "booster_free_xp_and_crew_xp",
     "time": 3600,
     "value": 300,
-    "label": "Личный резерв к свободному опыту и опыту экипажа",
-    "icon": "booster_free_xp_and_crew_xp.png",
+    "label": "Личный резерв к свободному опыту",
+    "description": "+300% к свободному опыту и опыту экипажа за бой на 1 час.",
+    "icon": "booster_free_xp_and_crew_xp_premium.png",
     "options": [
       { "componentId": 36, "amount": 1 },
       { "componentId": 37, "amount": 3 },
@@ -156,6 +159,7 @@
     "kind": "crewBook",
     "tag": "personalBook",
     "label": "Персональное учебное пособие",
+    "description": "+850 000 опыта выбранному члену экипажа.",
     "icon": "personalBook.png",
     "options": [{ "componentId": 39, "amount": 1 }]
   },
@@ -164,6 +168,7 @@
     "kind": "crewBook",
     "tag": "universalBook",
     "label": "Универсальное пособие",
+    "description": "+250 000 опыта каждому члену экипажа.",
     "icon": "universalBook.png",
     "options": [{ "componentId": 40, "amount": 1 }]
   },
@@ -172,6 +177,7 @@
     "kind": "crewBook",
     "tag": "universalGuide",
     "label": "Универсальное руководство",
+    "description": "+100 000 опыта каждому члену экипажа.",
     "icon": "universalGuide.png",
     "options": [{ "componentId": 41, "amount": 1 }]
   },
@@ -180,6 +186,7 @@
     "kind": "crewBook",
     "tag": "universalBrochure",
     "label": "Универсальная брошюра",
+    "description": "+20 000 опыта каждому члену экипажа.",
     "icon": "universalBrochure.png",
     "options": [
       { "componentId": 42, "amount": 1 },
@@ -192,6 +199,7 @@
     "kind": "crewBook",
     "tag": "brochure:ussr",
     "label": "Учебная брошюра (СССР)",
+    "description": "+20 000 опыта каждому члену экипажа.",
     "icon": "brochure_ussr.png",
     "options": [
       { "componentId": 44, "amount": 1 },
@@ -296,6 +304,7 @@
     "kind": "item",
     "tag": "xpDirectivesBattleBooster1",
     "label": "Руководство по тактике, тип 1",
+    "description": "+50% к боевому опыту на 1 бой.",
     "icon": "xpDirectivesBattleBooster1.png",
     "overlay": "equipmentBooster",
     "options": [

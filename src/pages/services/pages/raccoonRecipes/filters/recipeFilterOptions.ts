@@ -13,6 +13,7 @@ export type FilterResource = {
   tag: string
   variant: string
   label: string
+  description: string | undefined
   category: string
   isCurrency: boolean
   isPremiumAccount: boolean
@@ -73,11 +74,11 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     }
 
     const resource = getResource(tag, kind, variant)
-    const { label, sortOrder, isCurrency, isPremiumAccount } = resource
+    const { label, description, sortOrder, isCurrency, isPremiumAccount } = resource
     const groupId = resourceGroupFilterId(kind, tag, variant)
     if (groupId !== undefined) groupIds.add(groupId)
     entries.set(id, {
-      id, groupId, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
+      id, groupId, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount, description,
       label: label || tag || 'Неизвестный ресурс',
       category: getResourceCategory(kind, tag, resource),
       amounts: new Set(amount === undefined ? [] : [amount]),
@@ -138,7 +139,10 @@ function searchFilterOptions(options: RecipeFilterOptions, input: string) {
   if (!query) return resources
 
   const amount = parseSearchAmount(query)
-  if (amount === undefined) return resources.filter(resource => normalizeSearchText(resource.label).includes(query))
+  if (amount === undefined) {
+    return resources.filter(({ label, description }) =>
+      normalizeSearchText(label).includes(query) || normalizeSearchText(description ?? '').includes(query))
+  }
 
   return resources.flatMap(resource => {
     const tiles = resource.tiles.filter(tile => tile.amount === amount)

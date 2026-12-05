@@ -56,6 +56,7 @@
     "kind": "item",
     "tag": "xpDirectivesBattleBooster2",
     "label": "Руководство по тактике, тип 2",
+    "description": "+100% к боевому опыту на 1 бой.",
     "icon": "xpDirectivesBattleBooster2.png",
     "overlay": "equipmentBooster"
   },
@@ -81,6 +82,7 @@
     "kind": "crewBook",
     "tag": "universalBrochure",
     "label": "Универсальная брошюра",
+    "description": "+20 000 опыта каждому члену экипажа.",
     "icon": "universalBrochure.png"
   },
   {

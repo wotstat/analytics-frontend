@@ -8,6 +8,7 @@ type ResourceEntry = {
   tag: string
   variant?: string
   label: string
+  description?: string
   icon: string
   overlay?: string
   source: 'ingredients' | 'rewards'

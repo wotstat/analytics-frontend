@@ -16,7 +16,7 @@
       <div v-if="showIngredients" class="ingredients">
         <template v-for="(ingredient, slot) in ingredients" :key="slot">
           <IngredientPlus v-if="slot > 0" class="ingredient-plus" />
-          <div class="ingredient">
+          <div class="ingredient" v-resource-tooltip:recipeDetailIngredient="ingredient">
             <GameResource
               class="picture"
               :tag="ingredient.tag"
@@ -114,6 +114,7 @@ import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
+import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import RecipeMasteredBadge from '../utils/RecipeMasteredBadge.vue'

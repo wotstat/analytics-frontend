@@ -42,6 +42,7 @@
                 :quantity-label="option.quantityLabel"
                 :center-quantity="option.centerQuantity"
                 :hide-vehicle-name="slot.compact"
+                :show-name-tooltip="Boolean(option.resource.description)"
                 :fallback-label="option.resource.label" />
               <CrossIcon v-if="option.excluded" class="exclusion-mark" />
             </span>
@@ -91,7 +92,11 @@
             class="tile"
             :class="{ selected: tileSelected(tile, resource) || tileSelected(tile, resource, true) }"
             type="button"
-            v-tooltip:recipeFilterResource="{ text: resource.label, disabled: !section.grouped }"
+            v-resource-tooltip:recipeFilterResource="{
+              label: resource.label,
+              description: resource.description,
+              disabled: !section.grouped && !resource.description,
+            }"
             @click="toggleTile(tile, resource, $event.altKey)">
             <GameResource
               :tag="resource.tag"
@@ -128,6 +133,7 @@ import {
   type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
 } from './recipeFilterOptions'
 import GameResource from '../resources/GameResource.vue'
+import { vResourceTooltip } from '../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../utils/ingredient-plus.svg'
 import SelectionCheck from './selection-check.png'
 

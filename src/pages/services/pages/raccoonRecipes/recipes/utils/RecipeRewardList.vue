@@ -2,7 +2,8 @@
   <div class="reward-list" :class="{ 'aligned-amounts': alignAmounts }">
     <span v-for="(reward, index) in items"
       :key="index"
-      class="reward">
+      class="reward"
+      v-resource-tooltip:recipeReward="reward">
       <GameResource v-if="reward.hasIcon"
         class="icon"
         :kind="reward.kind"
@@ -29,6 +30,7 @@
 import { computed } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
+import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import type { RaidResource } from '../../utils/recipesQuery'
 
 const props = defineProps<{

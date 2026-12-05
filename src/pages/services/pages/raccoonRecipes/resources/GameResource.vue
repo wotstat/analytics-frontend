@@ -5,7 +5,7 @@
       'center-quantity': resource.isCurrency || centerQuantity,
       'has-name-tooltip': showNameTooltip,
     }"
-    v-tooltip:recipeCardResource="nameTooltip">
+    v-resource-tooltip:recipeCardResource="tooltip">
     <span v-if="resource.icon || resource.vehicleName"
       class="picture"
       :class="{ layered: resource.overlay }">
@@ -46,8 +46,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VehicleImage from '@/shared/game/components/vehicles/vehicleImage/VehicleImage.vue'
-import { vTextTooltip as vTooltip } from '@/shared/ui/tooltip/textTooltip'
 import { formatResourceAmount, getResource } from './resourceCatalog'
+import { vResourceTooltip } from './tooltip/resourceTooltip'
 
 const props = defineProps<{
   tag: string
@@ -65,8 +65,9 @@ const props = defineProps<{
 const resource = computed(() => getResource(props.tag, props.kind, props.variant))
 const vehicleCaption = computed(() => props.hideVehicleName ? undefined : resource.value.vehicleName)
 const quantity = computed(() => props.quantityLabel ?? formatResourceAmount(props.amount, resource.value))
-const nameTooltip = computed(() => ({
-  text: resource.value.label || props.fallbackLabel || 'Ресурс не распознан',
+const tooltip = computed(() => ({
+  label: resource.value.label || props.fallbackLabel || 'Ресурс не распознан',
+  description: resource.value.description,
   disabled: !props.showNameTooltip,
 }))
 </script>

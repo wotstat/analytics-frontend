@@ -4,7 +4,8 @@
     <ul class="rewards">
       <li v-for="reward in averages"
         :key="reward.key"
-        class="reward">
+        class="reward"
+        v-resource-tooltip:recipeAverageReward="reward">
         <GameResource v-if="reward.hasIcon"
           class="icon"
           :kind="reward.kind"
@@ -26,6 +27,7 @@ import { computed } from 'vue'
 import { createNumberFormatter } from '@/shared/utils/processors/createNumberFormatter'
 import GameResource from '../../resources/GameResource.vue'
 import { compareResourceOrder, getResource, getResourceCategory, resourceFilterId } from '../../resources/resourceCatalog'
+import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 
 const props = defineProps<{ outcomes: readonly RaidRecipe[] }>()
@@ -87,6 +89,7 @@ const averages = computed(() => {
       tag,
       variant,
       label,
+      description: resource.description,
       displayLabel,
       quantity,
       id: resourceFilterId(kind, tag, variant),

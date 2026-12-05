@@ -112,6 +112,7 @@ export function getResource(tag: string, kind?: string, variant?: string) {
 
   return {
     label: equipmentFilter?.label ?? resource?.label ?? resourceName(kind, tag),
+    description: resource?.description,
     icon: filterIcon ?? icon ?? (resourceKind === 'recruit' ? RecruitIcon : undefined),
     vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
     isEquipmentFilter: equipmentFilter !== undefined,
@@ -188,6 +189,7 @@ export function formatRecipeResource([kind, tag, amount, , , variant]: RaidResou
     tag,
     variant,
     label: resource.label,
+    description: resource.description,
     hasIcon: Boolean(resource.icon || resource.vehicleName),
     quantity: formatResourceAmount(amount, resource, { showSingle: true }),
   }
