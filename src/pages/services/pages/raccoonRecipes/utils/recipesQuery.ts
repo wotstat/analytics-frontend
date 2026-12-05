@@ -9,17 +9,38 @@ export type RaidResource = [
   variant: string,
 ]
 
-export type RaidRecipe = {
+export type RaidRecipeRow = {
+  region: QueryRegion
   recipeId: string
   ingredients: RaidResource[]
   rewards: RaidResource[]
   outcomeRaids: number
-  totalRaids: number
   isMastered: boolean
   discoveredAt: number
   discoverer: string
   discovererId: number
   baseDuration: number
+}
+
+export type RaidRecipe = RaidRecipeRow & { totalRaids: number }
+
+export function prepareRaidRecipes(rows: readonly RaidRecipeRow[]): RaidRecipe[] {
+  const key = ({ region, recipeId }: RaidRecipeRow) => `${region}/${recipeId}`
+  const totals = new Map<string, { all: number, mastered: number }>()
+
+  for (const row of rows) {
+    const recipeKey = key(row)
+    const total = totals.get(recipeKey) ?? { all: 0, mastered: 0 }
+    total.all += row.outcomeRaids
+    if (row.isMastered) total.mastered += row.outcomeRaids
+    totals.set(recipeKey, total)
+  }
+
+  return rows.flatMap(row => {
+    const total = totals.get(key(row))!
+    if (total.mastered > 0 && !row.isMastered) return []
+    return [{ ...row, totalRaids: total.mastered || total.all }]
+  })
 }
 
 export const recipesQueryOptions = {
@@ -36,8 +57,7 @@ SELECT
     CAST(outcomes.ingredients AS Array(Tuple(String, String, String, Float64, Float64, String))) AS ingredients,
     CAST(outcomes.normalizedRewards AS Array(Tuple(String, String, String, Float64, Float64, String))) AS rewards,
     outcomeRaids,
-    sum(outcomeRaids) OVER (PARTITION BY outcomes.region, outcomes.ingredients) AS totalRaids,
-    CAST(outcomes.recipeStatus = 'true' AS Bool) AS isMastered,
+    outcomes.isMastered AS isMastered,
     toUnixTimestamp64Milli(discovery.receivedAt) AS discoveredAt,
     discovery.playerName AS discoverer,
     discovery.accountDBID AS discovererId,
@@ -72,11 +92,10 @@ FROM
         ))) AS normalizedRewards,
         countMerge(raidCount) AS outcomeRaids,
         argMinMerge(firstReport) AS discovery,
-        -- В Enum8 подтверждение имеет приоритет над false и unknown.
-        max(isRecipe) AS recipeStatus
+        CAST(isRecipe = 'true' AS Bool) AS isMastered
     FROM WOT.RaccoonRecipeOutcomes AS source
     WHERE season = 'ny27' AND length(ingredients) = 3${region ? ` AND region = '${region}'` : ''}
-    GROUP BY region, ingredients, normalizedRewards
+    GROUP BY region, ingredients, normalizedRewards, isMastered
 ) AS outcomes
 ORDER BY discoveredAt DESC, outcomes.ingredients, outcomes.normalizedRewards
 `

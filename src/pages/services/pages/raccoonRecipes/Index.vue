@@ -9,9 +9,9 @@
       :reward-options
       :empty-rewards-label />
 
-    <PageLoader v-if="recipes.status === loading" />
-    <p v-else-if="isErrorStatus(recipes.status)" class="state">Не удалось загрузить рецепты.</p>
-    <p v-else-if="recipes.data.length === 0" class="empty-results">Рецептов пока нет.</p>
+    <PageLoader v-if="recipeRows.status === loading" />
+    <p v-else-if="isErrorStatus(recipeRows.status)" class="state">Не удалось загрузить рецепты.</p>
+    <p v-else-if="recipes.length === 0" class="empty-results">Рецептов пока нет.</p>
     <template v-else>
       <RecipeToolbar
         v-model:mode="recipeMode"
@@ -49,8 +49,8 @@
   <RecipeDetailsModal
     :display="recipeId !== undefined"
     :outcomes="selectedOutcomes"
-    :loading="recipes.status === loading"
-    :failed="isErrorStatus(recipes.status)"
+    :loading="recipeRows.status === loading"
+    :failed="isErrorStatus(recipeRows.status)"
     :region="params.region.value"
     :share-url
     @close="closeRecipe" />
@@ -89,7 +89,7 @@ import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
-import { recipesQuery, recipesQueryOptions, type RaidRecipe } from './utils/recipesQuery'
+import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipeRow } from './utils/recipesQuery'
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
@@ -107,11 +107,12 @@ const selectedIngredients = computed({
   set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
 })
 
-const recipes = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), recipesQueryOptions)
+const recipeRows = queryComputed<RaidRecipeRow>(() => recipesQuery(params.region.value), recipesQueryOptions)
+const recipes = computed(() => prepareRaidRecipes(recipeRows.value.data))
 
-const ingredientOptions = computed(() => recipeFilterOptions(recipes.value.data, 'ingredients'))
-const rewardOptions = computed(() => recipeFilterOptions(recipes.value.data, 'rewards'))
-const emptyRewardsLabel = computed(() => recipes.value.status === loading
+const ingredientOptions = computed(() => recipeFilterOptions(recipes.value, 'ingredients'))
+const rewardOptions = computed(() => recipeFilterOptions(recipes.value, 'rewards'))
+const emptyRewardsLabel = computed(() => recipeRows.value.status === loading
   ? 'Загрузка результатов…'
   : 'Нет доступных результатов.')
 
@@ -124,7 +125,7 @@ const selectedRewards = computed({
   set: selection => { storedRewards.value = selection },
 })
 
-const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value.data, {
+const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value, {
   ingredients: selectedIngredients,
   rewards: selectedRewards,
   mode: recipeMode,
