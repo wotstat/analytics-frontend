@@ -25,8 +25,7 @@
                 hide-vehicle-name />
             </td>
             <td class="name" :class="{ unknown: !reward }">
-              <span class="label">{{ reward?.label || 'Награда не распознана' }}</span>
-              <span v-if="reward?.description" class="description">{{ reward.description }}</span>
+              {{ reward?.label || 'Награда не распознана' }}
             </td>
             <td class="amount mt-font">{{ reward?.quantity }}</td>
             <td v-if="index === 0"
@@ -187,17 +186,6 @@ const rows = computed(() => {
 
     &.unknown {
       color: #dec8b6;
-    }
-
-    &:has(.description) .label {
-      font-weight: 600;
-    }
-
-    .description {
-      display: block;
-      max-inline-size: 30ch;
-      padding-block-end: 2px;
-      color: #bcb6b1;
     }
   }
 
