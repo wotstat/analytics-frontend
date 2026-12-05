@@ -29,7 +29,7 @@
             :grouped="groupSimilar"
             :min-duration="card.minDuration"
             :max-duration="card.maxDuration"
-            :result-outcomes="randomOutcomesFor(card.recipe)" />
+            :result-outcomes="outcomesById.get(card.recipe.recipeId)" />
         </template>
       </div>
       <button v-if="remainingRecipes > 0"
@@ -51,6 +51,15 @@
     </template>
   </div>
 
+  <RecipeDetailsModal
+    :display="recipeId !== undefined"
+    :outcomes="selectedOutcomes"
+    :loading="recipes.status === loading"
+    :failed="isErrorStatus(recipes.status)"
+    :region="params.region.value"
+    :share-url
+    @close="closeRecipe" />
+
   <section class="data-source">
     <h5>Источник данных</h5>
     <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
@@ -65,11 +74,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { DEFAULT_CACHE, isErrorStatus, loading, queryComputed } from '@/db'
 import { DISCORD_URL } from '@/shared/external/externalUrl'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
+import { closeTooltip, displayedTooltips } from '@/shared/uiKit/tooltip/tooltip'
 import RaccoonRecipesBackground from './background/RaccoonRecipesBackground.vue'
 import RecipeFilters from './filters/RecipeFilters.vue'
 import type { IngredientSlots } from './filters/matchIngredients'
@@ -78,6 +89,7 @@ import { recipeParams } from './recipeParams'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import AnimatedRecipeCard from './recipes/recipeCard/AnimatedRecipeCard.vue'
 import RecipeCard from './recipes/recipeCard/RecipeCard.vue'
+import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipesQuery, type RaidRecipe } from './utils/recipesQuery'
 
@@ -119,7 +131,7 @@ const selectedRewards = computed({
   set: selection => { storedRewards.value = selection },
 })
 
-const { cards: recipeCards, randomOutcomesFor } = useRecipeCards(() => recipes.value.data, {
+const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value.data, {
   ingredients: selectedIngredients,
   rewards: selectedRewards,
   mode: recipeMode,
@@ -127,11 +139,36 @@ const { cards: recipeCards, randomOutcomesFor } = useRecipeCards(() => recipes.v
   sort,
 })
 
+const route = useRoute()
+const router = useRouter()
+const catalogUrl = computed(() => router.resolve({ path: route.path, query: route.query }).fullPath)
+const recipeId = computed(() => route.hash.startsWith('#r-') ? route.hash.slice(3) : undefined)
+const selectedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? '') ?? [])
+
+const shareUrl = computed(() => {
+  const region = params.region.value
+  const query = region === 'RU' ? {} : { region }
+  const { href } = router.resolve({ path: route.path, query, hash: route.hash })
+  return new URL(href, window.location.origin).href
+})
+
+watch(recipeId, id => {
+  if (id === undefined) return
+  for (const [group, tooltip] of displayedTooltips.value) {
+    if (tooltip.trigger.closest('.recipe-list')) closeTooltip(group)
+  }
+})
+
+function closeRecipe() {
+  if (router.options.history.state.back === catalogUrl.value) return router.back()
+  void router.replace(catalogUrl.value)
+}
+
 const recipeLimit = ref(recipePageSize)
 const visibleRecipes = computed(() => recipeCards.value.slice(0, recipeLimit.value))
 const remainingRecipes = computed(() => recipeCards.value.length - visibleRecipes.value.length)
 
-watch([params.region, selectedIngredients, selectedRewards, recipeMode, groupSimilar, sort], () => {
+watch(catalogUrl, () => {
   recipeLimit.value = recipePageSize
 })
 

@@ -28,6 +28,6 @@ export const vResultsTooltip = useTooltip(RecipeResultsTooltip, {
   interactive: true,
   valueAdapter: value => ({
     contentProps: { ...value, offset: tooltipOptions.offset },
-    tooltipProps: { disabled: value.outcomes.length === 0 },
+    tooltipProps: { disabled: value.outcomes.length < 2 },
   }),
 })

@@ -1,5 +1,9 @@
 <template>
-  <div v-if="activeVariant" class="animated-recipe">
+  <RecipeCardLink v-if="activeRecipe"
+    class="animated-recipe"
+    :recipe-id="activeRecipe.recipeId"
+    @mouseenter="pause"
+    @mouseleave="resume">
     <div class="metadata">
       <span class="heading">{{ heading }}</span>
       <div class="raid-stats">
@@ -11,9 +15,11 @@
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>
-    <div class="combination" @mouseenter="pause" @mouseleave="resume">
-      <div v-for="([kind, tag, amount, , , variant], slot) in activeVariant" :key="slot" class="slot">
-        <span v-if="slot > 0" class="operator">{{ slot === activeVariant.length - 1 ? '=' : '+' }}</span>
+    <div class="combination">
+      <div v-for="([kind, tag, amount, , , variant], slot) in activeResources"
+        :key="slot"
+        class="slot">
+        <span v-if="slot > 0" class="operator">{{ slot === activeRecipe.ingredients.length ? '=' : '+' }}</span>
         <Transition name="resource">
           <GameResource
             :key="JSON.stringify([kind, tag, amount, variant])"
@@ -27,23 +33,22 @@
         </Transition>
       </div>
     </div>
-  </div>
+  </RecipeCardLink>
 </template>
 
 <script setup lang="ts">
 import { useIntervalFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
-import type { RaidResource } from '../../utils/recipesQuery'
+import type { RaidRecipe } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
-import { formatRaidDurationRange } from './recipeFormatting'
+import { formatRaidDurationRange } from '../utils/recipeFormatting'
 import { vOutcomeTooltip } from './tooltips/recipeTooltips'
-
-type RecipeVariant = readonly [RaidResource, RaidResource, RaidResource, RaidResource]
+import RecipeCardLink from './utils/RecipeCardLink.vue'
 
 const props = defineProps<{
   heading: string
-  variants: readonly RecipeVariant[]
+  variants: readonly RaidRecipe[]
   minDuration: number
   maxDuration: number
   raidCount: number
@@ -51,7 +56,12 @@ const props = defineProps<{
 }>()
 
 const frame = ref(0)
-const activeVariant = computed(() => props.variants[frame.value % props.variants.length])
+const activeRecipe = computed(() => props.variants[frame.value % props.variants.length])
+const activeResources = computed(() => {
+  const recipe = activeRecipe.value
+  if (!recipe) return []
+  return [...recipe.ingredients, ...recipe.rewards]
+})
 const durationLabel = computed(() => formatRaidDurationRange(props.minDuration, props.maxDuration))
 const outcomeStats = computed(() => ({
   isMastered: props.isMastered,

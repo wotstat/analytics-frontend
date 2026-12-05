@@ -48,15 +48,12 @@ export function useRecipeCards(
     return matching
   })
 
-  const randomOutcomesByIngredients = computed(() => {
+  const outcomesById = computed(() => {
     const groups = new Map<string, RaidRecipe[]>()
     for (const recipe of recipes()) {
-      if (recipe.outcomeRaids === recipe.totalRaids) continue
-
-      const key = JSON.stringify(recipe.ingredients)
-      const group = groups.get(key)
+      const group = groups.get(recipe.recipeId)
       if (group) group.push(recipe)
-      else groups.set(key, [recipe])
+      else groups.set(recipe.recipeId, [recipe])
     }
 
     for (const group of groups.values()) group.sort(comparePopularity)
@@ -72,7 +69,7 @@ export function useRecipeCards(
     const cards = new Map<string, RecipeCardData>()
 
     for (const recipe of sortedRecipes) {
-      const key = JSON.stringify(groupSimilar ? recipe.ingredients : [recipe.ingredients, recipe.rewards])
+      const key = groupSimilar ? recipe.recipeId : JSON.stringify([recipe.recipeId, recipe.rewards])
       const card = cards.get(key)
       if (card) {
         card.outcomes.push(recipe)
@@ -90,7 +87,7 @@ export function useRecipeCards(
     if (groupSimilar && included.size > 0) {
       for (const recipe of recipesWithAllowedRewards.value) {
         if (matchingRecipes.has(recipe)) continue
-        cards.get(JSON.stringify(recipe.ingredients))?.outcomes.push(recipe)
+        cards.get(recipe.recipeId)?.outcomes.push(recipe)
       }
     }
 
@@ -123,14 +120,12 @@ export function useRecipeCards(
 
       const upgradeRecipes = upgrades.flatMap(card => card.outcomes.filter(recipe => equipmentUpgradeTier(recipe) === tier))
       const recipesByEquipment = new Map(upgradeRecipes.map(recipe => [recipe.ingredients[0][1], recipe]))
-      const variants = [...recipesByEquipment.values()].map(({ ingredients, rewards }) =>
-        [ingredients[0], ingredients[1], ingredients[2], rewards[0]] as const)
       const durations = upgradeRecipes.map(recipe => recipe.baseDuration)
       const upgradeCard = {
         key: `equipment-upgrade-${tier}`,
         animation: {
           heading: `Улучшение до T${tier}`,
-          variants,
+          variants: [...recipesByEquipment.values()],
           minDuration: Math.min(...durations),
           maxDuration: Math.max(...durations),
           raidCount: upgradeRecipes.reduce((count, recipe) => count + recipe.outcomeRaids, 0),
@@ -150,6 +145,6 @@ export function useRecipeCards(
 
   return {
     cards,
-    randomOutcomesFor: (recipe: RaidRecipe) => randomOutcomesByIngredients.value.get(JSON.stringify(recipe.ingredients)),
+    outcomesById,
   }
 }

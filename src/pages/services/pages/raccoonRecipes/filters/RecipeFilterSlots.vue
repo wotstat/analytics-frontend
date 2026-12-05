@@ -1,16 +1,16 @@
 <template>
   <div ref="filterRow" class="recipe-filter">
     <template v-for="(slot, index) in slots" :key="index">
-      <svg v-if="index > 0"
+      <svg v-if="index === rewardSlot"
         class="operator"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
         stroke-width="2.25"
         stroke-linecap="square">
-        <path v-if="index === rewardSlot" d="M3 5h10M3 11h10" />
-        <path v-else d="M8 3v10M3 8h10" />
+        <path d="M3 5h10M3 11h10" />
       </svg>
+      <IngredientPlus v-else-if="index > 0" class="operator" />
       <div class="slot-container">
         <button
           class="slot"
@@ -128,6 +128,7 @@ import {
   type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
 } from './recipeFilterOptions'
 import GameResource from '../resources/GameResource.vue'
+import IngredientPlus from '../utils/ingredient-plus.svg'
 import SelectionCheck from './selection-check.png'
 
 const props = defineProps<{

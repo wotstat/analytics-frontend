@@ -1,4 +1,4 @@
-import { formatResourceAmount, getResource, resourceFilterId, type ResourceOverlay } from '../resources/resourceCatalog'
+import { compareResourceOrder, formatResourceAmount, getResource, getResourceCategory, resourceFilterId } from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
 import { anyVehicleFilterId, filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
 import type { RaidRecipe } from '../utils/recipesQuery'
@@ -27,42 +27,6 @@ type FilterOptionSection = {
   label: string
   grouped: boolean
   tiles: { resource: FilterResource, tile: FilterResourceTile }[]
-}
-
-const categoryByKind: Partial<Record<string, string>> = {
-  currency: 'Ресурсы',
-  token: 'Ресурсы',
-  resource: 'Ресурсы',
-  lootbox: 'Контейнеры',
-  lootboxKey: 'Контейнеры',
-  vehicle: 'Техника',
-  rentedVehicle: 'Техника',
-  removedVehicle: 'Техника',
-  booster: 'Личные резервы',
-  crewBook: 'Учебные материалы',
-  recruit: 'Члены экипажа',
-  equip: 'Оборудование',
-  customization: 'Внешний вид',
-}
-
-const petCareCategory = 'Уход за Матрасом'
-const petCareTags = ['nyrfood', 'nyrfun', 'nyractiv']
-const categorySortOrder: Partial<Record<string, number>> = {
-  Контейнеры: -2,
-  Техника: -1,
-  // Эти разделы идут сразу после свободного опыта с весом 150.
-  'Члены экипажа': 151,
-  'Внешний вид': 152,
-  [petCareCategory]: 153,
-}
-
-function resourceCategory(kind: string, tag: string, overlay?: ResourceOverlay) {
-  if (kind === 'currency' && petCareTags.includes(tag)) return petCareCategory
-  if (overlay?.kind === 'modernization') {
-    return overlay.tier === 1 ? 'Оборудование' : `Оборудование T${overlay.tier}`
-  }
-  if (overlay?.kind === 'directive' || /BattleBooster\d*$/.test(tag)) return 'Предбоевые инструкции'
-  return categoryByKind[kind] ?? 'Прочее'
 }
 
 const amountOrder = new Intl.Collator('ru-RU', { numeric: true })
@@ -101,11 +65,12 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
       return
     }
 
-    const { label, sortOrder, isCurrency, isPremiumAccount, overlay } = getResource(tag, kind, variant)
+    const resource = getResource(tag, kind, variant)
+    const { label, sortOrder, isCurrency, isPremiumAccount } = resource
     entries.set(id, {
       id, kind, tag, variant, sortOrder, isCurrency, isPremiumAccount,
       label: label || tag || 'Неизвестный ресурс',
-      category: isPremiumAccount ? 'Премиум аккаунт' : resourceCategory(kind, tag, overlay),
+      category: getResourceCategory(kind, tag, resource),
       amounts: new Set(amount === undefined ? [] : [amount]),
     })
   }
@@ -124,9 +89,7 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     addResource('vehicle', '', '')
   }
 
-  const sortedEntries = [...entries.values()].sort((a, b) =>
-    (categorySortOrder[a.category] ?? a.sortOrder) - (categorySortOrder[b.category] ?? b.sortOrder)
-    || a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, 'ru') || a.id.localeCompare(b.id))
+  const sortedEntries = [...entries.values()].sort(compareResourceOrder)
 
   const resourcesById = new Map<string, FilterResource>()
   for (const { amounts, sortOrder, ...entry } of sortedEntries) {

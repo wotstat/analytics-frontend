@@ -24,7 +24,9 @@
                 :variant="reward.variant"
                 hide-vehicle-name />
             </td>
-            <td class="name" :class="{ unknown: !reward }">{{ reward?.label ?? 'Награда не распознана' }}</td>
+            <td class="name" :class="{ unknown: !reward }">
+              {{ reward?.label || 'Награда не распознана' }}
+            </td>
             <td class="amount mt-font">{{ reward?.quantity }}</td>
             <td v-if="index === 0"
               class="duration mt-font"
@@ -42,11 +44,10 @@
 import { computed, useTemplateRef } from 'vue'
 import { useElementBounding, useElementSize, useWindowSize } from '@vueuse/core'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
-import type { RaidRecipe } from '../../../utils/recipesQuery'
 import GameResource from '../../../resources/GameResource.vue'
-import { formatResourceAmount, getResource } from '../../../resources/resourceCatalog'
+import type { RaidRecipe } from '../../../utils/recipesQuery'
 import RaidCountBadge from '../../raidCountBadge/RaidCountBadge.vue'
-import { formatOutcomeChance, formatRaidDuration } from '../recipeFormatting'
+import { formatOutcomeChance, formatRaidDuration, formatRecipeResource } from '../../utils/recipeFormatting'
 
 const props = withDefaults(defineProps<{
   anchor: HTMLElement | null
@@ -86,17 +87,7 @@ const rows = computed(() => {
 
   return orderedOutcomes.map(outcome => ({
     outcome,
-    rewards: outcome.rewards.map(([kind, tag, amount, , , variant]) => {
-      const resource = getResource(tag, kind, variant)
-      return {
-        kind,
-        tag,
-        variant,
-        label: resource.label || 'Награда не распознана',
-        hasIcon: Boolean(resource.icon || resource.vehicleName),
-        quantity: formatResourceAmount(amount, resource, { showSingle: true }),
-      }
-    }),
+    rewards: outcome.rewards.map(formatRecipeResource),
   }))
 })
 </script>

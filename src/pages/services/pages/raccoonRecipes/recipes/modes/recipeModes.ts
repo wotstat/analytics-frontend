@@ -21,6 +21,6 @@ export function selectRecipesByMode(recipes: readonly RaidRecipe[], mode: Recipe
   if (!grouped) return recipes.filter(recipe => equipmentUpgradeTier(recipe) !== undefined || isRecommendedRecipe(recipe))
 
   const recommended = recipes.filter(isRecommendedRecipe)
-  const ingredientKeys = new Set(recommended.map(recipe => JSON.stringify(recipe.ingredients)))
-  return recipes.filter(recipe => equipmentUpgradeTier(recipe) !== undefined || ingredientKeys.has(JSON.stringify(recipe.ingredients)))
+  const recommendedIds = new Set(recommended.map(recipe => recipe.recipeId))
+  return recipes.filter(recipe => equipmentUpgradeTier(recipe) !== undefined || recommendedIds.has(recipe.recipeId))
 }

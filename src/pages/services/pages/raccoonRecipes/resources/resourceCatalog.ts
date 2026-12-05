@@ -80,6 +80,33 @@ const sortOrderByKind: Partial<Record<string, number>> = {
   resource: 699,
 }
 
+const categoryByKind: Partial<Record<string, string>> = {
+  currency: 'Ресурсы',
+  token: 'Ресурсы',
+  resource: 'Ресурсы',
+  lootbox: 'Контейнеры',
+  lootboxKey: 'Контейнеры',
+  vehicle: 'Техника',
+  rentedVehicle: 'Техника',
+  removedVehicle: 'Техника',
+  booster: 'Личные резервы',
+  crewBook: 'Учебные материалы',
+  recruit: 'Члены экипажа',
+  equip: 'Оборудование',
+  customization: 'Внешний вид',
+}
+
+const petCareCategory = 'Уход за Матрасом'
+const petCareTags = ['nyrfood', 'nyrfun', 'nyractiv']
+const categorySortOrder: Partial<Record<string, number>> = {
+  Контейнеры: -2,
+  Техника: -1,
+  // Эти разделы идут сразу после свободного опыта с весом 150.
+  'Члены экипажа': 151,
+  'Внешний вид': 152,
+  [petCareCategory]: 153,
+}
+
 const numberFormatter = new Intl.NumberFormat('ru-RU')
 const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 
@@ -96,6 +123,31 @@ export function getResource(tag: string, kind?: string, variant?: string) {
     isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),
     sortOrder: resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,
   }
+}
+
+export function getResourceCategory(
+  kind: string,
+  tag: string,
+  { isPremiumAccount, overlay }: { isPremiumAccount: boolean, overlay?: ResourceOverlay },
+) {
+  if (isPremiumAccount) return 'Премиум аккаунт'
+  if (kind === 'currency' && petCareTags.includes(tag)) return petCareCategory
+  if (overlay?.kind === 'modernization') {
+    return overlay.tier === 1 ? 'Оборудование' : `Оборудование T${overlay.tier}`
+  }
+  if (overlay?.kind === 'directive' || /BattleBooster\d*$/.test(tag)) return 'Предбоевые инструкции'
+  return categoryByKind[kind] ?? 'Прочее'
+}
+
+type OrderedResource = { id: string, label: string, category: string, sortOrder: number }
+
+export function compareResourceOrder(a: OrderedResource, b: OrderedResource) {
+  const aCategoryOrder = categorySortOrder[a.category] ?? a.sortOrder
+  const bCategoryOrder = categorySortOrder[b.category] ?? b.sortOrder
+  return aCategoryOrder - bCategoryOrder
+    || a.sortOrder - b.sortOrder
+    || a.label.localeCompare(b.label, 'ru')
+    || a.id.localeCompare(b.id)
 }
 
 function findResource(tag: string, kind?: string, variant?: string) {

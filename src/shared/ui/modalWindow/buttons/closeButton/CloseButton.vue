@@ -1,5 +1,5 @@
 <template>
-  <CircleButton @click="emits('click')">
+  <CircleButton class="close-button" @click="emits('click')">
     <XIcon class="icon" />
   </CircleButton>
 </template>

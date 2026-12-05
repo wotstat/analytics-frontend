@@ -1,5 +1,5 @@
 <template>
-  <div class="recipe">
+  <RecipeCardLink class="recipe" :recipe-id="recipe.recipeId">
     <div class="metadata">
       <time
         class="discovery"
@@ -38,7 +38,7 @@
       <div v-if="groupedOutcomes.length > 0"
         ref="result"
         class="outcomes nice-scrollbar"
-        :class="{ 'has-results-tooltip': resultOutcomes?.length }"
+        :class="{ 'has-results-tooltip': hasResultsTooltip }"
         v-results-tooltip:recipeCardResult="resultsTooltip">
         <div v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)" class="outcome">
           <span class="outcome-chance mt-font">{{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}</span>
@@ -60,7 +60,7 @@
       <div v-else
         ref="result"
         class="result"
-        :class="{ 'has-results-tooltip': resultOutcomes?.length }"
+        :class="{ 'has-results-tooltip': hasResultsTooltip }"
         v-results-tooltip:recipeCardResult="resultsTooltip">
         <div v-if="recipe.rewards.length > 0" class="rewards">
           <div v-for="([kind, tag, amount, , , variant], rewardIndex) in recipe.rewards"
@@ -71,7 +71,7 @@
               :kind
               :variant
               :amount
-              :show-name-tooltip="!resultOutcomes?.length"
+              :show-name-tooltip="!hasResultsTooltip"
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
         </div>
@@ -82,7 +82,7 @@
         </span>
       </div>
     </div>
-  </div>
+  </RecipeCardLink>
 </template>
 
 <script setup lang="ts">
@@ -91,8 +91,9 @@ import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
-import { formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange } from './recipeFormatting'
+import { formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange } from '../utils/recipeFormatting'
 import { vDiscovererTooltip, vOutcomeTooltip, vResultsTooltip } from './tooltips/recipeTooltips'
+import RecipeCardLink from './utils/RecipeCardLink.vue'
 
 const props = defineProps<{
   recipe: RaidRecipe
@@ -135,6 +136,7 @@ const raidCount = computed(() => {
 })
 
 const result = useTemplateRef<HTMLElement>('result')
+const hasResultsTooltip = computed(() => (props.resultOutcomes?.length ?? 0) > 1)
 const resultsTooltip = computed(() => ({
   anchor: result.value,
   current: groupedOutcomes.value.length > 0 ? undefined : props.recipe,
@@ -293,6 +295,10 @@ const discovererUrl = computed(() => {
       scrollbar-width: thin;
       scrollbar-color: #825438 transparent;
       font-size: 14px;
+
+      &:focus {
+        outline: none;
+      }
 
       .outcome {
         display: grid;

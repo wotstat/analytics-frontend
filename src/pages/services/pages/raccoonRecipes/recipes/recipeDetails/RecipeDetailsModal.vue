@@ -1,0 +1,517 @@
+<template>
+  <ModalWindow
+    title="Рецепт енота Матраса"
+    class="recipe-details-modal deep-nice-scrollbar-transparent"
+    margin-block-start="8px"
+    :display
+    @close="emit('close')">
+    <template #controls>
+      <LabelButton v-if="discovery"
+        class="copy-link"
+        :text="copyLabel"
+        @click="copy(shareUrl)" />
+    </template>
+    <template v-if="isMastered || showIngredients" #header-content>
+      <span v-if="isMastered" class="mastered-badge">
+        <Checkmark /> Освоенный рецепт
+      </span>
+      <div v-if="showIngredients" class="ingredients">
+        <template v-for="(ingredient, slot) in ingredients" :key="slot">
+          <IngredientPlus v-if="slot > 0" class="ingredient-plus" />
+          <div class="ingredient">
+            <GameResource
+              class="picture"
+              :tag="ingredient.tag"
+              :kind="ingredient.kind"
+              :variant="ingredient.variant"
+              :quantity-label="ingredient.quantity"
+              center-quantity
+              hide-vehicle-name />
+            <span class="name mt-font">{{ ingredient.label || 'Неизвестный ингредиент' }}</span>
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <PageLoader v-if="loading" />
+    <p v-else-if="failed" class="state">Не удалось загрузить рецепт.</p>
+    <p v-else-if="!discovery" class="state">Рецепт не найден.</p>
+    <div v-else class="recipe-details">
+      <section v-if="outcomes.length === 1" class="single-result">
+        <h2>{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
+        <RecipeRewardList
+          class="featured-rewards mt-font"
+          :rewards="discovery.rewards" />
+      </section>
+      <section v-else class="results">
+        <h2>Результаты походов</h2>
+        <table>
+          <tbody>
+            <tr v-for="row in rows" :key="row.key">
+              <td class="chance mt-font">{{ row.chance }}</td>
+              <td class="outcome-rewards">
+                <RecipeRewardList :rewards="row.rewards" align-amounts>
+                  <template #footer>
+                    <span class="outcome-stats mt-font">
+                      <b>{{ row.chance }}</b>
+                      <span>{{ row.duration }}</span>
+                      <span class="raid-count"><PlayerIcon /> {{ row.count }}</span>
+                    </span>
+                  </template>
+                </RecipeRewardList>
+              </td>
+              <td class="duration mt-font">{{ row.duration }}</td>
+              <td class="mt-font">
+                <span class="raid-count"><PlayerIcon /> {{ row.count }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <RecipeAverageRewards v-if="outcomes.length > 1" :outcomes />
+
+      <dl class="metadata">
+        <div>
+          <dt>Всего походов</dt>
+          <dd>
+            <span class="raid-count">
+              <PlayerIcon /> {{ discovery.totalRaids.toLocaleString('ru-RU') }}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Длительность</dt>
+          <dd>{{ duration }}</dd>
+        </div>
+        <div>
+          <dt>Первое открытие</dt>
+          <dd>{{ formatDiscoveryDate(new Date(discovery.discoveredAt)) }}</dd>
+        </div>
+        <div>
+          <dt>Первооткрыватель</dt>
+          <dd>
+            <a v-if="profileUrl"
+              :href="profileUrl"
+              target="_blank"
+              rel="noopener noreferrer">
+              {{ discovery.discoverer }}
+            </a>
+            <template v-else>{{ discovererName }}</template>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </ModalWindow>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useClipboard } from '@vueuse/core'
+import { accountLink } from '@/shared/game/domain/wot'
+import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regions'
+import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
+import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
+import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
+import GameResource from '../../resources/GameResource.vue'
+import IngredientPlus from '../../utils/ingredient-plus.svg'
+import type { RaidRecipe } from '../../utils/recipesQuery'
+import PlayerIcon from '../utils/player.svg'
+import {
+  formatDiscoveryDate,
+  formatOutcomeChance,
+  formatRaidDuration,
+  formatRaidDurationRange,
+  formatRecipeResource,
+} from '../utils/recipeFormatting'
+import RecipeAverageRewards from './RecipeAverageRewards.vue'
+import RecipeRewardList from './RecipeRewardList.vue'
+
+const props = defineProps<{
+  display: boolean
+  outcomes: readonly RaidRecipe[]
+  loading: boolean
+  failed: boolean
+  region: QueryRegion
+  shareUrl: string
+}>()
+const emit = defineEmits<{ close: [] }>()
+
+const { copy, copied, text } = useClipboard({ legacy: true })
+const copyLabel = computed(() => {
+  if (copied.value && text.value === props.shareUrl) return 'Ссылка скопирована'
+  return 'Скопировать ссылку'
+})
+
+const discovery = computed(() => {
+  if (!props.outcomes.length) return undefined
+  return props.outcomes.reduce((first, next) => next.discoveredAt < first.discoveredAt ? next : first)
+})
+const ingredients = computed(() => discovery.value?.ingredients.map(formatRecipeResource) ?? [])
+const showIngredients = computed(() => !props.loading && !props.failed && ingredients.value.length > 0)
+const isMastered = computed(() => props.outcomes.some(outcome => outcome.isMastered))
+
+const discovererName = computed(() => {
+  const name = discovery.value?.discoverer
+  if (name === 'MANUAL INSERT') return 'Ручная запись'
+  return name || 'Неизвестен'
+})
+const profileUrl = computed(() => {
+  const first = discovery.value
+  if (!first?.discovererId || !first.discoverer || !isLiveRegion(props.region)) return undefined
+  return accountLink(first.discovererId, encodeURIComponent(first.discoverer), props.region)
+})
+const duration = computed(() => {
+  const durations = props.outcomes.map(outcome => outcome.baseDuration)
+  return formatRaidDurationRange(Math.min(...durations), Math.max(...durations))
+})
+const rows = computed(() => props.outcomes.map(outcome => ({
+  key: JSON.stringify(outcome.rewards),
+  rewards: outcome.rewards,
+  chance: formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids),
+  duration: formatRaidDuration(outcome.baseDuration),
+  count: outcome.outcomeRaids.toLocaleString('ru-RU'),
+})))
+</script>
+
+<style lang="scss">
+.recipe-details-modal.modal-window {
+  --accent-color: #efbf91;
+  --accent-color-hover: #fff0db;
+
+  >.modal {
+    --recipe-inset: clamp(18px, 4.5vw, 32px);
+
+    width: 700px;
+    height: auto;
+    border-color: #805137;
+    background: #2b1f19;
+    color: #fff0db;
+
+    header {
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 20px var(--recipe-inset) 12px;
+
+      .title-line,
+      .title-line .controls,
+      .content-line {
+        display: contents;
+      }
+
+      .title-line h1 {
+        grid-area: 1 / 1;
+        padding: 0;
+        font-size: clamp(26px, 5vw, 36px);
+        line-height: 1.1;
+        text-box: trim-start cap text;
+        text-wrap: balance;
+      }
+
+      .copy-link {
+        grid-area: 1 / 2;
+        justify-self: end;
+      }
+
+      .mastered-badge {
+        grid-area: 2 / 1 / auto / -1;
+        justify-self: start;
+      }
+
+      .ingredients {
+        grid-column: 1 / -1;
+        margin-block-start: 4px;
+      }
+
+      .close-button {
+        grid-area: 1 / 3;
+        justify-self: end;
+        background: transparent;
+        color: #dec8b6;
+
+        .icon {
+          width: 20px;
+          height: 20px;
+        }
+
+        &:hover {
+          background: #e9b38d1a;
+          color: #fff0db;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .title-line h1 {
+          grid-column: 1 / 3;
+        }
+
+        .mastered-badge {
+          grid-column: 1;
+        }
+
+        .copy-link {
+          grid-area: 2 / 2 / auto / -1;
+          padding: 4px 0;
+          font-size: 12px;
+        }
+      }
+
+      @media (max-height: 420px) {
+        row-gap: 4px;
+        padding-block: 10px 6px;
+      }
+    }
+
+    >main.nice-scrollbar {
+      --scrollbar-inset: 6px;
+
+      flex: 0 1 auto;
+      margin: 0;
+      margin-inline-end: var(--scrollbar-inset);
+      padding: 8px var(--recipe-inset) var(--recipe-inset);
+      padding-inline-end: calc(var(--recipe-inset) - var(--scrollbar-inset));
+      overflow-y: auto;
+      scrollbar-gutter: auto;
+
+      @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(255 255 255 / 5%) transparent;
+      }
+
+      &:focus {
+        outline: none;
+      }
+    }
+
+    @media (max-width: 700px) {
+      width: 100%;
+      max-height: calc(100dvh - 16px);
+    }
+  }
+}
+</style>
+
+<style scoped lang="scss">
+.mastered-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #b7e7aa14;
+  color: #b7e7aa;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+  }
+}
+
+.state {
+  margin: 22px 0 30px;
+  color: #dec8b6;
+  text-align: center;
+}
+
+.ingredients {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px clamp(4px, 1vw, 10px);
+
+  .ingredient-plus {
+    grid-row: 1;
+    align-self: center;
+    width: 20px;
+    height: 20px;
+    color: #dec8b6;
+  }
+
+  .ingredient {
+    grid-row: 1 / 3;
+    display: grid;
+    grid-template-rows: subgrid;
+    justify-items: center;
+    text-align: center;
+
+    .picture {
+      --resource-quantity-font-size: clamp(18px, 6vw, 28px);
+      --resource-quantity-margin-bottom: 0px;
+
+      width: min(100%, 32dvh);
+      aspect-ratio: 4 / 3;
+      height: auto;
+      font-weight: bold;
+    }
+
+    .name {
+      font-size: 15px;
+      line-height: 1.15;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.recipe-details {
+  display: grid;
+  gap: 24px;
+  font-size: 13px;
+  line-height: 1.4;
+
+  h2 {
+    margin: 0;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .single-result {
+    display: grid;
+    gap: 8px;
+    padding-block-start: 18px;
+    border-block-start: 1px solid #e9b38d22;
+  }
+
+  .results {
+    --recipe-result-number-size: 14px;
+    --recipe-reward-icon-width: 32px;
+    --recipe-reward-icon-height: 24px;
+    --recipe-reward-icon-gap: 8px;
+
+    @media (max-width: 480px) {
+      --recipe-reward-icon-width: 52px;
+      --recipe-reward-icon-height: 39px;
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+
+    tr+tr {
+      border-top: 1px solid #e9b38d22;
+    }
+
+    td {
+      padding: 5px 0 5px 12px;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .outcome-rewards {
+      width: 100%;
+      padding-inline-start: 0;
+      text-align: start;
+      white-space: normal;
+    }
+
+    .chance {
+      padding-inline: 0 var(--recipe-reward-icon-gap);
+      color: #f2c99e;
+      font-size: var(--recipe-result-number-size);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .duration {
+      color: #dec8b6;
+    }
+
+    .outcome-stats {
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      display: block;
+
+      tbody,
+      tr {
+        display: block;
+      }
+
+      td {
+        display: none;
+      }
+
+      td.outcome-rewards {
+        display: block;
+        padding: 6px 0;
+      }
+
+      .outcome-stats {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 10px;
+        color: #dec8b6;
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        b {
+          color: #f2c99e;
+        }
+
+        .raid-count svg {
+          width: 10px;
+          height: 10px;
+        }
+      }
+    }
+  }
+
+  .raid-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    svg {
+      flex: none;
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  .metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px 16px;
+    margin: 0;
+    padding-block-start: 16px;
+    border-top: 1px solid #e9b38d22;
+
+    >div {
+      display: grid;
+      align-content: start;
+      gap: 4px;
+    }
+
+    dt {
+      color: #ceb8a7;
+      font-size: 12px;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: #efbf91;
+      text-underline-offset: 2px;
+    }
+  }
+}
+</style>

@@ -18,7 +18,7 @@ const countFormatter = new Intl.NumberFormat('en-US', {
 
 <script setup lang="ts">
 import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
-import PlayerIcon from './player.svg'
+import PlayerIcon from '../utils/player.svg'
 
 defineProps<{
   count: number

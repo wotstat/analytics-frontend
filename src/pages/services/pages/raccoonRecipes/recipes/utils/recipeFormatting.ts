@@ -1,3 +1,6 @@
+import { formatResourceAmount, getResource } from '../../resources/resourceCatalog'
+import type { RaidResource } from '../../utils/recipesQuery'
+
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -17,6 +20,18 @@ const chanceFormatterLong = new Intl.NumberFormat('en-US', {
 const chanceFormatterShort = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 })
+
+export function formatRecipeResource([kind, tag, amount, , , variant]: RaidResource) {
+  const resource = getResource(tag, kind, variant)
+  return {
+    kind,
+    tag,
+    variant,
+    label: resource.label,
+    hasIcon: Boolean(resource.icon || resource.vehicleName),
+    quantity: formatResourceAmount(amount, resource, { showSingle: true }),
+  }
+}
 
 export function formatDiscoveryDate(date: Date) {
   return dateFormatter.format(date).replace(',', '')

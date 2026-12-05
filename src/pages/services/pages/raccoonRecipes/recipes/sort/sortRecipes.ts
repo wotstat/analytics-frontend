@@ -43,7 +43,7 @@ export function sortRecipes(
     const weight = byProbability ? 1n : recipeRewardValue(recipe.rewards, selectedRewards, { inSilver: byProfitability })
     const numerator = weight * BigInt(recipe.outcomeRaids)
 
-    const key = grouped ? JSON.stringify(recipe.ingredients) : undefined
+    const key = grouped ? recipe.recipeId : undefined
     const group = key === undefined ? undefined : groupedValues.get(key)
     if (group) {
       group.numerator += numerator
