@@ -49,6 +49,10 @@ const items = computed(() => props.rewards.map(reward => {
 
 <style scoped lang="scss">
 .reward-list {
+  $icon-gap: var(--recipe-reward-icon-gap, 8px);
+  $icon-width: var(--recipe-reward-icon-width, 44px);
+  $icon-height: var(--recipe-reward-icon-height, 36px);
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -57,36 +61,39 @@ const items = computed(() => props.rewards.map(reward => {
   .reward {
     display: flex;
     align-items: center;
-    gap: var(--recipe-reward-icon-gap, 8px);
+    gap: $icon-gap;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
   .icon {
     flex: none;
-    width: var(--recipe-reward-icon-width, 44px);
-    height: var(--recipe-reward-icon-height, 36px);
+    width: $icon-width;
+    height: $icon-height;
   }
 
   .amount {
     margin-inline-start: 0.25em;
-    color: #f2c99e;
+    color: var(--raccoon-accent-text);
     white-space: nowrap;
   }
 
   &.featured-rewards {
-    --recipe-reward-icon-width: clamp(96px, 26vw, 184px);
-    --recipe-reward-icon-height: calc(var(--recipe-reward-icon-width) * 0.75);
-
     display: grid;
     justify-self: center;
     max-width: 100%;
     gap: 12px;
-    font-size: clamp(21px, 4vw, 26px);
+    font-size: 26px;
     line-height: 1.15;
 
     .reward {
-      gap: clamp(12px, 2vw, 24px);
+      gap: 16px;
+    }
+
+    .icon {
+      width: 184px;
+      height: auto;
+      aspect-ratio: 4 / 3;
     }
 
     .details {
@@ -100,6 +107,26 @@ const items = computed(() => props.rewards.map(reward => {
       font-size: 1.4em;
       white-space: normal;
     }
+
+    @media (max-width: 700px) {
+      font-size: 23px;
+
+      .icon {
+        width: 156px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      font-size: 21px;
+
+      .reward {
+        gap: 12px;
+      }
+
+      .icon {
+        width: 104px;
+      }
+    }
   }
 
   &.aligned-amounts {
@@ -109,7 +136,7 @@ const items = computed(() => props.rewards.map(reward => {
 
     .reward {
       display: grid;
-      grid-template-columns: var(--recipe-reward-icon-width, 44px) minmax(0, 1fr);
+      grid-template-columns: $icon-width minmax(0, 1fr);
     }
 
     .icon {
@@ -130,7 +157,7 @@ const items = computed(() => props.rewards.map(reward => {
 
     .amount {
       margin-inline-start: 0;
-      font-size: var(--recipe-result-number-size);
+      font-size: var(--recipe-reward-amount-size, 14px);
       font-variant-numeric: tabular-nums;
       line-height: 1.15;
       text-align: end;
@@ -141,7 +168,7 @@ const items = computed(() => props.rewards.map(reward => {
 
       .reward,
       .empty {
-        min-height: var(--recipe-reward-icon-height);
+        min-height: $icon-height;
       }
 
       .icon {
@@ -156,7 +183,7 @@ const items = computed(() => props.rewards.map(reward => {
         display: grid;
         align-content: center;
         gap: 2px;
-        padding-inline-start: calc(var(--recipe-reward-icon-width) + var(--recipe-reward-icon-gap));
+        padding-inline-start: calc($icon-width + $icon-gap);
       }
     }
   }

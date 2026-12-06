@@ -9,6 +9,7 @@ type ResourceTooltipValue = {
 }
 
 export const vResourceTooltip = useTooltip(ResourceTooltip, {
+  class: 'raccoon-recipes-tooltip',
   arrowSize: 7,
   offset: 7,
   viewportOffset: popoverViewportOffset,

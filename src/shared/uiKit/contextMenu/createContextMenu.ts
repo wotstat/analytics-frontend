@@ -49,6 +49,7 @@ export type ContextMenuOptions = {
   closeOnScroll?: boolean,
   actionOnPointerUp?: boolean,
   minWidth?: number,
+  panelClass?: string,
   alignX?: 'left' | 'right' | 'center',
   alignY?: 'normal' | 'bottom'
 }

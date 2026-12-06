@@ -29,21 +29,26 @@ defineProps<{
 </script>
 
 <style scoped lang="scss">
+@use '../layout';
+
 .recipe-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 
-  @container content (width >=680px) {
+  @media (min-width: layout.$two-column-layout) {
     --recipe-outcome-row-height: 16px;
+    --recipe-outcomes-height: 64px;
 
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @container content (width >=980px) {
+  // При появлении бокового меню для трёх колонок снова нужно больше места.
+  @media (1024px <= width <= layout.$sidebar-layout), (min-width: layout.$wide-desktop) {
     &.three-columns,
     &:has(> :nth-child(3)) {
-      --recipe-outcome-row-height: 20px;
+      --recipe-outcome-row-height: initial;
+      --recipe-outcomes-height: initial;
 
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

@@ -176,18 +176,33 @@ const rows = computed(() => props.outcomes.map(outcome => ({
 </script>
 
 <style lang="scss">
+@use '../../theme';
+
+@mixin modal-padding($inset) {
+  $scrollbar-inset: 6px;
+
+  >header {
+    padding-inline: $inset;
+  }
+
+  >main.nice-scrollbar {
+    margin-inline-end: $scrollbar-inset;
+    padding: 8px ($inset - $scrollbar-inset) $inset $inset;
+  }
+}
+
 .recipe-details-modal.modal-window {
+  @include theme.palette;
+
   --accent-color: #efbf91;
-  --accent-color-hover: #fff0db;
+  --accent-color-hover: var(--raccoon-text);
 
   >.modal {
-    --recipe-inset: clamp(18px, 4.5vw, 32px);
-
     width: 700px;
     height: auto;
     border-color: #805137;
     background: #2b1f19;
-    color: #fff0db;
+    color: var(--raccoon-text);
 
     header {
       flex: none;
@@ -195,7 +210,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
       grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
       gap: 8px;
-      padding: 20px var(--recipe-inset) 12px;
+      padding-block: 20px 12px;
 
       .title-line,
       .title-line .controls,
@@ -206,7 +221,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
       .title-line h1 {
         grid-area: 1 / 1;
         padding: 0;
-        font-size: clamp(26px, 5vw, 36px);
+        font-size: 36px;
         line-height: 1.1;
         text-box: trim-start cap text;
         text-wrap: balance;
@@ -231,7 +246,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
         grid-area: 1 / 3;
         justify-self: end;
         background: transparent;
-        color: #dec8b6;
+        color: var(--raccoon-text-muted);
 
         .icon {
           width: 20px;
@@ -240,13 +255,14 @@ const rows = computed(() => props.outcomes.map(outcome => ({
 
         &:hover {
           background: #e9b38d1a;
-          color: #fff0db;
+          color: var(--raccoon-text);
         }
       }
 
       @media (max-width: 560px) {
         .title-line h1 {
           grid-column: 1 / 3;
+          font-size: 26px;
         }
 
         .mastered-badge {
@@ -267,13 +283,8 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     }
 
     >main.nice-scrollbar {
-      --scrollbar-inset: 6px;
-
       flex: 0 1 auto;
       margin: 0;
-      margin-inline-end: var(--scrollbar-inset);
-      padding: 8px var(--recipe-inset) var(--recipe-inset);
-      padding-inline-end: calc(var(--recipe-inset) - var(--scrollbar-inset));
       overflow-y: auto;
       scrollbar-gutter: auto;
 
@@ -287,32 +298,45 @@ const rows = computed(() => props.outcomes.map(outcome => ({
       }
     }
 
+    @include modal-padding(32px);
+
     @media (max-width: 700px) {
       width: 100%;
       max-height: calc(100dvh - 16px);
+      @include modal-padding(24px);
+    }
+
+    @media (max-width: 480px) {
+      @include modal-padding(18px);
     }
   }
 }
 </style>
 
 <style scoped lang="scss">
+$details-divider: #e9b38d22;
+
 .state {
   margin: 22px 0 30px;
-  color: #dec8b6;
+  color: var(--raccoon-text-muted);
   text-align: center;
 }
 
 .ingredients {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 6px clamp(4px, 1vw, 10px);
+  gap: 6px 8px;
+
+  @media (max-width: 480px) {
+    column-gap: 4px;
+  }
 
   .ingredient-plus {
     grid-row: 1;
     align-self: center;
     width: 20px;
     height: 20px;
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
   }
 
   .ingredient {
@@ -323,13 +347,25 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     text-align: center;
 
     .picture {
-      --resource-quantity-font-size: clamp(18px, 6vw, 28px);
+      --resource-quantity-font-size: 28px;
       --resource-quantity-margin-bottom: 0px;
 
-      width: min(100%, 32dvh);
+      width: 100%;
       aspect-ratio: 4 / 3;
       height: auto;
       font-weight: bold;
+
+      @media (max-width: 480px) {
+        --resource-quantity-font-size: 22px;
+      }
+
+      @media (max-height: 520px) {
+        max-width: 132px;
+      }
+
+      @media (max-height: 360px) {
+        max-width: 108px;
+      }
     }
 
     .name {
@@ -357,14 +393,12 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     display: grid;
     gap: 8px;
     padding-block-start: 18px;
-    border-block-start: 1px solid #e9b38d22;
+    border-block-start: 1px solid $details-divider;
   }
 
   .results {
-    --recipe-result-number-size: 14px;
     --recipe-reward-icon-width: 32px;
     --recipe-reward-icon-height: 24px;
-    --recipe-reward-icon-gap: 8px;
 
     @media (max-width: 480px) {
       --recipe-reward-icon-width: 52px;
@@ -378,7 +412,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     margin-top: 8px;
 
     tr+tr {
-      border-top: 1px solid #e9b38d22;
+      border-top: 1px solid $details-divider;
     }
 
     td {
@@ -396,15 +430,15 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     }
 
     .chance {
-      padding-inline: 0 var(--recipe-reward-icon-gap);
-      color: #f2c99e;
-      font-size: var(--recipe-result-number-size);
+      padding-inline: 0 8px;
+      color: var(--raccoon-accent-text);
+      font-size: 14px;
       font-weight: 700;
       line-height: 1.15;
     }
 
     .duration {
-      color: #dec8b6;
+      color: var(--raccoon-text-muted);
     }
 
     .outcome-stats {
@@ -434,13 +468,13 @@ const rows = computed(() => props.outcomes.map(outcome => ({
         flex-wrap: wrap;
         align-items: center;
         gap: 2px 10px;
-        color: #dec8b6;
+        color: var(--raccoon-text-muted);
         font-size: 11px;
         line-height: 1.2;
         white-space: nowrap;
 
         b {
-          color: #f2c99e;
+          color: var(--raccoon-accent-text);
         }
 
         .raid-count svg {
@@ -469,7 +503,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     gap: 12px 16px;
     margin: 0;
     padding-block-start: 16px;
-    border-top: 1px solid #e9b38d22;
+    border-top: 1px solid $details-divider;
 
     >div {
       display: grid;
@@ -490,7 +524,7 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     }
 
     a {
-      color: #efbf91;
+      color: var(--accent-color);
       text-underline-offset: 2px;
     }
   }

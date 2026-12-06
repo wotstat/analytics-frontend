@@ -41,7 +41,7 @@ defineProps<{
     margin-bottom: 2px;
 
     svg {
-      color: #b7e7aa;
+      color: var(--raccoon-mastered);
       width: 12px;
       height: 12px;
       fill: currentColor;
@@ -56,7 +56,7 @@ defineProps<{
     margin: 0;
 
     dt {
-      color: #dec8b6;
+      color: var(--raccoon-text-muted);
     }
 
     dd {

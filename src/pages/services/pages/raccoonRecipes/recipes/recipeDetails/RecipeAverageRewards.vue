@@ -146,12 +146,12 @@ const averages = computed(() => {
   }
 
   .label {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-size: 12px;
   }
 
   .quantity {
-    color: #f2c99e;
+    color: var(--raccoon-accent-text);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
   }

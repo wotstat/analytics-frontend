@@ -13,10 +13,18 @@
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: clamp(550px, 62vw, 860px);
+    height: 550px;
     background:
       linear-gradient(180deg, #21161399, #21161355 45%, #211613),
       url('./raid.webp') 30% center / cover no-repeat;
+
+    @media (min-width: 1024px) {
+      height: 680px;
+    }
+
+    @media (min-width: 1280px) {
+      height: 860px;
+    }
   }
 }
 </style>

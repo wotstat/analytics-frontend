@@ -35,14 +35,14 @@ defineProps<{
   padding: 1px 6px;
   border-radius: 5px;
   background: #714b3ba6;
-  color: #eee0d5;
+  color: var(--raccoon-text-secondary);
   font-size: 12px;
   font-weight: bold;
   line-height: 1.5;
   white-space: nowrap;
 
   .total {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-weight: 500;
   }
 
@@ -54,7 +54,7 @@ defineProps<{
   .mastered-mark {
     width: 10px;
     height: 10px;
-    fill: #b7e7aa;
+    fill: var(--raccoon-mastered);
   }
 }
 </style>

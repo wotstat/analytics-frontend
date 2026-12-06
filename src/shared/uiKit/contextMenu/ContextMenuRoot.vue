@@ -6,6 +6,7 @@
   <Teleport to="#context-menu-root" v-if="currentContextMenu && targetRect">
     <ContextMenuPanel :rect="targetRect" :items="currentContextMenu.items" ref="currentMenuPanel" @on-action="onAction"
       :options="panelOptions" :key="currentContextMenu.id" :min-width="currentContextMenu.options.minWidth"
+      :class="currentContextMenu.options.panelClass"
       :align-x="currentContextMenu.options.alignX" :align-y="currentContextMenu.options.alignY" />
   </Teleport>
 </template>

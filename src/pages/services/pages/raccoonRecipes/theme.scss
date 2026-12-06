@@ -1,0 +1,20 @@
+$text: #fff0db;
+$text-muted: #dec8b6;
+$accent: #70452f;
+$border: #825438;
+$card-gradient: linear-gradient(180deg, #39251de8, #241a16f5);
+$placeholder: #c9b6a8;
+$text-shadow: #140b07;
+
+@mixin palette {
+  --raccoon-text: #{$text};
+  --raccoon-text-muted: #{$text-muted};
+  --raccoon-text-secondary: #eee0d5;
+  --raccoon-accent-text: #f2c99e;
+  --raccoon-accent: #{$accent};
+  --raccoon-border: #{$border};
+  --raccoon-surface: #39251d;
+  --raccoon-surface-hover: #542d1b;
+  --raccoon-operator: #cdb5a3;
+  --raccoon-mastered: #b7e7aa;
+}

@@ -68,9 +68,13 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
 </script>
 
 <style scoped lang="scss">
+@use '../../theme';
+
 .loot-card {
+  @include theme.palette;
+
   --meta-card-padding: 42px 60px 32px;
-  color: #fff0db;
+  color: var(--raccoon-text);
 
   &.stacked {
     gap: 24px;
@@ -144,7 +148,7 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
 .overview {
   h2 {
     margin: 0;
-    color: #fff0db;
+    color: var(--raccoon-text);
     font-size: 62px;
     line-height: 1.02;
   }
@@ -185,7 +189,7 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
   }
 
   .rewards {
-    --recipe-result-number-size: 23px;
+    --recipe-reward-amount-size: 23px;
     --recipe-reward-icon-width: 60px;
     --recipe-reward-icon-height: 45px;
     --recipe-reward-icon-gap: 12px;
@@ -200,7 +204,7 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
   .chance {
     width: 112px;
     text-align: end;
-    color: #f2c99e;
+    color: var(--raccoon-accent-text);
     font-size: 28px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -212,7 +216,7 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
     padding: 12px 18px;
     border-top: 1px solid #e9b38d21;
     background: #e9b38d08;
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     text-align: center;
     font-size: 20px;
   }

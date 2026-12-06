@@ -55,7 +55,7 @@
     :share-url
     @close="closeRecipe" />
 
-  <section class="data-source">
+  <section class="data-source divider">
     <h5>Источник данных</h5>
     <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
 
@@ -183,11 +183,23 @@ function loadMoreRecipes(event: MouseEvent) {
 </script>
 
 <style scoped lang="scss">
+@use './theme';
+@use './layout';
 @use '../statistics/shared/statisticsDataSource.scss';
 
-.data-source {
+.divider,
+:deep(.divider),
+:global(.recipe-filter-panel .divider),
+:global(.raccoon-recipes-tooltip .divider) {
   border-color: #e9b38d29;
-  color: #dec8b6;
+}
+
+.raccoon-recipes-body :deep(.recipe-caption) {
+  color: #ddd0c5;
+}
+
+.data-source {
+  color: theme.$text-muted;
 
   h5,
   h6 {
@@ -196,6 +208,8 @@ function loadMoreRecipes(event: MouseEvent) {
 }
 
 .raccoon-recipes-body {
+  @include theme.palette;
+
   flex-grow: 1;
 }
 
@@ -203,42 +217,46 @@ function loadMoreRecipes(event: MouseEvent) {
   margin: 16px auto 0;
   padding: 8px 16px;
   border-radius: 8px;
-  background-color: #39251d;
-  color: #fff0db;
+  background-color: var(--raccoon-surface);
+  color: var(--raccoon-text);
   font-size: 14px;
 
   &:hover {
-    background-color: #542d1b;
+    background-color: var(--raccoon-surface-hover);
   }
 }
 
 .recommendation-invite {
   max-inline-size: 80ch;
   margin: 32px auto 24px;
-  color: #fff0db;
+  color: var(--raccoon-text);
   font-size: 14px;
   line-height: 1.25;
   text-align: center;
   text-wrap: balance;
 
   a {
-    color: #f2c99e;
+    color: var(--raccoon-accent-text);
     overflow-wrap: anywhere;
     text-decoration: underline;
     text-underline-offset: 0.14em;
 
     &:hover {
-      color: #fff0db;
+      color: var(--raccoon-text);
     }
   }
 }
 
 .empty-results {
   padding: 56px 10px 64px;
-  color: #eee0d5;
-  font-size: clamp(20px, 2.4cqw, 26px);
+  color: var(--raccoon-text-secondary);
+  font-size: 20px;
   text-align: center;
   font-weight: bold;
+
+  @media (min-width: layout.$wide-desktop) {
+    font-size: 26px;
+  }
 }
 
 .state {
@@ -247,6 +265,22 @@ function loadMoreRecipes(event: MouseEvent) {
 </style>
 
 <style lang="scss">
+@use './theme';
+
+.raccoon-recipes-tooltip {
+  @include theme.palette;
+
+  --popover-background-color: var(--raccoon-surface);
+  --popover-border-color: var(--raccoon-border);
+
+  .text-tooltip {
+    box-sizing: border-box;
+    max-width: min(320px, calc(100vw - 22px));
+    color: var(--raccoon-text);
+    line-height: 1.35;
+  }
+}
+
 .sidebar-layout-container:has(> .content > .raccoon-recipes-body) {
   overflow-x: clip;
 }
@@ -259,26 +293,6 @@ function loadMoreRecipes(event: MouseEvent) {
 
   .mobile-menu .indicator {
     background-color: #e9b38d17;
-  }
-}
-
-body:has(.raccoon-recipes-filters) #context-menu-root .context-menu-panel {
-  --accent-color: #70452f;
-
-  background-color: #39251df0;
-  border-color: #825438;
-  color: #fff0db;
-}
-
-body:has(.raccoon-recipes-filters) #tooltip-root {
-  --popover-background-color: #39251d;
-  --popover-border-color: #825438;
-
-  .text-tooltip {
-    box-sizing: border-box;
-    max-width: min(320px, calc(100vw - 22px));
-    color: #fff0db;
-    line-height: 1.35;
   }
 }
 </style>

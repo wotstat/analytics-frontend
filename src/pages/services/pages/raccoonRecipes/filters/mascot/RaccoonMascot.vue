@@ -148,7 +148,7 @@ onBeforeUnmount(clearReaction)
 
 <style scoped lang="scss">
 .mascot {
-  --figure-ratio: calc(924 / 980);
+  $figure-ratio: calc(924 / 980);
 
   display: grid;
   place-items: center;
@@ -160,12 +160,12 @@ onBeforeUnmount(clearReaction)
   .figure {
     position: relative;
     width: 100%;
-    aspect-ratio: var(--figure-ratio);
+    aspect-ratio: $figure-ratio;
   }
 
   @container raccoon (height > 0px) {
     .figure {
-      width: min(100%, calc(100cqh * var(--figure-ratio)));
+      width: min(100%, 100cqh * $figure-ratio);
     }
   }
 

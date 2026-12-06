@@ -55,7 +55,7 @@
           class="reset"
           variant="round"
           :icon="ResetIcon"
-          v-tooltip:recipeFilterSlotReset="'Сбросить выбор'"
+          v-tooltip:recipeFilterSlotReset="{ text: 'Сбросить выбор', class: 'raccoon-recipes-tooltip' }"
           @click="clearSlot(index)" />
       </div>
     </template>
@@ -74,7 +74,7 @@
           variant="round"
           :icon="ResetIcon"
           :disabled="activeSelection.size === 0"
-          v-tooltip:recipeFilterReset="'Сбросить выбор'"
+          v-tooltip:recipeFilterReset="{ text: 'Сбросить выбор', class: 'raccoon-recipes-tooltip' }"
           @click="clearSlot(activeSlot)" />
         <span v-if="!isModal" class="modifier-hint">Alt + клик — исключить</span>
         <SearchLine :key="activeSlot" v-model="search" autofocus class="search-line" />
@@ -84,7 +84,7 @@
     <div :key="activeSlot" ref="choices" class="recipe-filter-choices">
       <p v-if="activeOptions.size === 0" class="panel-note">{{ emptyRewardsLabel }}</p>
       <p v-else-if="visibleSections.length === 0" class="panel-note">Ничего не найдено</p>
-      <section v-for="section in visibleSections" :key="section.key" class="choice">
+      <section v-for="section in visibleSections" :key="section.key" class="choice divider">
         <h3 class="resource-name">{{ section.label }}</h3>
         <div class="tiles">
           <button v-for="{ resource, tile } in section.tiles"
@@ -259,19 +259,22 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </script>
 
 <style scoped lang="scss">
+@use '../theme';
+@use '../layout';
+
 .recipe-filter {
   display: grid;
   grid-column: 1;
   grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(2px, 0.8cqw, 10px);
+  gap: 3px;
   width: 100%;
   max-width: 624px;
 
   .operator {
-    width: clamp(9px, 1.75cqw, 16px);
+    width: 10px;
     aspect-ratio: 1;
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
   }
 
   .slot-container {
@@ -303,47 +306,49 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
     place-items: stretch;
     width: 100%;
     aspect-ratio: 1;
-    padding: clamp(3px, 0.7cqw, 8px);
+    padding: 3px;
     border-radius: 13%;
     background: linear-gradient(rgb(22 12 8 / 60%) 49%,
         rgb(19 10 7 / 63.5%) 64%,
         rgb(16 9 6 / 67.5%) 82%,
         rgb(13 7 6 / 72%));
-    box-shadow:
-      inset 0 0 22px var(--slot-glow, transparent),
-      0 0 16px var(--slot-glow, transparent);
-    color: #fff0db;
+    color: var(--raccoon-text);
     transition: box-shadow 0.22s ease;
 
     &::before {
       content: '';
       position: absolute;
       inset: 0;
-      padding: clamp(1px, 0.21cqw, 2px);
+      padding: 1px;
       border-radius: inherit;
-      background: linear-gradient(var(--slot-frame-top, #986d52), var(--slot-frame-bottom, #531d05));
+      background: linear-gradient(#986d52, #531d05);
       mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       mask-composite: exclude;
-      filter: brightness(var(--slot-frame-brightness, 1));
       pointer-events: none;
       transition: filter 0.22s ease;
     }
 
     &.result {
-      --slot-frame-top: #cc975e;
-      --slot-frame-bottom: #995b2f;
-
       color: #ffd49c;
+
+      &::before {
+        background: linear-gradient(#cc975e, #995b2f);
+      }
     }
 
-    &.filled {
-      --slot-frame-brightness: 1.2;
+    &.filled::before {
+      filter: brightness(1.2);
     }
 
     &:hover,
     &.active {
-      --slot-frame-brightness: 1.45;
-      --slot-glow: #eaa16130;
+      $glow: #eaa16130;
+
+      box-shadow: inset 0 0 22px $glow, 0 0 16px $glow;
+
+      &::before {
+        filter: brightness(1.45);
+      }
 
       .add {
         scale: 1.08;
@@ -352,7 +357,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
     .add {
       place-self: center;
-      width: clamp(18px, 3.8cqw, 38px);
+      width: 18px;
       aspect-ratio: 1;
       color: #d7ad88;
       transition: scale 0.22s ease;
@@ -383,9 +388,8 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
       &:not(.multiple) .preview {
         --resource-picture-offset: -8%;
-        --resource-quantity-font-size: clamp(13px, 1.65cqw, 18px);
+        --resource-quantity-font-size: 13px;
         --resource-quantity-margin-bottom: 8%;
-        --resource-quantity-shadow: 0 1px 3px #140b07, 0 2px 6px #140b07;
 
         overflow: visible;
 
@@ -394,7 +398,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
         }
 
         .exclusion-mark {
-          width: clamp(16px, 23%, 20px);
+          width: 16px;
           height: auto;
           transform: translate(-50%, 25%);
         }
@@ -402,10 +406,14 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
         :deep(.picture:not(:has(.equipment-filter-icon))) {
           scale: 1.2;
         }
+
+        :deep(:is(.quantity, .vehicle-name)) {
+          text-shadow: 0 1px 3px theme.$text-shadow, 0 2px 6px theme.$text-shadow;
+        }
       }
 
       &.multiple .preview {
-        --resource-quantity-font-size: clamp(8px, 1.3cqw, 12px);
+        --resource-quantity-font-size: 8px;
         --resource-quantity-margin-bottom: 10%;
 
         border-radius: 14%;
@@ -417,9 +425,61 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
       position: absolute;
       top: calc(100% + 3px);
       justify-self: center;
-      color: #dec8b6;
-      font-size: clamp(9px, 1.2cqw, 12px);
+      color: var(--raccoon-text-muted);
+      font-size: 9px;
       white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 480px) {
+    gap: 5px;
+
+    .operator {
+      width: 13px;
+    }
+
+    .slot {
+      padding: 4px;
+
+      .add {
+        width: 24px;
+      }
+
+      .selection:not(.multiple) .preview .exclusion-mark {
+        width: 20px;
+      }
+    }
+  }
+
+  @media (min-width: layout.$two-column-layout) {
+    gap: 8px;
+
+    .operator {
+      width: 16px;
+    }
+
+    .slot {
+      padding: 6px;
+
+      &::before {
+        padding: 2px;
+      }
+
+      .add {
+        width: 34px;
+      }
+
+      .selection:not(.multiple) .preview {
+        --resource-quantity-font-size: 16px;
+      }
+
+      .selection.multiple .preview {
+        --resource-quantity-font-size: 11px;
+      }
+
+      .additional {
+        font-size: 11px;
+      }
     }
   }
 }
@@ -448,7 +508,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
   }
 
   .modifier-hint {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-size: 12px;
     white-space: nowrap;
   }
@@ -461,11 +521,12 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 }
 
 .recipe-filter-choices {
-  color: #fff0db;
+  color: var(--raccoon-text);
 
   .choice {
     padding-block: 8px 14px;
-    border-bottom: 1px solid #e9b38d29;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
 
     &:first-child {
       padding-top: 0;
@@ -473,13 +534,13 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 
     &:last-child {
       padding-bottom: 0;
-      border-bottom: 0;
+      border-bottom-width: 0;
     }
   }
 
   .resource-name {
     margin: 0 0 7px;
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-size: 13px;
     font-weight: 500;
     overflow-wrap: anywhere;
@@ -547,13 +608,19 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </style>
 
 <style lang="scss">
+@use '../theme';
+
 .recipe-filter-panel {
-  --popover-background-color: #302019;
-  --popover-border-color: #825438;
+  $background: #302019;
+
+  @include theme.palette;
+
+  --popover-background-color: #{$background};
+  --popover-border-color: var(--raccoon-border);
 
   &.modal-window.responsive-panel-popup>.modal {
-    background-color: var(--popover-background-color);
-    border-color: var(--popover-border-color);
+    background-color: $background;
+    border-color: var(--raccoon-border);
   }
 }
 </style>

@@ -31,6 +31,7 @@ const props = withDefaults(defineProps<{
   options: readonly SelectOption<T>[]
   disabled?: boolean
   placeholder?: string
+  menuClass?: string
   align?: 'left' | 'right' | 'center'
 }>(), { placeholder: 'Выбрать', align: 'left' })
 
@@ -56,6 +57,7 @@ function toggleMenu(event: PointerEvent) {
     alignY: 'bottom',
     closeOnScroll: true,
     actionOnPointerUp: true,
+    panelClass: props.menuClass,
   }, props.options.map(option => ({
     label: option.label,
     disabled: option.disabled,

@@ -101,7 +101,7 @@ const rows = computed(() => {
   width: max-content;
   max-width: calc(100vw - 24px);
   padding: 7px 6px;
-  color: #fff0db;
+  color: var(--raccoon-text);
   font-size: 12px;
   line-height: 1.25;
 
@@ -123,7 +123,7 @@ const rows = computed(() => {
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: #825438 transparent;
+    scrollbar-color: var(--raccoon-border) transparent;
   }
 
   table {
@@ -147,13 +147,13 @@ const rows = computed(() => {
     background: #e9b38d14;
 
     .chance {
-      color: #f2c99e;
+      color: var(--raccoon-accent-text);
     }
   }
 
   .chance,
   .duration {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-variant-numeric: tabular-nums;
     text-align: end;
     white-space: nowrap;
@@ -185,7 +185,7 @@ const rows = computed(() => {
     overflow-wrap: anywhere;
 
     &.unknown {
-      color: #dec8b6;
+      color: var(--raccoon-text-muted);
     }
   }
 

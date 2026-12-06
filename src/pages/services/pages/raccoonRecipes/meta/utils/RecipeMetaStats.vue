@@ -22,7 +22,7 @@ defineProps<{ recipe: RecipeMetaData }>()
   gap: 8px 12px;
 
   .duration {
-    color: #fff0db;
+    color: var(--raccoon-text);
     font-size: 26px;
     line-height: 1.2;
   }

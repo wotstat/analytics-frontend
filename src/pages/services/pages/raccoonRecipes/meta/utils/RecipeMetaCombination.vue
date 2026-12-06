@@ -32,8 +32,10 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
 </script>
 
 <style scoped lang="scss">
+@use '../../theme';
+
 .recipe-combination {
-  --recipe-icon-height: var(--recipe-combination-icon-height, 96px);
+  $icon-height: var(--recipe-combination-icon-height, 96px);
 
   display: flex;
   align-items: flex-start;
@@ -42,8 +44,8 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
   border: 1px solid #d59a634d;
   border-radius: 16px;
   background: url('../../recipes/recipeCard/recipe-pattern.png') center top / 100% auto no-repeat,
-    linear-gradient(180deg, #39251de8, #241a16f5);
-  color: #fff0db;
+    theme.$card-gradient;
+  color: var(--raccoon-text);
 
   .item,
   .empty {
@@ -61,7 +63,7 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
     --resource-quantity-margin-bottom: 0px;
 
     width: min(100%, 158px);
-    height: var(--recipe-icon-height);
+    height: $icon-height;
     font-weight: 700;
   }
 
@@ -69,15 +71,15 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
     flex: none;
     display: grid;
     place-items: center;
-    height: var(--recipe-icon-height);
-    color: #cdb5a3;
+    height: $icon-height;
+    color: var(--raccoon-operator);
     font-size: 34px;
     font-weight: 700;
   }
 
   .empty {
     align-self: center;
-    color: #cdb5a3;
+    color: var(--raccoon-operator);
     text-align: center;
     font-size: 17px;
     line-height: 1.15;

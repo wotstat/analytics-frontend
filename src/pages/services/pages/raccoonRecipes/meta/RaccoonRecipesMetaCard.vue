@@ -65,11 +65,15 @@ const demoIngredients = [
 </script>
 
 <style scoped lang="scss">
+@use '../theme';
+
 .raccoon-card {
+  @include theme.palette;
+
   --meta-card-padding: 42px 60px 32px;
 
   :deep(.heading-brand) {
-    color: #fff0db;
+    color: var(--raccoon-text);
   }
 }
 
@@ -100,7 +104,7 @@ const demoIngredients = [
 .overview {
   h2 {
     margin: 0;
-    color: #fff0db;
+    color: var(--raccoon-text);
     font-size: 76px;
     line-height: 1.02;
   }
@@ -113,7 +117,7 @@ const demoIngredients = [
   }
 
   .demo {
-    --recipe-icon-height: 96px;
+    $recipe-icon-height: 96px;
 
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 1fr);
@@ -126,21 +130,21 @@ const demoIngredients = [
     border-radius: 16px;
     background:
       url('../recipes/recipeCard/recipe-pattern.png') center top / 100% auto no-repeat,
-      linear-gradient(180deg, #39251de8, #241a16f5);
-    color: #cdb5a3;
+      theme.$card-gradient;
+    color: var(--raccoon-operator);
     font-size: 36px;
     font-weight: 700;
 
     >span {
       display: grid;
-      height: var(--recipe-icon-height);
+      height: $recipe-icon-height;
       place-items: center;
     }
 
     img {
       display: block;
       width: 100%;
-      height: var(--recipe-icon-height);
+      height: $recipe-icon-height;
       object-fit: contain;
     }
 
@@ -159,10 +163,10 @@ const demoIngredients = [
         align-self: end;
         margin-bottom: -2px;
         text-align: center;
-        color: #fff0db;
+        color: var(--raccoon-text);
         font-size: 26px;
         line-height: 1.1;
-        text-shadow: 0 0px 5px #140b07;
+        text-shadow: 0 0px 5px theme.$text-shadow;
       }
     }
   }

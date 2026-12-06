@@ -11,7 +11,7 @@
       </span>
       <span v-else
         class="mode-label"
-        v-tooltip:recipeMode="recipeModeDetails[option].description">
+        v-tooltip:recipeMode="{ text: recipeModeDetails[option].description, class: 'raccoon-recipes-tooltip' }">
         {{ recipeModeDetails[option].label }}
       </span>
     </OptionButtons>
@@ -20,8 +20,8 @@
       <Checkbox
         v-model="groupSimilar"
         class="group-similar"
-        accent-color="#825438"
-        checkmark-color="#fff0db">
+        accent-color="var(--raccoon-border)"
+        checkmark-color="var(--raccoon-text)">
         Группировать схожие
       </Checkbox>
       <div class="sort">
@@ -29,14 +29,19 @@
         <OptionsSelect
           v-model="sort"
           :options="recipeSortOptions"
+          menu-class="raccoon-recipes-sort-menu"
           align="right" />
       </div>
     </div>
   </div>
 
-  <DefineVerifiedTooltip :arrow-size="7" :offset="7" :viewport-offset="popoverViewportOffset">
+  <DefineVerifiedTooltip
+    class="raccoon-recipes-tooltip"
+    :arrow-size="7"
+    :offset="7"
+    :viewport-offset="popoverViewportOffset">
     <div class="text-tooltip verified-tooltip">
-      <p>Рецепты полученные несколько раз</p>
+      <p class="divider">Рецепты полученные несколько раз</p>
       <dl>
         <dt>Всегда один результат</dt>
         <dd>от
@@ -88,6 +93,16 @@ const recipeModeDetails = {
 </script>
 
 <style scoped lang="scss">
+@use '../theme';
+
+:global(#context-menu-root .raccoon-recipes-sort-menu) {
+  --accent-color: #{theme.$accent};
+
+  background-color: #39251df0;
+  border-color: theme.$border;
+  color: theme.$text;
+}
+
 .recipe-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -101,7 +116,7 @@ const recipeModeDetails = {
   }
 
   .count {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-size: 13px;
   }
 
@@ -118,11 +133,11 @@ const recipeModeDetails = {
 
     :deep(.option) {
       background: transparent;
-      color: #dec8b6;
+      color: var(--raccoon-text-muted);
 
       &.active {
-        background: #70452f;
-        color: #fff0db;
+        background: var(--raccoon-accent);
+        color: var(--raccoon-text);
       }
     }
 
@@ -141,7 +156,7 @@ const recipeModeDetails = {
     align-items: center;
     gap: 4px 16px;
     margin-left: auto;
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
     font-size: 13px;
 
     .group-similar {
@@ -156,10 +171,10 @@ const recipeModeDetails = {
   }
 
   .options-select {
-    --options-select-background: #39251d;
-    --options-select-active-background: #542d1b;
+    --options-select-background: var(--raccoon-surface);
+    --options-select-active-background: var(--raccoon-surface-hover);
 
-    color: #fff0db;
+    color: var(--raccoon-text);
   }
 }
 
@@ -170,7 +185,8 @@ const recipeModeDetails = {
   p {
     margin-bottom: 6px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #e9b38d29;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
     font-weight: 600;
   }
 
@@ -182,7 +198,7 @@ const recipeModeDetails = {
   }
 
   dt {
-    color: #dec8b6;
+    color: var(--raccoon-text-muted);
   }
 
   dd {

@@ -16,7 +16,7 @@ import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
   padding: 3px 8px;
   border-radius: 5px;
   background: #b7e7aa14;
-  color: #b7e7aa;
+  color: var(--raccoon-mastered);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;

@@ -73,6 +73,8 @@ const tooltip = computed(() => ({
 </script>
 
 <style scoped lang="scss">
+@use '../theme';
+
 .resource {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -109,20 +111,26 @@ const tooltip = computed(() => ({
     }
 
     &.layered {
-      container-type: size;
-
       .artwork {
         position: relative;
-        width: min(100%, calc(100cqh * 4 / 3));
+        width: auto;
         height: auto;
+        max-width: 100%;
+        max-height: 100%;
         aspect-ratio: 4 / 3;
         overflow: clip;
+
+        .icon {
+          // Фиксированная ширина иконки резервирует пропорции до загрузки.
+          width: 360px;
+          max-width: 100%;
+        }
 
         &.has-glow {
           overflow: visible;
 
           .icon {
-            filter: drop-shadow(0 0 min(12cqh, 9cqw) var(--equipment-glow-color));
+            filter: drop-shadow(0 0 4px var(--equipment-glow-color));
           }
         }
       }
@@ -237,7 +245,7 @@ const tooltip = computed(() => ({
 
   .unknown {
     align-self: center;
-    color: #c9b6a8;
+    color: theme.$placeholder;
     font-size: 20px;
 
     &.named {
@@ -262,10 +270,10 @@ const tooltip = computed(() => ({
     align-self: end;
     max-width: 100%;
     margin-bottom: var(--resource-quantity-margin-bottom, -5px);
-    color: #fff0db;
-    font-size: var(--resource-quantity-font-size, clamp(12px, 4.4cqw, 14px));
+    color: var(--raccoon-text);
+    font-size: var(--resource-quantity-font-size, 14px);
     line-height: 1.2;
-    text-shadow: var(--resource-quantity-shadow, 0 1px 5px #140b07);
+    text-shadow: 0 1px 5px theme.$text-shadow;
     overflow-wrap: anywhere;
   }
 

@@ -2,7 +2,7 @@
   <RecipeCardLink class="recipe" :recipe-id="recipe.recipeId">
     <div class="metadata">
       <time
-        class="discovery"
+        class="discovery recipe-caption"
         :class="{ 'has-discoverer': recipe.discoverer }"
         :datetime="discoveredAt.toISOString()"
         v-discoverer-tooltip="{ nickname: recipe.discoverer, profileUrl: discovererUrl }">
@@ -153,19 +153,22 @@ const discovererUrl = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@use '../../theme';
+@use './cardLayout' as card;
+
 .recipe {
-  --recipe-inline-padding: 14px;
+  $inline-padding: 14px;
+  $scrollbar-space: $inline-padding - 3px;
 
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  container-type: inline-size;
   height: 100%;
-  padding: 12px var(--recipe-inline-padding) 14px;
+  padding: 12px $inline-padding 14px;
   border-radius: 15px;
   background:
     url('./recipe-pattern.png') center top / 100% auto no-repeat,
-    linear-gradient(180deg, #39251de8, #241a16f5);
+    theme.$card-gradient;
 
   .metadata {
     display: flex;
@@ -173,11 +176,10 @@ const discovererUrl = computed(() => {
     gap: 6px 12px;
     flex-wrap: wrap;
     margin-bottom: 8px;
-    color: #eee0d5;
+    color: var(--raccoon-text-secondary);
     font-size: 12px;
 
     .discovery {
-      color: #ddd0c5;
       white-space: nowrap;
 
       &.has-discoverer {
@@ -205,11 +207,8 @@ const discovererUrl = computed(() => {
   }
 
   .combination {
-    --recipe-slot-gap: 12px;
-    --recipe-content-height: clamp(50px, 14cqw, 75px);
-
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr) var(--recipe-slot-gap)) minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr) card.$slot-gap) minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas: 'ingredients ingredients ingredients ingredients ingredients equals result';
     align-items: center;
     flex: 1;
@@ -219,28 +218,24 @@ const discovererUrl = computed(() => {
       grid-template-areas: 'ingredients equals result';
 
       .operator.equals {
-        padding-inline: 12px clamp(14px, 4cqw, 20px);
+        padding-inline: 12px 14px;
+
+        @media #{card.$large-single-card} {
+          padding-inline-end: 20px;
+        }
       }
     }
 
     .ingredient,
-    .reward,
-    .equals {
-      height: var(--recipe-content-height);
-    }
-
-    .ingredient,
     .reward {
-      display: grid;
-      grid-template: minmax(0, 1fr) / min(100%, clamp(68px, 18.5cqw, 100px));
-      justify-content: center;
+      @include card.resource-slot;
     }
 
     .ingredients {
       display: grid;
       grid-area: ingredients;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--recipe-slot-gap);
+      gap: card.$slot-gap;
 
       .ingredient {
         min-width: 0;
@@ -253,7 +248,7 @@ const discovererUrl = computed(() => {
       display: grid;
       place-items: center;
       padding-block-end: 5px;
-      color: #cdb5a3;
+      color: var(--raccoon-operator);
       font-size: 22px;
       font-weight: 700;
       line-height: 1;
@@ -261,13 +256,18 @@ const discovererUrl = computed(() => {
       &.plus {
         position: absolute;
         inset-block: 0;
-        inset-inline-end: calc(-1 * var(--recipe-slot-gap));
-        width: var(--recipe-slot-gap);
+        inset-inline-end: -(card.$slot-gap);
+        width: card.$slot-gap;
       }
 
       &.equals {
         grid-area: equals;
         padding-inline: 12px;
+        height: card.$slot-height;
+
+        @media #{card.$large-single-card} {
+          height: card.$large-slot-height;
+        }
       }
     }
 
@@ -276,25 +276,25 @@ const discovererUrl = computed(() => {
     }
 
     .outcomes {
-      --outcome-row-height: var(--recipe-outcome-row-height, 20px);
-      --outcomes-height: round(down, calc(var(--recipe-content-height) + 14px), var(--outcome-row-height));
-      --outcomes-scrollbar-space: calc(var(--recipe-inline-padding) - 3px);
-
       display: grid;
       grid-area: result;
       grid-template-columns: max-content minmax(0, 1fr);
-      grid-auto-rows: var(--outcome-row-height);
+      grid-auto-rows: var(--recipe-outcome-row-height, 20px);
       align-content: safe center;
       column-gap: 2px;
-      block-size: var(--outcomes-height);
+      block-size: var(--recipe-outcomes-height, 60px);
       min-inline-size: 0;
-      margin-block: calc((var(--recipe-content-height) - var(--outcomes-height)) / 2);
-      margin-inline-end: calc(-1 * var(--outcomes-scrollbar-space));
-      padding-inline-end: var(--outcomes-scrollbar-space);
+      margin-block: -6px;
+      margin-inline-end: -$scrollbar-space;
+      padding-inline-end: $scrollbar-space;
       overflow-y: auto;
       scrollbar-width: thin;
-      scrollbar-color: #825438 transparent;
+      scrollbar-color: var(--raccoon-border) transparent;
       font-size: 14px;
+
+      @media #{card.$large-single-card} {
+        block-size: 80px;
+      }
 
       &:focus {
         outline: none;
@@ -309,7 +309,7 @@ const discovererUrl = computed(() => {
 
       .outcome-chance {
         justify-self: end;
-        color: #dec8b6;
+        color: var(--raccoon-text-muted);
         font-variant-numeric: tabular-nums;
         line-height: 1;
         white-space: nowrap;
@@ -366,7 +366,7 @@ const discovererUrl = computed(() => {
 
       .unknown-outcome {
         overflow: hidden;
-        color: #c9b6a8;
+        color: theme.$placeholder;
         line-height: 1;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -395,7 +395,7 @@ const discovererUrl = computed(() => {
 
       .detail {
         margin: 0;
-        color: #c9b6a8;
+        color: theme.$placeholder;
         font-size: 11px;
         line-height: 1.3;
 
@@ -408,11 +408,11 @@ const discovererUrl = computed(() => {
         z-index: 1;
         align-self: start;
         justify-self: end;
-        color: #fff0db;
-        font-size: clamp(12px, 4.4cqw, 14px);
+        color: var(--raccoon-text);
+        font-size: 14px;
         line-height: 1.2;
         font-variant-numeric: tabular-nums;
-        text-shadow: 0 1px 5px #140b07;
+        text-shadow: 0 1px 5px theme.$text-shadow;
         white-space: nowrap;
       }
     }

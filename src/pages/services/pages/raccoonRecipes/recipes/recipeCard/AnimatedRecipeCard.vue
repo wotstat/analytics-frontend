@@ -5,7 +5,7 @@
     @mouseenter="pause"
     @mouseleave="resume">
     <div class="metadata">
-      <span class="heading">{{ heading }}</span>
+      <span class="recipe-caption">{{ heading }}</span>
       <div class="raid-stats">
         <RaidCountBadge
           class="count"
@@ -76,31 +76,29 @@ const { pause, resume } = useIntervalFn(() => {
 </script>
 
 <style scoped lang="scss">
+@use '../../theme';
+@use './cardLayout' as card;
+
 .animated-recipe {
   display: flex;
   flex-direction: column;
-  container-type: inline-size;
   gap: 8px;
   padding: 12px 14px 14px;
   border-radius: 15px;
   background:
     url('./recipe-pattern.png') center top / 100% auto no-repeat,
-    linear-gradient(180deg, #39251de8, #241a16f5);
+    theme.$card-gradient;
 
   .metadata {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
-    color: #eee0d5;
+    color: var(--raccoon-text-secondary);
     font-size: 12px;
 
     strong {
       font-size: 14px;
-    }
-
-    .heading {
-      color: #ddd0c5;
     }
 
     .raid-stats {
@@ -118,31 +116,27 @@ const { pause, resume } = useIntervalFn(() => {
   }
 
   .combination {
-    --slot-gap: 12px;
-
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
-    gap: var(--slot-gap);
+    gap: card.$slot-gap;
     flex: 1;
   }
 
   .slot {
+    @include card.resource-slot;
+
     position: relative;
-    display: grid;
-    grid-template: minmax(0, 1fr) / min(100%, clamp(68px, 18.5cqw, 100px));
-    justify-content: center;
-    height: clamp(50px, 14cqw, 75px);
   }
 
   .operator {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(-1 * var(--slot-gap));
+    inset-inline-start: -(card.$slot-gap);
     display: grid;
     place-items: center;
-    width: var(--slot-gap);
-    color: #cdb5a3;
+    width: card.$slot-gap;
+    color: var(--raccoon-operator);
     font-size: 22px;
     font-weight: 700;
     line-height: 1;

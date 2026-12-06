@@ -5,6 +5,7 @@ import RecipeOutcomeTooltip from './RecipeOutcomeTooltip.vue'
 import RecipeResultsTooltip from './RecipeResultsTooltip.vue'
 
 const tooltipOptions = {
+  class: 'raccoon-recipes-tooltip',
   arrowSize: 7,
   offset: 7,
   viewportOffset: popoverViewportOffset,

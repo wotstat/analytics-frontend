@@ -70,7 +70,7 @@ const threeColumns = computed(() => sections.value.some(section => section.cards
 
   h3 {
     margin: 0 0 10px;
-    color: #fff0db;
+    color: var(--raccoon-text);
     font-size: 16px;
   }
 }
