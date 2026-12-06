@@ -35,16 +35,22 @@
     <p v-else-if="failed" class="state">Не удалось загрузить рецепт.</p>
     <p v-else-if="!discovery" class="state">Рецепт не найден.</p>
     <div v-else class="recipe-details">
-      <section v-if="outcomes.length === 1" class="single-result">
-        <h2>{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
-        <RecipeRewardList
+      <section :class="hasSingleOutcome ? 'single-result' : 'results'">
+        <div class="results-heading">
+          <h2 v-if="hasSingleOutcome">{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
+          <h2 v-else>Результаты походов</h2>
+          <span v-if="showLowRaidCount"
+            class="low-raid-count"
+            v-tooltip:recipeLowRaidCount="lowRaidCountTooltip">
+            <img src="./raid-warning.png" alt="">
+            Мало походов
+          </span>
+        </div>
+        <RecipeRewardList v-if="hasSingleOutcome"
           class="featured-rewards mt-font"
           :rewards="discovery.rewards"
           vehicle-image-size="shop" />
-      </section>
-      <section v-else class="results">
-        <h2>Результаты походов</h2>
-        <table>
+        <table v-else>
           <tbody>
             <tr v-for="row in rows" :key="row.key">
               <td class="chance mt-font">{{ row.chance }}</td>
@@ -116,11 +122,13 @@ import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regi
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
+import type { TextTooltipValue } from '@/shared/uiKit/tooltip/types'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
 import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
+import { verifiedSameRewardMinRaids } from '../modes/recipeModes'
 import RecipeMasteredBadge from '../utils/RecipeMasteredBadge.vue'
 import RecipeRewardList from '../utils/RecipeRewardList.vue'
 import PlayerIcon from '../utils/player.svg'
@@ -131,6 +139,9 @@ import {
   formatRaidDurationRange,
 } from '../utils/recipeFormatting'
 import RecipeAverageRewards from './RecipeAverageRewards.vue'
+
+const chanceConfidenceZ = 1.15 // 75%-й доверительный интервал
+const maxChanceError = 0.2
 
 const props = defineProps<{
   display: boolean
@@ -155,6 +166,7 @@ const discovery = computed(() => {
 const ingredients = computed(() => discovery.value?.ingredients.map(formatRecipeResource) ?? [])
 const showIngredients = computed(() => !props.loading && !props.failed && ingredients.value.length > 0)
 const isMastered = computed(() => props.outcomes.some(outcome => outcome.isMastered))
+const hasSingleOutcome = computed(() => props.outcomes.length === 1)
 
 const discovererName = computed(() => {
   const name = discovery.value?.discoverer
@@ -170,6 +182,30 @@ const duration = computed(() => {
   const durations = props.outcomes.map(outcome => outcome.baseDuration)
   return formatRaidDurationRange(Math.min(...durations), Math.max(...durations))
 })
+const showLowRaidCount = computed(() => {
+  const first = discovery.value
+  if (hasSingleOutcome.value && first) return !first.isMastered && first.outcomeRaids < verifiedSameRewardMinRaids
+
+  const minRaids = Math.min(16, 8 + 2 * (props.outcomes.length - 2))
+  return props.outcomes.some(({ outcomeRaids, totalRaids }) => {
+    if (totalRaids < minRaids) return true
+
+    // Интервал Уилсона может быть несимметричен относительно наблюдаемой доли.
+    const chance = outcomeRaids / totalRaids
+    const correction = chanceConfidenceZ ** 2
+    const adjustedTotal = totalRaids + correction
+    const center = (outcomeRaids + correction / 2) / adjustedTotal
+    const halfWidth = chanceConfidenceZ * Math.sqrt(outcomeRaids * (1 - chance) + correction / 4) / adjustedTotal
+    return Math.abs(center - chance) + halfWidth > maxChanceError
+  })
+})
+const lowRaidCountTooltip = computed(() => ({
+  text: hasSingleOutcome.value
+    ? 'Мало походов. У рецепта могут быть и другие результаты.'
+    : 'Мало походов, в вероятностях возможна погрешность.',
+  class: 'raccoon-recipes-tooltip low-raid-count-tooltip',
+  placement: ['top-float', 'bottom-float'],
+} satisfies TextTooltipValue))
 const rows = computed(() => props.outcomes.map(outcome => ({
   key: JSON.stringify(outcome.rewards),
   rewards: outcome.rewards,
@@ -322,6 +358,10 @@ const rows = computed(() => props.outcomes.map(outcome => ({
 <style scoped lang="scss">
 $details-divider: #e9b38d22;
 
+:global(.low-raid-count-tooltip) {
+  max-width: min(280px, calc(100vw - 24px));
+}
+
 .state {
   margin: 22px 0 30px;
   color: var(--raccoon-text-muted);
@@ -409,6 +449,31 @@ $details-divider: #e9b38d22;
     @media (max-width: 480px) {
       --recipe-reward-icon-width: 52px;
       --recipe-reward-icon-height: 39px;
+    }
+  }
+
+  .results-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+
+    .low-raid-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #fa913d;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: help;
+
+      img {
+        width: 22px;
+        height: auto;
+        user-select: none;
+        pointer-events: none;
+        scale: 1.2;
+      }
     }
   }
 
