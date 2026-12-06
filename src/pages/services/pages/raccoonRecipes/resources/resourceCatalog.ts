@@ -17,7 +17,7 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
   import: 'default',
 })
 
-type ResourceOverlay = { icon: string, kind: 'equipment' | 'directive', scale?: number, glowColor?: string }
+type ResourceOverlay = { icon: string, kind: 'equipment' | 'directive', glowColor?: string }
 
 const modernizedGlowColor = '#FF9900CF'
 
@@ -27,7 +27,7 @@ const resourceOverlays = new Map<string, ResourceOverlay>([
   ['modernized_3', { icon: Modernized3, kind: 'equipment', glowColor: modernizedGlowColor }],
   ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
-  ['deluxe', { icon: DeluxeEquipment, kind: 'equipment', scale: 0.82, glowColor: '#A036FFCF' }],
+  ['deluxe', { icon: DeluxeEquipment, kind: 'equipment', glowColor: '#A036FFCF' }],
   ['trophy-basic', { icon: TrophyBasic, kind: 'equipment' }],
   ['trophy-upgraded', { icon: TrophyUpgraded, kind: 'equipment' }],
 ])
@@ -108,6 +108,7 @@ const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResourceEntry(tag, kind, variant)
   const resourceKind = resource?.kind ?? kind
+  const overlayId = resource?.overlay ?? ''
   const isAnyContainer = resourceKind === 'lootbox' && tag === ''
   const equipmentFilter = kind === equipmentGroupKind ? equipmentFilterById.get(tag) : undefined
   const filterIcon = equipmentFilter && resourceOverlays.get(equipmentFilter.overlay)?.icon
@@ -121,8 +122,9 @@ export function getResource(tag: string, kind?: string, variant?: string) {
     vehicleName: resourceKind === 'vehicle' && tag ? getTankName(tag, true) : undefined,
     isAnyContainer,
     isEquipmentFilter: equipmentFilter !== undefined,
-    equipmentCategory: (equipmentFilter ?? equipmentFilterByOverlay.get(resource?.overlay ?? ''))?.category,
-    overlay: resourceOverlays.get(resource?.overlay ?? ''),
+    equipmentCategory: (equipmentFilter ?? equipmentFilterByOverlay.get(overlayId))?.category,
+    overlay: resourceOverlays.get(overlayId),
+    overlayId,
     isCurrency: resourceKind === 'currency',
     isPremiumAccount: resourceKind === 'resource' && ['premium', 'premiumPlus', 'premiumVip'].includes(tag),
     sortOrder: equipmentFilter?.sortOrder ?? resource?.sortOrder ?? otherResources[tag]?.sortOrder ?? sortOrderByKind[kind ?? ''] ?? 900,

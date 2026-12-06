@@ -29,8 +29,7 @@
           class="icon">
         <img v-if="resource.overlay"
           :src="resource.overlay.icon"
-          :class="resource.overlay.kind"
-          :style="{ scale: resource.overlay.scale }"
+          :class="[resource.overlay.kind, resource.overlayId]"
           alt=""
           class="overlay">
       </span>
@@ -234,6 +233,10 @@ const tooltip = computed(() => ({
       width: 32%;
       inset-block-start: 1%;
       inset-inline-start: 4%;
+
+      &.deluxe {
+        scale: 0.82;
+      }
     }
 
     &.directive {

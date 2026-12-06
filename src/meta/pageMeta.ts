@@ -16,7 +16,9 @@ type PageMetaManager = {
   schedule: () => void
 }
 
-const managers = new WeakMap<Router, PageMetaManager>()
+// При HMR модуль может обновиться, пока приложение продолжает использовать тот же роутер.
+const managers: WeakMap<Router, PageMetaManager> = import.meta.hot?.data.managers ?? new WeakMap()
+if (import.meta.hot) import.meta.hot.data.managers = managers
 
 export function setupPageMeta(router: Router, readyRoute: Readonly<Ref<RouteLocationNormalizedLoaded | null>>) {
   const revision = ref(0)
