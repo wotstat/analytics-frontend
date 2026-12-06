@@ -373,6 +373,10 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
       min-height: 0;
       gap: 2px;
 
+      :deep(.quantity) {
+        text-wrap: nowrap;
+      }
+
       &.multiple {
         grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
       }

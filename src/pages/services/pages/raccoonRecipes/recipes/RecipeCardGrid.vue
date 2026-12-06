@@ -48,6 +48,10 @@ defineProps<{
     }
   }
 
+  :deep(.combination .quantity) {
+    text-wrap: nowrap;
+  }
+
   @media (min-width: layout.$two-column-layout) {
     --recipe-outcome-row-height: 16px;
     --recipe-outcomes-height: 64px;
