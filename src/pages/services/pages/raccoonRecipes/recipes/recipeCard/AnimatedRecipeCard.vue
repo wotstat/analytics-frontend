@@ -2,8 +2,8 @@
   <RecipeCardLink v-if="activeRecipe"
     class="animated-recipe"
     :recipe-id="activeRecipe.recipeId"
-    @mouseenter="pause"
-    @mouseleave="resume">
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false">
     <div class="metadata">
       <span class="recipe-caption">{{ heading }}</span>
       <div class="raid-stats">
@@ -37,8 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { useIntervalFn } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
@@ -53,9 +52,11 @@ const props = defineProps<{
   maxDuration: number
   raidCount: number
   isMastered: boolean
+  animationTick: number
 }>()
 
 const frame = ref(0)
+const hovered = ref(false)
 const activeRecipe = computed(() => props.variants[frame.value % props.variants.length])
 const activeResources = computed(() => {
   const recipe = activeRecipe.value
@@ -70,9 +71,9 @@ const outcomeStats = computed(() => ({
   hasMultipleOutcomes: false,
 }))
 
-const { pause, resume } = useIntervalFn(() => {
-  if (props.variants.length > 1) frame.value++
-}, 1000)
+watch(() => props.animationTick, () => {
+  if (!hovered.value && props.variants.length > 1) frame.value++
+})
 </script>
 
 <style scoped lang="scss">

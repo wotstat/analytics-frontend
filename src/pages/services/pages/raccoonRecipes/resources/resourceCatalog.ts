@@ -19,7 +19,7 @@ const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './reward
 
 type ResourceOverlay = { icon: string, kind: 'equipment' | 'directive', scale?: number, glowColor?: string }
 
-const modernizedGlowColor = '#FF9900'
+const modernizedGlowColor = '#FF9900CF'
 
 const resourceOverlays = new Map<string, ResourceOverlay>([
   ['modernized_1', { icon: Modernized1, kind: 'equipment', glowColor: modernizedGlowColor }],
@@ -27,7 +27,7 @@ const resourceOverlays = new Map<string, ResourceOverlay>([
   ['modernized_3', { icon: Modernized3, kind: 'equipment', glowColor: modernizedGlowColor }],
   ['equipmentBooster', { icon: EquipmentBooster, kind: 'directive' }],
   ['skillBooster', { icon: SkillBooster, kind: 'directive' }],
-  ['deluxe', { icon: DeluxeEquipment, kind: 'equipment', scale: 0.82, glowColor: '#A036FF' }],
+  ['deluxe', { icon: DeluxeEquipment, kind: 'equipment', scale: 0.82, glowColor: '#A036FFCF' }],
   ['trophy-basic', { icon: TrophyBasic, kind: 'equipment' }],
   ['trophy-upgraded', { icon: TrophyUpgraded, kind: 'equipment' }],
 ])

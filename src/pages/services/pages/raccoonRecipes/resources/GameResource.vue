@@ -130,7 +130,7 @@ const tooltip = computed(() => ({
           overflow: visible;
 
           .icon {
-            filter: drop-shadow(0 0 4px var(--equipment-glow-color));
+            filter: drop-shadow(0 0 8px var(--equipment-glow-color));
           }
         }
       }

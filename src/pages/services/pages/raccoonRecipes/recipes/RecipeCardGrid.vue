@@ -1,7 +1,7 @@
 <template>
   <div class="recipe-list" :class="{ 'three-columns': threeColumns }">
     <template v-for="card in cards" :key="card.key">
-      <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" />
+      <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" :animation-tick />
       <RecipeCard v-else
         :recipe="card.recipe"
         :ingredients="card.ingredients"
@@ -15,17 +15,28 @@
 </template>
 
 <script setup lang="ts">
+import { useIntervalFn } from '@vueuse/core'
+import { ref, watch } from 'vue'
 import type { RaidRecipe } from '../utils/recipesQuery'
 import AnimatedRecipeCard from './recipeCard/AnimatedRecipeCard.vue'
 import RecipeCard from './recipeCard/RecipeCard.vue'
 import type { RecipeListCard } from './useRecipeCards'
 
-defineProps<{
+const props = defineProps<{
   cards: readonly RecipeListCard[]
   grouped: boolean
   outcomesById: ReadonlyMap<string, readonly RaidRecipe[]>
   threeColumns?: boolean
 }>()
+
+const animationTick = ref(0)
+const { pause, resume } = useIntervalFn(() => { animationTick.value++ }, 1000, { immediate: false })
+
+watch(
+  () => props.cards.some(card => 'animation' in card && card.animation.variants.length > 1),
+  hasAnimation => hasAnimation ? resume() : pause(),
+  { immediate: true },
+)
 </script>
 
 <style scoped lang="scss">
