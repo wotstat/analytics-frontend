@@ -54,14 +54,18 @@
                     <span class="outcome-stats mt-font">
                       <b>{{ row.chance }}</b>
                       <span>{{ row.duration }}</span>
-                      <span class="raid-count"><PlayerIcon /> {{ row.count }}</span>
+                      <span class="raid-count">
+                        <PlayerIcon /> {{ row.count }}
+                      </span>
                     </span>
                   </template>
                 </RecipeRewardList>
               </td>
               <td class="duration mt-font">{{ row.duration }}</td>
               <td class="mt-font">
-                <span class="raid-count"><PlayerIcon /> {{ row.count }}</span>
+                <span class="raid-count">
+                  <PlayerIcon /> {{ row.count }}
+                </span>
               </td>
             </tr>
           </tbody>
@@ -201,7 +205,9 @@ const rows = computed(() => props.outcomes.map(outcome => ({
     width: 700px;
     height: auto;
     border-color: #805137;
-    background: #2b1f19;
+    background:
+      linear-gradient(180deg, #2c21198c, #1f1211),
+      #1f1211 url('../../background/raid.webp') 30% center / cover no-repeat;
     color: var(--raccoon-text);
 
     header {
