@@ -114,7 +114,7 @@ const averages = computed(() => {
   .rewards {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 20px;
+    gap: 10px 25px;
     margin: 10px 0 0;
     padding: 0;
     list-style: none;
@@ -125,6 +125,7 @@ const averages = computed(() => {
     align-items: center;
     min-width: 0;
     max-width: 100%;
+    margin-left: -7px;
   }
 
   .reward-text {
