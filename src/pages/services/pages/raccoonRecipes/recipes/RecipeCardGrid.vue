@@ -30,11 +30,23 @@ defineProps<{
 
 <style scoped lang="scss">
 @use '../layout';
+@use './recipeCard/cardLayout' as card;
 
 .recipe-list {
+  $metadata-height: 28px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+
+  > :deep(.recipe-link) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto (card.$slot-height + $metadata-height);
+
+    @media #{card.$large-single-card} {
+      contain-intrinsic-block-size: auto (card.$large-slot-height + $metadata-height);
+    }
+  }
 
   @media (min-width: layout.$two-column-layout) {
     --recipe-outcome-row-height: 16px;

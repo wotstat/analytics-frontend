@@ -323,6 +323,7 @@ const discovererUrl = computed(() => {
         min-height: 0;
         overflow-x: auto;
         scrollbar-width: none;
+        content-visibility: auto;
       }
 
       .compact-reward {
