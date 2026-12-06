@@ -40,7 +40,7 @@
         class="outcomes nice-scrollbar"
         :class="{ 'has-results-tooltip': hasResultsTooltip }"
         v-results-tooltip:recipeCardResult="resultsTooltip">
-        <div v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)" class="outcome">
+        <template v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)">
           <span class="outcome-chance mt-font">{{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}</span>
           <div v-if="outcome.rewards.length > 0" class="outcome-rewards">
             <GameResource v-for="([kind, tag, amount, , , variant], rewardIndex) in outcome.rewards"
@@ -55,7 +55,7 @@
               :fallback-label="tag || 'Награда не распознана'" />
           </div>
           <span v-else class="unknown-outcome">Награда не распознана</span>
-        </div>
+        </template>
       </div>
       <div v-else
         ref="result"
@@ -281,6 +281,7 @@ const discovererUrl = computed(() => {
       grid-template-columns: max-content minmax(0, 1fr);
       grid-auto-rows: var(--recipe-outcome-row-height, 20px);
       align-content: safe center;
+      align-items: center;
       column-gap: 2px;
       block-size: var(--recipe-outcomes-height, 60px);
       min-inline-size: 0;
@@ -300,13 +301,6 @@ const discovererUrl = computed(() => {
         outline: none;
       }
 
-      .outcome {
-        display: grid;
-        grid-column: 1 / -1;
-        grid-template-columns: subgrid;
-        align-items: center;
-      }
-
       .outcome-chance {
         justify-self: end;
         color: var(--raccoon-text-muted);
@@ -322,8 +316,13 @@ const discovererUrl = computed(() => {
         min-width: 0;
         min-height: 0;
         overflow-x: auto;
+        overflow-y: hidden;
         scrollbar-width: none;
         content-visibility: auto;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
       }
 
       .compact-reward {
