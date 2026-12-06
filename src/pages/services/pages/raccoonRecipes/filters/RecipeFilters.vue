@@ -6,7 +6,8 @@
         <li><b>Гарантированные</b> - всегда дают один и тот же результат</li>
         <li><b>Случайные</b> - могут давать разные результаты из списка с определённым шансом</li>
       </ul>
-      <i>Если случайный рецепт открывался мало раз, то его шансы могут иметь большую погрешность</i>
+      <i><a href="/install?preset=analytics" target="_blank" rel="noopener noreferrer">Установите мод </a> что бы
+        делиться своими рецептами на сайт</i>
     </section>
     <section class="filters">
       <div class="heading">
@@ -84,6 +85,11 @@ onDeactivated(() => filterTip.value?.hide())
     ul {
       margin: 10px;
       padding-left: 25px;
+    }
+
+    a {
+      color: var(--raccoon-accent-text);
+      text-decoration: underline;
     }
   }
 
