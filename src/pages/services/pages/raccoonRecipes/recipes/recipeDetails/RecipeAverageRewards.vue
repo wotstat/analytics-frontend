@@ -129,12 +129,13 @@ const averages = computed(() => {
 
   .reward-text {
     min-width: 0;
+    line-height: 1.2;
   }
 
   .icon {
     flex: none;
-    width: 48px;
-    height: 36px;
+    width: 52px;
+    height: 39px;
   }
 
   .label,
@@ -152,7 +153,7 @@ const averages = computed(() => {
 
   .quantity {
     color: var(--raccoon-accent-text);
-    font-size: 14px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
   }
 }
