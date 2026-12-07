@@ -67,7 +67,10 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
 
   constructor(
     private readonly highlightSync?: HighlightSynchronizer,
-    private readonly interactionOptions: { areaHoverDebounce?: number } = {},
+    private readonly chartOptions: {
+      areaHoverDebounce?: number
+      smoothingMethod?: AutoLine['options']['smoothingMethod']
+    } = {},
   ) {
     super({
       layoutVariant: 'vertical',
@@ -162,7 +165,11 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       let state = this.seriesState.get(item.tag)
       if (!state) {
         const className = `time-series-series-${this.nextSeriesClass++}`
-        const options = { interactionTag: item.tag, color: this.seriesColors.get(item.tag) }
+        const options = {
+          interactionTag: item.tag,
+          color: this.seriesColors.get(item.tag),
+          smoothingMethod: this.chartOptions.smoothingMethod,
+        }
         const plot = (() => {
           if (item.area) return new AutoLineArea<T>({ ...options, classes: ['time-series-area', className], lines: 'inside' })
           return new AutoLine<T>({ ...options, classes: ['time-series-line', className] })
@@ -291,7 +298,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       highlight = new Highlight({
         selection: hoverSelection,
         class: 'highlighted',
-        debounce: rangeMarkers ? this.interactionOptions.areaHoverDebounce : undefined,
+        debounce: rangeMarkers ? this.chartOptions.areaHoverDebounce : undefined,
         onHighlight: target => {
           const root = target.parentElement
           if (root && areaRoots.has(root) && root !== this.plot.root.lastElementChild) this.plot.root.append(root)
@@ -331,7 +338,7 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
     for (const component of this.interactionComponents) this.interaction.addComponent(component)
   }
 
-  private yLabels({ formatValue, fractional = false, minValue }: TimeSeriesValueFormat): LabelsOptions {
+  private yLabels({ formatValue, fractional = false, minValue, onlyFitted = true, slotWidth }: TimeSeriesValueFormat): LabelsOptions {
     const steps = [
       ...(fractional ? [0.01, 0.02, 0.05, 0.1, 0.2, 0.5] : []),
       1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000,
@@ -347,7 +354,8 @@ export class TimeSeriesChart<T extends TimeSeriesPoint = TimeSeriesPoint> extend
       labelOffset: 8,
       strategy: 'classic-flow',
       from: minValue,
-      onlyFitted: true,
+      onlyFitted,
+      slotSize: slotWidth,
     }
   }
 }

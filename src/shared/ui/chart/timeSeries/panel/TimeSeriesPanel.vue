@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <FloatingTooltip v-if="tooltip === 'floating'" :ctx="chart.tooltipCtx.value" anchor="pivot-x"
+    <FloatingTooltip v-if="tooltip === 'floating'" :ctx="chart.tooltipCtx.value" anchor="pivot-x" :class="tooltipClass"
       :placement="['top-float', 'bottom-float']" :offset="{ top: 28, bottom: annotationLabels ? 40 : 12 }">
       <template #default="{ ctx }">
         <slot name="tooltip" :ctx>
@@ -103,6 +103,7 @@ const props = withDefaults(defineProps<{
   formatValue: (value: number, ctx: TooltipCtx<TimeSeriesHit<TPoint>>, point?: TPoint) => string
   density?: 'standard' | 'compact'
   tooltip?: 'header' | 'floating'
+  tooltipClass?: string
   showLegend?: boolean
   legendTooltipPlacement?: PlacementParam
   colorEditable?: boolean

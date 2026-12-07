@@ -11,7 +11,11 @@
       :removable
       :marker-style="resolvedMarkerStyle"
       @color-change="(item, color) => emit('colorChange', item, color)"
-      @remove="item => emit('remove', item)" />
+      @remove="item => emit('remove', item)">
+      <template v-if="slots.label" #default>
+        <slot name="label" :item />
+      </template>
+    </LegendEntry>
     <DefineTooltip v-if="slots.tooltip"
       :placement="tooltipPlacement"
       :arrow-size="7"
@@ -57,6 +61,7 @@ const emit = defineEmits<{
 }>()
 
 const slots = defineSlots<{
+  label?(props: { item: TItem }): unknown
   tooltip?(props: { item: TItem }): unknown
 }>()
 

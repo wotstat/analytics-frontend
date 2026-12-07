@@ -23,4 +23,6 @@ export type TimeSeriesValueFormat = {
   formatValue: (value: number, tickStep: number) => string
   fractional?: boolean
   minValue?: number
+  onlyFitted?: boolean
+  slotWidth?: number
 }

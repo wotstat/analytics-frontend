@@ -224,6 +224,13 @@ const tooltip = computed(() => ({
     &.vehicle.shop {
       transform: scale(1.2) translateX(-8%);
     }
+
+    &.comboXpDirectivesBattleBooster1,
+    &.xpDirectivesBattleBooster1,
+    &.comboXpDirectivesBattleBooster2,
+    &.xpDirectivesBattleBooster2 {
+      transform: scale(1) translateY(-5%);
+    }
   }
 
   .overlay {
