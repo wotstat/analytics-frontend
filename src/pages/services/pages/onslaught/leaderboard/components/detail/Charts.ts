@@ -40,6 +40,7 @@ class BaseChart extends UniversalChart {
   private readonly interactionController: InteractionController
   private readonly restrictionArea: RectangleArea
   private readonly labelsX: AutoLabels
+  private readonly seasonWeeks: number
   private readonly maxX: number
 
   public readonly callback = new CallbackComponent()
@@ -50,8 +51,8 @@ class BaseChart extends UniversalChart {
     const start = Math.floor(seasonInterval.start.getTime() / 1000)
     const end = Math.floor(seasonInterval.end.getTime() / 1000)
     const delta = end - start
-    const roundedToWeeks = Math.ceil(delta / WEEK) * WEEK
-    this.maxX = Math.max(roundedToWeeks, delta + HOUR)
+    this.seasonWeeks = Math.ceil(delta / WEEK)
+    this.maxX = Math.max(this.seasonWeeks * WEEK, delta + HOUR)
 
     const clipMain = new ChartClip('center', { top: -1, bottom: -1 })
     const clipLeft = new ChartClip('left')
@@ -185,11 +186,15 @@ class BaseChart extends UniversalChart {
 
   protected getXLabelsOptions(): LabelsOptions {
     const duration = Math.floor(this.seasonInterval.end.getTime() / 1000) - Math.floor(this.seasonInterval.start.getTime() / 1000)
-
     const hourTicks: TickSource = { source: { step: HOUR }, minPixelSpacing: 6, classes: 'hour-ticks', to: duration }
     const dayTicks: TickSource = { source: { step: DAY }, minPixelSpacing: 5, classes: 'day-ticks', to: duration }
     const dayLabels: TickSource = { source: 'labels', classes: 'day-ticks' }
     const weekLabels: TickSource = { source: 'labels', classes: 'week-ticks' }
+
+    const weekRange = (v: number) => {
+      const week = 1 + v / WEEK
+      return week < this.seasonWeeks ? `${week} – ${week + 1}` : `${week}`
+    }
 
     const steps = [
       [DAY, (v: number) => `${1 + v / DAY} день`, [dayLabels, hourTicks]],
@@ -197,9 +202,9 @@ class BaseChart extends UniversalChart {
       [WEEK, (v: number) => `${1 + v / WEEK} неделя`, [weekLabels, dayTicks, hourTicks]],
       [WEEK, (v: number) => `${1 + v / WEEK} нед.`, [weekLabels, dayTicks, hourTicks]],
       [WEEK, (v: number) => `${1 + v / WEEK} н.`, [weekLabels, dayTicks, hourTicks]],
-      [2 * WEEK, (v: number) => `${1 + v / WEEK} – ${2 + v / WEEK} нед.`, [weekLabels, dayTicks]],
-      [2 * WEEK, (v: number) => `${1 + v / WEEK} – ${2 + v / WEEK}`, [weekLabels, dayTicks]],
-      [12 * WEEK, (v: number) => `${1 + v / WEEK} – ${1 + (v + 4 * WEEK) / WEEK}`, [weekLabels, dayTicks]],
+      [2 * WEEK, (v: number) => `${weekRange(v)} нед.`, [weekLabels, dayTicks]],
+      [2 * WEEK, weekRange, [weekLabels, dayTicks]],
+      [2 * WEEK, (v: number) => `${1 + v / WEEK}`, [weekLabels, dayTicks]],
     ] as [step: number, labelForValue: (v: number) => string, ticks: TickSource[]][]
 
     return {
@@ -210,7 +215,7 @@ class BaseChart extends UniversalChart {
       }),
       strategy: { type: 'interval', fit: true, offset: 3 },
       from: 0,
-      to: this.maxX
+      to: this.seasonWeeks * WEEK,
     }
   }
 
