@@ -1,6 +1,6 @@
 import type { MetaContextDefinition } from '@/meta/context/utils/types'
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
-import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipe, type RaidRecipeRow } from '../../utils/recipesQuery'
+import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipe } from '../../utils/recipesQuery'
 import { summarizeRecipe, type RecipeMetaData } from '../utils/recipeMetaData'
 
 export const recipeMetaContext = {
@@ -8,7 +8,7 @@ export const recipeMetaContext = {
   initialWaitMs: 3_000,
   refreshIntervalMs: 60_000,
   load: async ({ query, signal }) => {
-    const { data } = await query<RaidRecipeRow>(recipesQuery(), {
+    const { data } = await query<RaidRecipe>(recipesQuery(), {
       ...recipesQueryOptions,
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     })

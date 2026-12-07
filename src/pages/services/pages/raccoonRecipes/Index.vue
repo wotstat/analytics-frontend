@@ -57,7 +57,11 @@
 
   <section class="data-source divider">
     <h5>Источник данных</h5>
-    <p>Мод WotStat собирает результаты походов енота Матраса у реальных игроков.</p>
+    <p>
+      Мод WotStat собирает результаты походов енота Матраса у реальных игроков. Выборка дополняется данными от
+      пользователей модпака <a href="https://lebwa.tv/hub/raccoon-recipes#credits" target="_blank"
+        rel="noopener noreferrer">LeBwa</a>.
+    </p>
 
     <h6>Повторные рецепты</h6>
     <p>Галочка «Группировать схожие» объединяет результаты походов с одинаковыми ингредиентами в одну карточку.</p>
@@ -89,7 +93,7 @@ import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
-import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipeRow } from './utils/recipesQuery'
+import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipe } from './utils/recipesQuery'
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
@@ -107,7 +111,7 @@ const selectedIngredients = computed({
   set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
 })
 
-const recipeRows = queryComputed<RaidRecipeRow>(() => recipesQuery(params.region.value), recipesQueryOptions)
+const recipeRows = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), recipesQueryOptions)
 const recipes = computed(() => prepareRaidRecipes(recipeRows.value.data))
 
 const ingredientOptions = computed(() => recipeFilterOptions(recipes.value, 'ingredients'))
@@ -204,6 +208,16 @@ function loadMoreRecipes(event: MouseEvent) {
   h5,
   h6 {
     color: #fff7ec;
+  }
+
+  a {
+    color: var(--raccoon-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+
+    &:hover {
+      color: var(--raccoon-text);
+    }
   }
 }
 

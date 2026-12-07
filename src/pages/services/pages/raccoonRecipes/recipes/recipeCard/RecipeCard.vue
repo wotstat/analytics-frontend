@@ -76,8 +76,7 @@
           </div>
         </div>
         <p v-else class="detail">Награда не распознана</p>
-        <span v-if="!recipe.isMastered && individualStats.hasMultipleOutcomes"
-          class="chance mt-font">
+        <span v-if="individualStats.hasMultipleOutcomes" class="chance mt-font">
           {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
         </span>
       </div>
