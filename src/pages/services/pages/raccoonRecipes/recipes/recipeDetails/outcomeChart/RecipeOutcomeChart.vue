@@ -12,7 +12,7 @@
         class="outcome-legend"
         :legend
         :highlightable="legend.items.value.length > 1"
-        :marker-style="markerStyle"
+        marker-style="classic"
         toggleable>
         <template #label="{ item }">
           <RecipeRewardList
@@ -52,7 +52,6 @@ import { TimeSeriesChart, type TimeSeriesHit } from '@/shared/ui/chart/timeSerie
 import TimeSeriesPanel from '@/shared/ui/chart/timeSeries/panel/TimeSeriesPanel.vue'
 import { timeSeriesTooltipRows } from '@/shared/ui/chart/timeSeries/panel/timeSeriesTooltipRows'
 import { DAY, utcDayStart, utcDayString } from '@/shared/ui/chart/timeSeries/utils/timeSeriesTime'
-import { resolveMarkerStyle } from '@/shared/ui/chart/utils/markerStyle'
 import Loader from '@/shared/ui/loaders/loader/Loader.vue'
 import type { TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
 import { formatRecipeResource } from '../../../resources/resourceCatalog'
@@ -94,7 +93,6 @@ const sources = computed(() => {
 })
 
 const legend = useLegend(sources)
-const markerStyle = computed(() => resolveMarkerStyle(undefined, legend.items.value.length))
 const chart = markRaw(new TimeSeriesChart<OutcomePoint>(
   legend.highlightSync, { smoothingMethod: 'monotone' },
 ))
