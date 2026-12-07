@@ -20,7 +20,9 @@
       </Transition>
     </div>
 
-    <div class="name"><slot>{{ item.name }}</slot></div>
+    <div class="name">
+      <slot>{{ item.name }}</slot>
+    </div>
     <button v-if="removable" class="remove" @click.stop="emit('remove', item)">
       <XIcon class="icon" />
     </button>

@@ -64,8 +64,12 @@
       </div>
     </div>
 
-    <FloatingTooltip v-if="tooltip === 'floating'" :ctx="chart.tooltipCtx.value" anchor="pivot-x" :class="tooltipClass"
-      :placement="['top-float', 'bottom-float']" :offset="{ top: 28, bottom: annotationLabels ? 40 : 12 }">
+    <FloatingTooltip v-if="tooltip === 'floating'"
+      :ctx="chart.tooltipCtx.value"
+      anchor="pivot-x"
+      :class="tooltipClass"
+      :placement="['top-float', 'bottom-float']"
+      :offset="{ top: 28, bottom: annotationLabels ? 40 : 12 }">
       <template #default="{ ctx }">
         <slot name="tooltip" :ctx>
           <TimeSeriesTooltip :ctx :sources="legend.enabled.value" :format-value :marker-style="resolvedMarkerStyle">

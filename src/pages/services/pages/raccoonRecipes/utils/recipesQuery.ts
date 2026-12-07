@@ -1,5 +1,7 @@
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
 
+export const recipeSeason = 'ny27'
+
 export type RaidResource = [
   kind: string,
   tag: string,
@@ -63,6 +65,6 @@ SELECT
     discovererId,
     baseDuration
 FROM WOT.RaccoonRecipeOutcomesCombined
-WHERE season = 'ny27'${region ? ` AND region = '${region}'` : ''}
+WHERE season = '${recipeSeason}'${region ? ` AND region = '${region}'` : ''}
 ORDER BY discoveredAt DESC, ingredients, rewards
 `

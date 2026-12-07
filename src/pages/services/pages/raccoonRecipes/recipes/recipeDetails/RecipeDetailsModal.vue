@@ -45,11 +45,18 @@
             <img src="./raid-warning.png" alt="">
             Мало походов
           </span>
+          <OptionButtons v-if="showResultsView"
+            v-model="resultsView"
+            :options="resultsViews"
+            class="results-view" />
         </div>
         <RecipeRewardList v-if="hasSingleOutcome"
           class="featured-rewards mt-font"
           :rewards="discovery.rewards"
           vehicle-image-size="shop" />
+        <RecipeOutcomeChart v-else-if="showResultsView && resultsView === 'График'"
+          :recipe-id="discovery.recipeId"
+          :region />
         <table v-else>
           <tbody>
             <tr v-for="row in rows" :key="row.key">
@@ -115,13 +122,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useClipboard } from '@vueuse/core'
 import { accountLink } from '@/shared/game/domain/wot'
 import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regions'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
+import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import type { TextTooltipValue } from '@/shared/uiKit/tooltip/types'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
@@ -139,9 +147,12 @@ import {
   formatRaidDurationRange,
 } from '../utils/recipeFormatting'
 import RecipeAverageRewards from './RecipeAverageRewards.vue'
+import RecipeOutcomeChart from './outcomeChart/RecipeOutcomeChart.vue'
 
 const chanceConfidenceZ = 1.15 // 75%-й доверительный интервал
 const maxChanceError = 0.2
+const outcomeChartRaidThreshold = 100
+const resultsViews = ['Таблица', 'График'] as const
 
 const props = defineProps<{
   display: boolean
@@ -167,6 +178,16 @@ const ingredients = computed(() => discovery.value?.ingredients.map(formatRecipe
 const showIngredients = computed(() => !props.loading && !props.failed && ingredients.value.length > 0)
 const isMastered = computed(() => props.outcomes.some(outcome => outcome.isMastered))
 const hasSingleOutcome = computed(() => props.outcomes.length === 1)
+
+const resultsView = ref<typeof resultsViews[number]>('Таблица')
+const showResultsView = computed(() => {
+  const totalRaids = discovery.value?.totalRaids ?? 0
+  return props.outcomes.length > 1 && totalRaids > outcomeChartRaidThreshold
+})
+
+watch([() => props.display, () => props.region, () => discovery.value?.recipeId], () => {
+  resultsView.value = 'Таблица'
+})
 
 const discovererName = computed(() => {
   const name = discovery.value?.discoverer
@@ -473,6 +494,29 @@ $details-divider: #e9b38d22;
         user-select: none;
         pointer-events: none;
         scale: 1.2;
+      }
+    }
+  }
+
+  .results-view {
+    --option-buttons-gap: 2px;
+    --option-buttons-wrap: nowrap;
+    --option-button-height: 24px;
+    --option-button-padding: 0 7px;
+    --option-button-font-size: 12px;
+
+    padding: 2px;
+    border: 1px solid #8254387a;
+    border-radius: 7px;
+    background: #1b1411a6;
+
+    :deep(.option) {
+      background: transparent;
+      color: var(--raccoon-text-muted);
+
+      &.active {
+        background: var(--raccoon-accent);
+        color: var(--raccoon-text);
       }
     }
   }

@@ -3,8 +3,8 @@
     <Checkmark v-if="isMastered" class="mastered-mark" />
     <PlayerIcon class="player-icon" />
     <span>
-      {{ countFormatter.format(count) }}
-      <span v-if="total !== undefined" class="total">из {{ countFormatter.format(total) }}</span>
+      {{ formatCount(count) }}
+      <span v-if="total !== undefined" class="total">из {{ formatCount(total) }}</span>
     </span>
   </span>
 </template>
@@ -14,17 +14,23 @@ const countFormatter = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumFractionDigits: 1,
 })
+const exactCountFormatter = new Intl.NumberFormat('ru-RU')
 </script>
 
 <script setup lang="ts">
 import Checkmark from '@/shared/uiKit/contextMenu/assets/checkmark.bold.svg'
 import PlayerIcon from '../utils/player.svg'
 
-defineProps<{
+const props = defineProps<{
   count: number
   total?: number
   isMastered?: boolean
+  exact?: boolean
 }>()
+
+function formatCount(count: number) {
+  return (props.exact ? exactCountFormatter : countFormatter).format(count)
+}
 </script>
 
 <style scoped lang="scss">

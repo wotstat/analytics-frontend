@@ -12,7 +12,7 @@
         :vehicle-image-size
         hide-vehicle-name />
       <span class="details">
-        <span>{{ reward.label || 'Награда не распознана' }}</span>
+        <span v-if="!iconsOnly || !reward.hasIcon">{{ reward.label || 'Награда не распознана' }}</span>
         <b v-if="!hideSingleAmount || reward.quantity" class="amount mt-font">
           {{ reward.quantity }}
         </b>
@@ -36,6 +36,7 @@ import type { RaidResource } from '../../utils/recipesQuery'
 const props = defineProps<{
   rewards: readonly RaidResource[]
   alignAmounts?: boolean
+  iconsOnly?: boolean
   hideSingleAmount?: boolean
   vehicleImageSize?: 'preview' | 'shop'
 }>()
