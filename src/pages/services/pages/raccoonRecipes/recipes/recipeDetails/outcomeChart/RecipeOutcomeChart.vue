@@ -31,16 +31,19 @@
         :rows="tooltipRows(ctx)" />
     </template>
     <template v-if="!hasValues" #state>
-      <template v-if="history.status === loading"><Loader compact /></template>
+      <template v-if="history.status === loading">
+        <Loader compact />
+      </template>
       <template v-else-if="isErrorStatus(history.status)">Не удалось загрузить график.</template>
       <template v-else-if="hasData">Выберите варианты в легенде.</template>
-      <template v-else>Нет дней с {{ minDailyRaids }} походами и более.</template>
+      <template v-else>Нет дней с достаточным числом походов.</template>
     </template>
   </TimeSeriesPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, markRaw, watch } from 'vue'
+import { useIntervalFn, useNow } from '@vueuse/core'
 import { isErrorStatus, loading, queryComputed } from '@/db'
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
 import Legend from '@/shared/ui/chart/legend/Legend.vue'
@@ -65,9 +68,13 @@ type OutcomePoint = { x: number, y: number, total: number }
 const props = defineProps<{ recipeId: string, region: QueryRegion }>()
 
 const firstChartDay = '2026-12-02'
-const minDailyRaids = 10
+const minDailyRaids = 15
+const minCurrentDayRaids = 50
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const moscowDayFormatter = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/Moscow' })
+const now = useNow({ scheduler: update => useIntervalFn(update, 60_000) })
+const currentDay = computed(() => moscowDayFormatter.format(now.value))
 const history = queryComputed<RaidOutcomeHistory>(
   () => recipeOutcomeHistoryQuery(props.recipeId, props.region), recipesQueryOptions,
 )
@@ -108,11 +115,11 @@ const days = computed(() => {
     }
   }
 
-  const lastChartDay = [...totals]
-    .filter(([, total]) => total >= minDailyRaids)
-    .map(([date]) => date)
-    .sort()
-    .at(-1)
+  const eligibleTotals = new Map([...totals].filter(([day, total]) => {
+    const minRaids = day === currentDay.value ? minCurrentDayRaids : minDailyRaids
+    return total >= minRaids
+  }))
+  const lastChartDay = [...eligibleTotals.keys()].sort().at(-1)
   if (!lastChartDay) return []
 
   const first = utcDayStart(firstChartDay)
@@ -120,14 +127,14 @@ const days = computed(() => {
   return Array.from({ length: (last - first) / DAY + 1 }, (_, index) => {
     const x = first + (index + 0.5) * DAY
     const date = utcDayString(x)
-    return { x, date, total: totals.get(date) ?? 0 }
+    return { x, date, total: eligibleTotals.get(date) ?? 0 }
   })
 })
 
 const series = computed(() => history.value.data.map(({ raidsByDay }, index) => ({
   tag: sources.value[index].tag,
   points: days.value.map(({ x, date, total }) => {
-    if (total < minDailyRaids) return null
+    if (!total) return null
     const count = raidsByDay[date] ?? 0
     return { x, y: 100 * count / total, total }
   }),
