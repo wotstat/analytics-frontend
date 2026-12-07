@@ -58,6 +58,15 @@ const recommendations = [
     ],
     rewards: [['currency', 'crystal', '100']],
   },
+  {
+    section: 'other',
+    ingredients: [
+      ['currency', 'crystal', '250'],
+      ['currency', 'freeXP', '7500'],
+      ['item', 'improvedSightsBattleBooster', '5'],
+    ],
+    rewards: [['currency', 'crystal', '500']],
+  },
 ] satisfies {
   section: ManualRecommendationSection
   ingredients: readonly ResourceIdentity[]
