@@ -113,8 +113,13 @@ export function isEquipmentRecommendation(recipe: RaidRecipe) {
   return equipmentRecipeGroups.some(group => group.getVariant(recipe) !== undefined)
 }
 
-export function recommendationSection({ ingredients, rewards }: RaidRecipe): RecommendationSection | undefined {
-  if (rewards.some(([kind]) => kind === 'vehicle' || kind === 'rentedVehicle')) return 'vehicles'
+export function hasVehicleReward({ rewards }: RaidRecipe) {
+  return rewards.some(([kind]) => kind === 'vehicle' || kind === 'rentedVehicle')
+}
+
+export function recommendationSection(recipe: RaidRecipe): RecommendationSection | undefined {
+  const { ingredients, rewards } = recipe
+  if (hasVehicleReward(recipe)) return 'vehicles'
   if (rewards.some(([kind]) => kind === 'recruit' || kind === 'customization')) return 'crewAndCustomization'
 
   const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
