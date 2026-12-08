@@ -1,4 +1,4 @@
-import { countLocalize, crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
+import { countLocalize, getTankName } from '@/shared/i18n/i18n'
 import type { RaidResource } from '../utils/recipesQuery'
 import Modernized1 from './overlays/modernized-1.png'
 import Modernized2 from './overlays/modernized-2.png'
@@ -10,7 +10,7 @@ import TrophyBasic from './overlays/trophy-basic.png'
 import TrophyUpgraded from './overlays/trophy-upgraded.png'
 import AnyContainerIcon from './rewards/any-container.png'
 import RecruitIcon from './rewards/tankman.png'
-import { findResourceEntry, otherResources, resourceEntries } from './utils/resourceEntries'
+import { findResourceEntry, otherResources, resourceEntries, resourceName } from './utils/resourceEntries'
 
 const resourceIcons = import.meta.glob<string>(['./ingredients/*.png', './rewards/*.png'], {
   eager: true,
@@ -200,20 +200,5 @@ export function formatRecipeResource([kind, tag, amount, , , variant]: RaidResou
     description: resource.description,
     hasIcon: Boolean(resource.icon || resource.vehicleName),
     quantity: formatResourceAmount(amount, resource, { showSingle: true }),
-  }
-}
-
-function resourceName(kind: string | undefined, tag: string) {
-  switch (kind) {
-    case 'lootbox': return tag || 'Любой контейнер'
-    case 'item': return getArtefactName(tag)
-    case 'crewBook': return crewBookName(tag)
-    case 'recruit': return 'Член экипажа'
-    case 'vehicle': return getTankName(tag)
-    case 'rentedVehicle': return `Аренда · ${getTankName(tag)}`
-    case 'removedVehicle': return `Списано · ${getTankName(tag)}`
-    case 'vehicleCompensation': return `Компенсация · ${getTankName(tag)}`
-    case 'itemCompensation': return `Компенсация · ${tag}`
-    default: return otherResources[tag]?.label ?? tag
   }
 }

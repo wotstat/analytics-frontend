@@ -1,3 +1,4 @@
+import { crewBookName, getArtefactName, getTankName } from '@/shared/i18n/i18n'
 import ingredients from '../ingredients/ingredients.json'
 import rewards from '../rewards/rewards.json'
 
@@ -57,4 +58,19 @@ export function findResourceEntry(tag: string, kind?: string, variant?: string) 
     resource.tag === tag &&
     (kind === undefined || resource.kind === kind) &&
     (variant === undefined || (resource.variant ?? '') === variant))
+}
+
+export function resourceName(kind: string | undefined, tag: string) {
+  switch (kind) {
+    case 'lootbox': return tag || 'Любой контейнер'
+    case 'item': return getArtefactName(tag)
+    case 'crewBook': return crewBookName(tag)
+    case 'recruit': return 'Член экипажа'
+    case 'vehicle': return getTankName(tag)
+    case 'rentedVehicle': return `Аренда · ${getTankName(tag)}`
+    case 'removedVehicle': return `Списано · ${getTankName(tag)}`
+    case 'vehicleCompensation': return `Компенсация · ${getTankName(tag)}`
+    case 'itemCompensation': return `Компенсация · ${tag}`
+    default: return otherResources[tag]?.label ?? tag
+  }
 }

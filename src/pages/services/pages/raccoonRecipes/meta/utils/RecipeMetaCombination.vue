@@ -11,7 +11,6 @@
           :tag="item[1]"
           :amount="item[2] === '1' ? undefined : item[2]"
           :variant="item[5]"
-          hide-vehicle-name
           center-quantity />
       </div>
     </template>
@@ -65,6 +64,14 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
     width: min(100%, 158px);
     height: $icon-height;
     font-weight: 700;
+
+    :deep(.vehicle-name) {
+      grid-row: 2;
+    }
+
+    :deep(.vehicle) {
+      transform: translateY(20px);
+    }
   }
 
   .operator {
