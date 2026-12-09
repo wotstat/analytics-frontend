@@ -9,15 +9,15 @@
       :reward-options
       :empty-rewards-label />
 
-    <PageLoader v-if="recipeRows.status === loading" />
-    <p v-else-if="isErrorStatus(recipeRows.status)" class="state">Не удалось загрузить рецепты.</p>
+    <RecipeToolbar
+      v-model:mode="recipeMode"
+      v-model:group-similar="groupSimilar"
+      v-model:sort="sort"
+      :count="recipeGroups.status === success ? recipeCards.length : undefined" />
+    <PageLoader v-if="recipeGroups.status === loading" />
+    <p v-else-if="isErrorStatus(recipeGroups.status)" class="state">Не удалось загрузить рецепты.</p>
     <p v-else-if="recipes.length === 0" class="empty-results">Рецептов пока нет.</p>
     <template v-else>
-      <RecipeToolbar
-        v-model:mode="recipeMode"
-        v-model:group-similar="groupSimilar"
-        v-model:sort="sort"
-        :count="recipeCards.length" />
       <p v-if="recipeCards.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <RecommendedRecipes v-else-if="recipeMode === 'recommended'"
         :cards="visibleRecipes"
@@ -49,8 +49,8 @@
   <RecipeDetailsModal
     :display="recipeId !== undefined"
     :outcomes="selectedOutcomes"
-    :loading="recipeRows.status === loading"
-    :failed="isErrorStatus(recipeRows.status)"
+    :loading="!listedOutcomes && linkedRecipe.status === loading"
+    :failed="!listedOutcomes && isErrorStatus(linkedRecipe.status)"
     :region="params.region.value"
     :share-url
     @close="closeRecipe" />
@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { computed, onActivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { isErrorStatus, loading, queryComputed } from '@/db'
+import { isErrorStatus, loading, queryComputed, success } from '@/db'
 import { usePageMeta } from '@/meta/pageMeta'
 import { DISCORD_URL } from '@/shared/external/externalUrl'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
@@ -91,9 +91,13 @@ import RecipeCardGrid from './recipes/RecipeCardGrid.vue'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
+import { comparePopularity } from './recipes/sort/sortRecipes'
 import { useRecipeCards } from './recipes/useRecipeCards'
 import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
-import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipe } from './utils/recipesQuery'
+import {
+  expandRaidRecipeGroups, recipeFilterResourcesQuery, recipeGroupsQuery, recipesQueryOptions,
+  type RaidRecipeGroup, type RecipeFilterResource,
+} from './utils/recipesQuery'
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
@@ -111,19 +115,25 @@ const selectedIngredients = computed({
   set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
 })
 
-const recipeRows = queryComputed<RaidRecipe>(() => recipesQuery(params.region.value), recipesQueryOptions)
-const recipes = computed(() => prepareRaidRecipes(recipeRows.value.data))
+const recipeGroups = queryComputed<RaidRecipeGroup>(() =>
+  recipeGroupsQuery(params.region.value, recipeMode.value), recipesQueryOptions)
+const recipes = computed(() => expandRaidRecipeGroups(recipeGroups.value.data))
 
-const ingredientOptions = computed(() => recipeFilterOptions(recipes.value, 'ingredients'))
-const rewardOptions = computed(() => recipeFilterOptions(recipes.value, 'rewards'))
-const emptyRewardsLabel = computed(() => recipeRows.value.status === loading
-  ? 'Загрузка результатов…'
-  : 'Нет доступных результатов.')
+const filterResources = queryComputed<RecipeFilterResource>(() =>
+  recipeFilterResourcesQuery(params.region.value), recipesQueryOptions)
+const ingredientOptions = computed(() => recipeFilterOptions(filterResources.value.data, 'ingredients'))
+const rewardOptions = computed(() => recipeFilterOptions(filterResources.value.data, 'rewards'))
+const emptyRewardsLabel = computed(() => {
+  const { status } = filterResources.value
+  if (status === loading) return 'Загрузка результатов…'
+  if (isErrorStatus(status)) return 'Не удалось загрузить результаты.'
+  return 'Нет доступных результатов.'
+})
 
 const selectedRewards = computed({
   get: () => {
     const selection = storedRewards.value
-    if (selection.size === 0) return selection
+    if (selection.size === 0 || filterResources.value.status !== success) return selection
     return new Set([...selection].filter(key => getFilterOption(rewardOptions.value, key)))
   },
   set: selection => { storedRewards.value = selection },
@@ -144,7 +154,16 @@ const catalogUrl = computed(() => {
   return router.resolve({ path: route.path, query }).fullPath
 })
 const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey]))
-const selectedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? '') ?? [])
+const listedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? ''))
+const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
+  const id = recipeId.value
+  return id === undefined || listedOutcomes.value ? null : recipeGroupsQuery(params.region.value, { recipeId: id })
+}, recipesQueryOptions)
+const selectedOutcomes = computed(() => {
+  if (listedOutcomes.value) return listedOutcomes.value
+  const groups = linkedRecipe.value.data.filter(group => group.recipeId === recipeId.value && group.region === params.region.value)
+  return expandRaidRecipeGroups(groups).sort(comparePopularity)
+})
 const recipeMeta = computed(() => summarizeRecipe(selectedOutcomes.value))
 usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
 

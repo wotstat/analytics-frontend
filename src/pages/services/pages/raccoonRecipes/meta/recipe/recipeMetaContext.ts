@@ -1,6 +1,6 @@
 import type { MetaContextDefinition } from '@/meta/context/utils/types'
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
-import { prepareRaidRecipes, recipesQuery, recipesQueryOptions, type RaidRecipe } from '../../utils/recipesQuery'
+import { expandRaidRecipeGroups, recipeGroupsQuery, recipesQueryOptions, type RaidRecipeGroup } from '../../utils/recipesQuery'
 import { summarizeRecipe, type RecipeMetaData } from '../utils/recipeMetaData'
 
 export const recipeMetaContext = {
@@ -8,23 +8,15 @@ export const recipeMetaContext = {
   initialWaitMs: 3_000,
   refreshIntervalMs: 60_000,
   load: async ({ query, signal }) => {
-    const { data } = await query<RaidRecipe>(recipesQuery(), {
+    const { data } = await query<RaidRecipeGroup>(recipeGroupsQuery(), {
       ...recipesQueryOptions,
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     })
 
-    const groups = new Map<string, RaidRecipe[]>()
-    for (const recipe of prepareRaidRecipes(data)) {
-      const key = recipeMetaKey(recipe.region, recipe.recipeId)
-      const group = groups.get(key)
-      if (group) group.push(recipe)
-      else groups.set(key, [recipe])
-    }
-
     const recipes = new Map<string, RecipeMetaData>()
-    for (const [key, outcomes] of groups) {
-      const recipe = summarizeRecipe(outcomes)
-      if (recipe) recipes.set(key, recipe)
+    for (const group of data) {
+      const recipe = summarizeRecipe(expandRaidRecipeGroups([group]))
+      if (recipe) recipes.set(recipeMetaKey(group.region, group.recipeId), recipe)
     }
 
     return recipes

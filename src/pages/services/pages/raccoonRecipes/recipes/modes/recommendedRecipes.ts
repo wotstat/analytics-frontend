@@ -82,12 +82,15 @@ function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIde
 }
 
 const manualSections = new Map(recommendations.map(recipe => [recipeKey(recipe), recipe.section] as const))
+export const manualRecommendationIngredients = recommendations.map(recipe => recipe.ingredients)
+export const vehicleRewardKinds: readonly string[] = ['vehicle', 'rentedVehicle']
+export const crewAndCustomizationRewardKinds: readonly string[] = ['recruit', 'customization']
 
 const equipmentUpgradeTiers = [2, 3] as const
 
-const upgradeTierByIngredient = new Map(equipmentUpgradeTiers.flatMap(tier => ingredientCatalog
+const upgradeByIngredient = new Map(equipmentUpgradeTiers.flatMap(tier => ingredientCatalog
   .filter(resource => resource.overlay === `modernized_${tier - 1}`)
-  .map(({ tag }) => [tag, tier] as const)))
+  .map(({ tag }) => [tag, { tier, rewardTag: `${tag.slice(0, -1)}${tier}` }] as const)))
 
 const deluxeByBoosterTag = new Map<string, string>(rewardCatalog
   .filter(resource => resource.kind === 'item' && resource.overlay === 'deluxe')
@@ -95,6 +98,11 @@ const deluxeByBoosterTag = new Map<string, string>(rewardCatalog
     const equipment = tag.replace(/^deluxe?([A-Z])/, (_, initial: string) => initial.toLowerCase())
     return [`${equipment}BattleBooster`, tag] as const
   }))
+
+export const equipmentRecommendationRewardTags = [
+  ...[...upgradeByIngredient.values()].map(({ rewardTag }) => rewardTag),
+  ...deluxeByBoosterTag.values(),
+]
 
 export const equipmentRecipeGroups = [
   ...equipmentUpgradeTiers.map(tier => ({
@@ -114,13 +122,13 @@ export function isEquipmentRecommendation(recipe: RaidRecipe) {
 }
 
 export function hasVehicleReward({ rewards }: RaidRecipe) {
-  return rewards.some(([kind]) => kind === 'vehicle' || kind === 'rentedVehicle')
+  return rewards.some(([kind]) => vehicleRewardKinds.includes(kind))
 }
 
 export function recommendationSection(recipe: RaidRecipe): RecommendationSection | undefined {
   const { ingredients, rewards } = recipe
   if (hasVehicleReward(recipe)) return 'vehicles'
-  if (rewards.some(([kind]) => kind === 'recruit' || kind === 'customization')) return 'crewAndCustomization'
+  if (rewards.some(([kind]) => crewAndCustomizationRewardKinds.includes(kind))) return 'crewAndCustomization'
 
   const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
   return manualSections.get(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
@@ -133,12 +141,12 @@ function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
   if (rewardKind !== 'item' || rewardAmount !== '1' || rewardVariant) return
 
   const tag = ingredients[0][1]
-  const tier = upgradeTierByIngredient.get(tag)
-  if (tier === undefined || rewardTag !== `${tag.slice(0, -1)}${tier}`) return
+  const upgrade = upgradeByIngredient.get(tag)
+  if (!upgrade || rewardTag !== upgrade.rewardTag) return
 
   const matchingIngredients = ingredients.every(([kind, ingredientTag, amount, , , variant]) =>
     kind === 'item' && ingredientTag === tag && amount === '1' && !variant)
-  if (matchingIngredients) return tier
+  if (matchingIngredients) return upgrade.tier
 }
 
 function deluxeEquipmentVariant(recipe: RaidRecipe) {

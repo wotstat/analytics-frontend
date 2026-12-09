@@ -4,8 +4,8 @@ import { hasVehicleReward, isEquipmentRecommendation, recommendationSection } fr
 export const recipeModes = ['recommended', 'mastered', 'verified', 'all'] as const
 export type RecipeMode = typeof recipeModes[number]
 
-export const verifiedSameRewardMinRaids = 3
-export const verifiedMixedRewardMinRaids = 5
+export const verifiedSameRewardMinRaids = 5
+export const verifiedMixedRewardMinRaids = 10
 
 export function selectRecipesByMode(recipes: readonly RaidRecipe[], mode: RecipeMode, grouped: boolean) {
   if (mode === 'all') return recipes

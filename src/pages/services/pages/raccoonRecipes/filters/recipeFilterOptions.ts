@@ -4,7 +4,7 @@ import {
 } from '../resources/resourceCatalog'
 import ingredientCatalog from '../resources/ingredients/ingredients.json'
 import { filterOptionKey, isFilterAmount, splitFilterOptionKey } from '../utils/resourceSelection'
-import type { RaidRecipe } from '../utils/recipesQuery'
+import type { RecipeFilterResource } from '../utils/recipesQuery'
 
 export type FilterResource = {
   id: string
@@ -69,7 +69,7 @@ function resourceTiles(resource: Pick<FilterResource, 'id' | 'groupId' | 'kind' 
   ]
 }
 
-export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ingredients' | 'rewards') {
+export function recipeFilterOptions(resources: readonly RecipeFilterResource[], source: RecipeFilterResource['source']) {
   type Entry = Omit<FilterResource, 'amounts' | 'tiles'> & {
     amounts: Set<string>
     sortOrder: number
@@ -103,8 +103,10 @@ export function recipeFilterOptions(recipes: readonly RaidRecipe[], source: 'ing
     }
   }
 
-  for (const recipe of recipes) {
-    for (const [kind, tag, amount, , , variant] of recipe[source]) addResource(kind, tag, variant, amount)
+  for (const resource of resources) {
+    if (resource.source !== source) continue
+    const { kind, tag, amount, variant } = resource
+    addResource(kind, tag, variant, amount)
   }
 
   for (const id of groupIds) {

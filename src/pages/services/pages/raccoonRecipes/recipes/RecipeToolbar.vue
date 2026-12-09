@@ -15,7 +15,7 @@
         {{ recipeModeDetails[option].label }}
       </span>
     </OptionButtons>
-    <span class="count">Всего: {{ count.toLocaleString('ru-RU') }}</span>
+    <span v-if="count !== undefined" class="count">Всего: {{ count.toLocaleString('ru-RU') }}</span>
     <div class="controls">
       <Checkbox
         v-model="groupSimilar"
@@ -66,7 +66,7 @@ import RaidCountBadge from './raidCountBadge/RaidCountBadge.vue'
 import { recipeModes, verifiedMixedRewardMinRaids, verifiedSameRewardMinRaids, type RecipeMode } from './modes/recipeModes'
 import { recipeSortOptions, type RecipeSort } from './sort/sortRecipes'
 
-defineProps<{ count: number }>()
+defineProps<{ count?: number }>()
 
 const mode = defineModel<RecipeMode>('mode', { required: true })
 const groupSimilar = defineModel<boolean>('groupSimilar', { required: true })
