@@ -24,6 +24,31 @@ const recipeOpeningLimits = new Map<string, number | 'unlimited'>([
 
   ['a1ca0380d2ea08b5', 'unlimited'],
   ['153771b84579240d', 'unlimited'],
+
+  ['e77a3f48fca73729', 'unlimited'],
+  ['55f2cc9ad7def694', 'unlimited'],
+  ['bd72edac5b3f3a3a', 'unlimited'],
+  ['0431a3976847cfcc', 'unlimited'],
+  ['6149cd477d0ad2a4', 'unlimited'],
+
+  ['c612011f10610999', 'unlimited'],
+  ['d0df299b5f9eb6f7', 'unlimited'],
+  ['3d517372a4dd2755', 'unlimited'],
+
+  ['ed50ce73d7c818e8', 'unlimited'],
+  ['fb9eb7cd919021f4', 'unlimited'],
+  ['9b7a9fcccd0ac23f', 'unlimited'],
+  ['95b40614066e36a8', 'unlimited'],
+
+  ['0e11e2a85086fba5', 'unlimited'],
+  ['62ea85f588f5b25f', 'unlimited'],
+
+  ['d9c45d08733b9d61', 'unlimited'],
+  ['a9c63d3f950e972b', 'unlimited'],
+  ['ca1d5399dfaef789', 'unlimited'],
+
+
+
 ])
 
 export function getRecipeOpeningLimit(recipe: RaidRecipe) {
