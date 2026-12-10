@@ -18,11 +18,11 @@
           :changed-at="recipe.chanceChange.changedAt"
           :confirmed="recipe.chanceChange.confirmed"
           :show-label="showComparison" />
+        <RecipeOpeningLimitBadge v-if="raidCount.isMastered" :recipe />
         <RaidCountBadge
           class="count"
           v-bind="raidCount"
           v-outcome-tooltip:recipeOutcomeCount="outcomeStats" />
-        <RecipeOpeningLimitBadge v-if="raidCount.isMastered" :recipe />
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>

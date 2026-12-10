@@ -10,12 +10,12 @@
         <RecipeChanceChangedBadge v-if="activeRecipe.chanceChange"
           :changed-at="activeRecipe.chanceChange.changedAt"
           :confirmed="activeRecipe.chanceChange.confirmed" />
+        <RecipeOpeningLimitBadge v-if="isMastered" :recipe="activeRecipe" />
         <RaidCountBadge
           class="count"
           :count="raidCount"
           :is-mastered
           v-outcome-tooltip:animatedRecipeCount="outcomeStats" />
-        <RecipeOpeningLimitBadge v-if="isMastered" :recipe="activeRecipe" />
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>

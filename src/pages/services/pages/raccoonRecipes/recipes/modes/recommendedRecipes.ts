@@ -55,18 +55,35 @@ const recommendations = [
     ],
     rewards: [['currency', 'crystal', '500']],
   },
+  {
+    section: 'other',
+    ingredients: [
+      ['currency', 'credits', '50000'],
+      ['currency', 'gold', '250'],
+      ['booster', 'booster_xp', '10'],
+    ],
+    rewards: [['currency', 'freeXP', '50000']],
+  },
+  {
+    section: 'other',
+    ingredients: [
+      ['currency', 'crystal', '25'],
+      ['currency', 'freeXP', '7500'],
+      lootboxFragment,
+    ],
+  },
 ] satisfies {
   section: ManualRecommendationSection
   ingredients: readonly ResourceIdentity[]
-  rewards: readonly ResourceIdentity[]
+  rewards?: readonly ResourceIdentity[]
 }[]
 
-function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards: readonly ResourceIdentity[] }) {
+function recipeKey({ ingredients, rewards }: { ingredients: readonly ResourceIdentity[], rewards?: readonly ResourceIdentity[] }) {
   const resourceKeys = (resources: readonly ResourceIdentity[]) => resources
     .map(([kind, tag, amount, variant = '']) => JSON.stringify([kind, tag, amount, variant]))
     .sort()
 
-  return JSON.stringify([resourceKeys(ingredients), resourceKeys(rewards)])
+  return JSON.stringify([resourceKeys(ingredients), rewards && resourceKeys(rewards)])
 }
 
 const manualSections = new Map(recommendations.map(recipe => [recipeKey(recipe), recipe.section] as const))
@@ -119,7 +136,9 @@ export function recommendationSection(recipe: RaidRecipe): RecommendationSection
   if (rewards.some(([kind]) => crewAndCustomizationRewardKinds.includes(kind))) return 'crewAndCustomization'
 
   const identity = ([kind, tag, amount, , , variant]: RaidResource): ResourceIdentity => [kind, tag, amount, variant]
-  return manualSections.get(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
+  const ingredientIdentities = ingredients.map(identity)
+  return manualSections.get(recipeKey({ ingredients: ingredientIdentities, rewards: rewards.map(identity) }))
+    ?? manualSections.get(recipeKey({ ingredients: ingredientIdentities }))
 }
 
 export function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
