@@ -7,21 +7,9 @@ type ResourceIdentity = readonly [kind: string, tag: string, amount: string, var
 type ManualRecommendationSection = 'fragments' | 'equipment' | 'other'
 export type RecommendationSection = 'vehicles' | 'crewAndCustomization' | ManualRecommendationSection
 
-const retrainingForms = ['equip', 'recertificationForm', '10'] as const
-const freeAndCrewXpBoosters = ['booster', 'booster_free_xp_and_crew_xp', '10'] as const
 const lootboxFragment = ['token', 'nyLootboxFragment', '1'] as const
 
 const recommendations = [
-  {
-    section: 'other',
-    ingredients: [retrainingForms, retrainingForms, retrainingForms],
-    rewards: [['currency', 'freeXP', '100000']],
-  },
-  {
-    section: 'other',
-    ingredients: [freeAndCrewXpBoosters, freeAndCrewXpBoosters, freeAndCrewXpBoosters],
-    rewards: [['currency', 'freeXP', '60000']],
-  },
   {
     section: 'fragments',
     ingredients: [

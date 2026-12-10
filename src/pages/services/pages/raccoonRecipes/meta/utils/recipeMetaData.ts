@@ -1,12 +1,13 @@
+import { compareOutcomeChance } from '../../recipes/sort/sortRecipes'
 import { formatOutcomeChance, formatRaidDurationRange } from '../../recipes/utils/recipeFormatting'
 import { findResourceEntry, resourceName } from '../../resources/utils/resourceEntries'
-import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
+import type { RaidRecipe, RaidResource, RecipeChanceSample } from '../../utils/recipesQuery'
 
 const numberFormatter = new Intl.NumberFormat('ru-RU')
 
 export type RecipeMetaData = {
   ingredients: RaidResource[]
-  outcomes: { rewards: RaidResource[], raids: number }[]
+  outcomes: { rewards: RaidResource[], chance: RecipeChanceSample }[]
   duration: string
   raids: number
   isMastered: boolean
@@ -15,13 +16,13 @@ export type RecipeMetaData = {
 export function summarizeRecipe(outcomes: readonly RaidRecipe[]): RecipeMetaData | undefined {
   if (outcomes.length === 0) return undefined
 
-  const sorted = outcomes.toSorted((a, b) => b.outcomeRaids - a.outcomeRaids)
+  const sorted = outcomes.toSorted(compareOutcomeChance)
   const mostCommon = sorted[0]
   const durations = outcomes.map(outcome => outcome.baseDuration)
 
   return {
     ingredients: mostCommon.ingredients,
-    outcomes: sorted.map(({ rewards, outcomeRaids }) => ({ rewards, raids: outcomeRaids })),
+    outcomes: sorted.map(({ rewards, chance }) => ({ rewards, chance })),
     duration: formatRaidDurationRange(Math.min(...durations), Math.max(...durations)),
     raids: mostCommon.totalRaids,
     isMastered: outcomes.some(outcome => outcome.isMastered),
@@ -31,7 +32,7 @@ export function summarizeRecipe(outcomes: readonly RaidRecipe[]): RecipeMetaData
 export function recipeMetaTags(recipe: RecipeMetaData) {
   const [mostCommon] = recipe.outcomes
   const hasLootTable = recipe.outcomes.length > 1
-  const chance = formatOutcomeChance(mostCommon.raids, recipe.raids)
+  const chance = formatOutcomeChance(mostCommon.chance)
   const rewardLabel = hasLootTable ? `Самый частый результат (${chance})` : 'Результат'
   const imageSummary = hasLootTable ? 'Таблица наград с шансами. ' : ''
 

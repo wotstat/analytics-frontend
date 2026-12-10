@@ -1,4 +1,5 @@
 import { countLocalize, getTankName } from '@/shared/i18n/i18n'
+import { createNumberFormatter } from '@/shared/utils/processors/createNumberFormatter'
 import type { RaidResource } from '../utils/recipesQuery'
 import Modernized1 from './overlays/modernized-1.png'
 import Modernized2 from './overlays/modernized-2.png'
@@ -103,7 +104,7 @@ const categorySortOrder: Partial<Record<string, number>> = {
 }
 
 const numberFormatter = new Intl.NumberFormat('ru-RU')
-const millionsFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
+const formatMillions = createNumberFormatter({ maximumFractionDigits: 1, groupSeparator: '\u00a0' })
 
 export function getResource(tag: string, kind?: string, variant?: string) {
   const resource = findResourceEntry(tag, kind, variant)
@@ -185,7 +186,7 @@ export function formatResourceAmount(
 
   const prefix = isCurrency ? '' : 'x'
   if (compactMillions && value >= 1_000_000n) {
-    return `${prefix}${millionsFormatter.format(Number(value) / 1_000_000)}M`
+    return `${prefix}${formatMillions(Number(value) / 1_000_000)}M`
   }
   return `${prefix}${numberFormatter.format(value)}`
 }

@@ -9,14 +9,19 @@
       :reward-options
       :empty-rewards-label />
 
+    <RecipeRebalanceNotice :region="params.region.value" :changed-recipes-location />
+
     <RecipeToolbar
       v-model:mode="recipeMode"
       v-model:group-similar="groupSimilar"
       v-model:sort="sort"
+      :show-group-similar="!compareChances"
       :count="recipeGroups.status === success ? recipeCards.length : undefined" />
     <PageLoader v-if="recipeGroups.status === loading" />
     <p v-else-if="isErrorStatus(recipeGroups.status)" class="state">Не удалось загрузить рецепты.</p>
-    <p v-else-if="recipes.length === 0" class="empty-results">Рецептов пока нет.</p>
+    <p v-else-if="recipes.length === 0" class="empty-results">
+      {{ compareChances ? 'Изменений пока не найдено.' : 'Рецептов пока нет.' }}
+    </p>
     <template v-else>
       <p v-if="recipeCards.length === 0" class="empty-results">Нет рецептов по выбранным фильтрам.</p>
       <RecommendedRecipes v-else-if="recipeMode === 'recommended'"
@@ -25,7 +30,8 @@
         :outcomes-by-id />
       <RecipeCardGrid v-else
         :cards="visibleRecipes"
-        :grouped="groupSimilar"
+        :grouped="effectiveGrouping"
+        :compare-chances
         :outcomes-by-id />
       <button v-if="remainingRecipes > 0"
         class="load-more"
@@ -88,12 +94,13 @@ import { getFilterOption, recipeFilterOptions } from './filters/recipeFilterOpti
 import { recipeMetaTags, summarizeRecipe } from './meta/utils/recipeMetaData'
 import { recipeParams } from './recipeParams'
 import RecipeCardGrid from './recipes/RecipeCardGrid.vue'
+import RecipeRebalanceNotice from './recipes/RecipeRebalanceNotice.vue'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
-import { comparePopularity } from './recipes/sort/sortRecipes'
+import { compareOutcomeChance } from './recipes/sort/sortRecipes'
 import { useRecipeCards } from './recipes/useRecipeCards'
-import { recipeQueryKey, readRecipeId } from './utils/recipeUrl'
+import { recipeModeQueryKey, recipeQueryKey, readRecipeId } from './utils/recipeUrl'
 import {
   expandRaidRecipeGroups, recipeFilterResourcesQuery, recipeGroupsQuery, recipesQueryOptions,
   type RaidRecipeGroup, type RecipeFilterResource,
@@ -109,6 +116,8 @@ const {
   groupSimilar,
   sort,
 } = params
+const compareChances = computed(() => recipeMode.value === 'changed')
+const effectiveGrouping = computed(() => compareChances.value || groupSimilar.value)
 
 const selectedIngredients = computed({
   get: (): IngredientSlots => [params.ingredient1.value, params.ingredient2.value, params.ingredient3.value],
@@ -143,16 +152,21 @@ const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value,
   ingredients: selectedIngredients,
   rewards: selectedRewards,
   mode: recipeMode,
-  grouped: groupSimilar,
+  grouped: effectiveGrouping,
   sort,
 })
 
 const route = useRoute()
 const router = useRouter()
-const catalogUrl = computed(() => {
+const catalogLocation = computed(() => {
   const { [recipeQueryKey]: _, ...query } = route.query
-  return router.resolve({ path: route.path, query }).fullPath
+  return { path: route.path, query }
 })
+const catalogUrl = computed(() => router.resolve(catalogLocation.value).fullPath)
+const changedRecipesLocation = computed(() => ({
+  ...catalogLocation.value,
+  query: { ...catalogLocation.value.query, [recipeModeQueryKey]: 'changed' },
+}))
 const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey]))
 const listedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? ''))
 const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
@@ -162,7 +176,7 @@ const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
 const selectedOutcomes = computed(() => {
   if (listedOutcomes.value) return listedOutcomes.value
   const groups = linkedRecipe.value.data.filter(group => group.recipeId === recipeId.value && group.region === params.region.value)
-  return expandRaidRecipeGroups(groups).sort(comparePopularity)
+  return expandRaidRecipeGroups(groups).sort(compareOutcomeChance)
 })
 const recipeMeta = computed(() => summarizeRecipe(selectedOutcomes.value))
 usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
@@ -244,6 +258,10 @@ function loadMoreRecipes(event: MouseEvent) {
   @include theme.palette;
 
   flex-grow: 1;
+
+  :deep(.rebalance-notice + .recipe-toolbar) {
+    margin-block-start: 20px;
+  }
 }
 
 .load-more {

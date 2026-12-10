@@ -1,5 +1,5 @@
 <template>
-  <div class="recipe-list" :class="{ 'three-columns': threeColumns }">
+  <div class="recipe-list" :class="{ 'three-columns': threeColumns, 'compare-chances': compareChances }">
     <template v-for="card in cards" :key="card.key">
       <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" :animation-tick />
       <RecipeCard v-else
@@ -7,6 +7,7 @@
         :ingredients="card.ingredients"
         :outcomes="card.outcomes"
         :grouped
+        :compare-chances
         :min-duration="card.minDuration"
         :max-duration="card.maxDuration"
         :result-outcomes="outcomesById.get(card.recipe.recipeId)" />
@@ -27,6 +28,7 @@ const props = defineProps<{
   grouped: boolean
   outcomesById: ReadonlyMap<string, readonly RaidRecipe[]>
   threeColumns?: boolean
+  compareChances?: boolean
 }>()
 
 const animationTick = ref(0)
@@ -72,8 +74,7 @@ watch(
 
   // При появлении бокового меню для трёх колонок снова нужно больше места.
   @media (1024px <= width <= layout.$sidebar-layout), (min-width: layout.$wide-desktop) {
-    &.three-columns,
-    &:has(> :nth-child(3)) {
+    &:not(.compare-chances):is(.three-columns, :has(> :nth-child(3))) {
       --recipe-outcome-row-height: initial;
       --recipe-outcomes-height: initial;
 

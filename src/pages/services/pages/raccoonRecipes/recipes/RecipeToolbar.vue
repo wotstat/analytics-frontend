@@ -15,11 +15,14 @@
         {{ recipeModeDetails[option].label }}
       </span>
     </OptionButtons>
-    <span v-if="count !== undefined" class="count">Всего: {{ count.toLocaleString('ru-RU') }}</span>
+    <span class="count" :class="{ 'is-hidden': count === undefined }">
+      Всего: {{ count?.toLocaleString('ru-RU') }}
+    </span>
     <div class="controls">
       <Checkbox
         v-model="groupSimilar"
         class="group-similar"
+        :class="{ 'is-hidden': !showGroupSimilar }"
         accent-color="var(--raccoon-border)"
         checkmark-color="var(--raccoon-text)">
         Группировать схожие
@@ -66,7 +69,7 @@ import RaidCountBadge from './raidCountBadge/RaidCountBadge.vue'
 import { recipeModes, verifiedMixedRewardMinRaids, verifiedSameRewardMinRaids, type RecipeMode } from './modes/recipeModes'
 import { recipeSortOptions, type RecipeSort } from './sort/sortRecipes'
 
-defineProps<{ count?: number }>()
+defineProps<{ count?: number, showGroupSimilar: boolean }>()
 
 const mode = defineModel<RecipeMode>('mode', { required: true })
 const groupSimilar = defineModel<boolean>('groupSimilar', { required: true })
@@ -84,6 +87,10 @@ const recipeModeDetails = {
   },
   verified: {
     label: 'Проверенные',
+  },
+  changed: {
+    label: 'Изменённые',
+    description: 'Подтверждённые и возможные изменения шансов наград.',
   },
   all: {
     label: 'Все',
@@ -116,8 +123,15 @@ const recipeModeDetails = {
   }
 
   .count {
+    min-inline-size: 13ch;
     color: var(--raccoon-text-muted);
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .is-hidden {
+    visibility: hidden;
   }
 
   .recipe-modes {

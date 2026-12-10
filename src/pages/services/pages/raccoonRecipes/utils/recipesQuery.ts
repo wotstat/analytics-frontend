@@ -16,6 +16,18 @@ export type RaidResource = [
   variant: string,
 ]
 
+export type RecipeChanceSample = {
+  raids: number
+  total: number
+}
+
+export type RecipeChanceChange = {
+  changedAt: number
+  confirmed: boolean
+  before: RecipeChanceSample
+  after: RecipeChanceSample
+}
+
 export type RaidRecipe = {
   region: QueryRegion
   recipeId: string
@@ -23,6 +35,8 @@ export type RaidRecipe = {
   rewards: RaidResource[]
   outcomeRaids: number
   totalRaids: number
+  chance: RecipeChanceSample
+  chanceChange?: RecipeChanceChange
   isMastered: boolean
   discoveredAt: number
   discoverer: string
@@ -36,6 +50,11 @@ export type RaidRecipeGroup = {
   ingredients: RaidResource[]
   hasMastered: boolean
   totalRaids: number
+  chanceChangedAt: number
+  chanceChangeConfirmed: boolean
+  chanceBeforeTotal: number
+  chanceAfterTotal: number
+  chanceTotalRaidsSinceChange: number
   outcomes: [
     rewards: RaidResource[],
     outcomeRaids: number,
@@ -43,6 +62,9 @@ export type RaidRecipeGroup = {
     discoverer: string,
     discovererId: number,
     baseDuration: number,
+    chanceOutcomeRaids: number,
+    beforeRaids: number,
+    afterRaids: number,
   ][]
 }
 
@@ -62,11 +84,33 @@ export const recipesQueryOptions = {
 } as const
 
 export function expandRaidRecipeGroups(groups: readonly RaidRecipeGroup[]): RaidRecipe[] {
-  const rows = groups.flatMap(({ outcomes, hasMastered, ...recipe }) => outcomes.map(
-    ([rewards, outcomeRaids, discoveredAt, discoverer, discovererId, baseDuration]) => ({
-      ...recipe, rewards, outcomeRaids, isMastered: hasMastered, discoveredAt, discoverer, discovererId, baseDuration,
-    }),
-  ))
+  const rows = groups.flatMap(group => {
+    const { region, recipeId, ingredients, hasMastered, totalRaids } = group
+    const recipe = { region, recipeId, ingredients, totalRaids, isMastered: hasMastered }
+    const chanceTotal = group.chanceTotalRaidsSinceChange || totalRaids
+
+    return group.outcomes.map(([
+      rewards, outcomeRaids, discoveredAt, discoverer, discovererId, baseDuration,
+      chanceOutcomeRaids, beforeRaids, afterRaids,
+    ]) => {
+      const outcome = {
+        ...recipe, rewards, outcomeRaids, discoveredAt, discoverer, discovererId, baseDuration,
+        chance: { raids: chanceOutcomeRaids, total: chanceTotal },
+      }
+      if (!group.chanceChangedAt) return outcome
+
+      return {
+        ...outcome,
+        chanceChange: {
+          changedAt: group.chanceChangedAt,
+          confirmed: group.chanceChangeConfirmed,
+          before: { raids: beforeRaids, total: group.chanceBeforeTotal },
+          after: { raids: afterRaids, total: group.chanceAfterTotal },
+        },
+      }
+    })
+  })
+
   // Группы и исходы уже упорядочены по ингредиентам и наградам для совпадающих дат.
   return rows.sort((a, b) => b.discoveredAt - a.discoveredAt)
 }
@@ -98,28 +142,53 @@ const verifiedCandidates = `(
 )`
 
 export function recipeGroupsQuery(region?: QueryRegion, scope: RecipeMode | { recipeId: string } = 'all') {
-  const conditions = [`season = '${recipeSeason}'`]
-  if (region) conditions.push(`region = '${region}'`)
+  const seasonConditions = [`season = '${recipeSeason}'`]
+  if (region) seasonConditions.push(`region = '${region}'`)
+  const conditions = [...seasonConditions]
   if (typeof scope === 'object') conditions.push(`recipeId = ${sqlString(scope.recipeId)}`)
   else if (scope === 'recommended') conditions.push(recommendationCandidates)
+  else if (scope === 'changed') conditions.push('change.changedAt > 0')
   else if (scope !== 'all') conditions.push(verifiedCandidates)
 
   return `
+WITH arrayMap(outcome -> outcome.rewards, change.outcomes) AS changedRewards
 SELECT
     region,
     recipeId,
     CAST(recipes.ingredients AS ${resourceTupleArray}) AS ingredients,
     hasMastered,
     totalRaids,
-    arrayMap(outcome -> tuple(
+    change.changedAt AS chanceChangedAt,
+    change.confirmed AS chanceChangeConfirmed,
+    change.beforeTotal AS chanceBeforeTotal,
+    change.afterTotal AS chanceAfterTotal,
+    change.confirmedTotal AS chanceTotalRaidsSinceChange,
+    arrayMap((outcome, changeIdx) -> tuple(
         CAST(outcome.rewards AS ${resourceTupleArray}),
         outcome.outcomeRaids,
         toUnixTimestamp64Milli(outcome.discoveredAt),
         outcome.discoverer,
         outcome.discovererId,
-        outcome.baseDuration
-    ), recipes.outcomes) AS outcomes
-FROM WOT.RaccoonRecipes AS recipes
+        outcome.baseDuration,
+        if(change.confirmedTotal > 0, change.outcomes[changeIdx].confirmedRaids, outcome.outcomeRaids),
+        change.outcomes[changeIdx].beforeRaids,
+        change.outcomes[changeIdx].afterRaids
+    ), recipes.outcomes, arrayMap(outcome -> indexOf(changedRewards, CAST(outcome.rewards AS ${resourceTupleArray})),
+        recipes.outcomes)) AS outcomes
+FROM RaccoonRecipes.RaccoonRecipes AS recipes
+LEFT ANY JOIN
+(
+    SELECT region, season, entry.recipeId AS recipeId, entry.changedAt AS changedAt, entry.confirmed AS confirmed,
+        entry.beforeTotal AS beforeTotal, entry.afterTotal AS afterTotal, entry.confirmedTotal AS confirmedTotal,
+        entry.outcomes AS outcomes
+    FROM
+    (
+        SELECT region, season, changes
+        FROM RaccoonRecipes.ChangeSnapshots FINAL
+        WHERE ${seasonConditions.join(' AND ')}
+    )
+    ARRAY JOIN changes AS entry
+) AS change USING (region, season, recipeId)
 WHERE ${conditions.join(' AND ')}
 ORDER BY ingredients
 `
@@ -132,7 +201,7 @@ SELECT DISTINCT
     resource.3 AS tag,
     resource.4 AS amount,
     resource.5 AS variant
-FROM WOT.RaccoonRecipes
+FROM RaccoonRecipes.RaccoonRecipes
 ARRAY JOIN arrayConcat(
     arrayMap(resource -> ('ingredients', resource.kind, resource.tag, resource.amount, resource.variant), ingredients),
     arrayMap(resource -> ('rewards', resource.kind, resource.tag, resource.amount, resource.variant),

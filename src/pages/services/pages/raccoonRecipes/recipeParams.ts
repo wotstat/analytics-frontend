@@ -3,7 +3,7 @@ import { stringSerializer } from '@/shared/uiKit/queryStorage/serializers/string
 import { defineParams } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { recipeModes } from './recipes/modes/recipeModes'
 import { recipeSortOptions } from './recipes/sort/sortRecipes'
-import { recipeQueryKey, recipeRegionParam } from './utils/recipeUrl'
+import { recipeModeQueryKey, recipeQueryKey, recipeRegionParam } from './utils/recipeUrl'
 
 function selectionParam(name: string) {
   return setParam(stringSerializer, [], {
@@ -19,7 +19,7 @@ export const recipeParams = defineParams({
   ingredient2: selectionParam('ingredient2'),
   ingredient3: selectionParam('ingredient3'),
   rewards: selectionParam('rewards'),
-  mode: oneOfParam(recipeModes, 'verified', { label: 'recipe-mode', key: 'raccoonRecipes.mode' }),
+  mode: oneOfParam(recipeModes, 'verified', { label: recipeModeQueryKey, key: 'raccoonRecipes.mode' }),
   groupSimilar: booleanParam(true, { label: 'group-similar', key: 'raccoonRecipes.groupSimilar' }),
   sort: oneOfParam(recipeSortOptions.map(option => option.value), 'profitability', { key: 'raccoonRecipes.sort' }),
 })

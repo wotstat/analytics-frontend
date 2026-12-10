@@ -7,6 +7,9 @@
     <div class="metadata">
       <span class="recipe-caption">{{ heading }}</span>
       <div class="raid-stats">
+        <RecipeChanceChangedBadge v-if="activeRecipe.chanceChange"
+          :changed-at="activeRecipe.chanceChange.changedAt"
+          :confirmed="activeRecipe.chanceChange.confirmed" />
         <RaidCountBadge
           class="count"
           :count="raidCount"
@@ -41,6 +44,7 @@ import { computed, ref, watch } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
+import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
 import { formatRaidDurationRange } from '../utils/recipeFormatting'
 import { vOutcomeTooltip } from './tooltips/recipeTooltips'
 import RecipeCardLink from './utils/RecipeCardLink.vue'

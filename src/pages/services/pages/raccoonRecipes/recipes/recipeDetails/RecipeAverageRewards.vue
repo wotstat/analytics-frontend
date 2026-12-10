@@ -43,13 +43,13 @@ function formatAverage(value: number) {
 }
 
 const averages = computed(() => {
-  const totalRaids = props.outcomes[0]?.totalRaids ?? 0
+  const totalRaids = props.outcomes[0]?.chance.total ?? 0
   if (totalRaids <= 0) return []
 
   const rewards = new Map<string, { kind: string, tag: string, variant: string, total: number }>()
 
-  for (const { outcomeRaids, rewards: outcomeRewards } of props.outcomes) {
-    if (outcomeRaids <= 0) continue
+  for (const { chance: { raids }, rewards: outcomeRewards } of props.outcomes) {
+    if (raids <= 0) continue
 
     for (const [kind, tag, amount, , , variant] of outcomeRewards) {
       // У аренды поле amount описывает срок, поэтому считаем выдачи аренды.
@@ -60,7 +60,7 @@ const averages = computed(() => {
       const rewardVariant = isRental ? '' : variant
       const key = JSON.stringify([kind, tag, rewardVariant])
       const reward = rewards.get(key)
-      const total = quantity * outcomeRaids
+      const total = quantity * raids
 
       if (reward) {
         reward.total += total

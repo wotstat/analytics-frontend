@@ -4,7 +4,7 @@
     :chart
     :legend
     :has-values="hasValues"
-    :format-value="formatChance"
+    :format-value="formatChancePercent"
     tooltip-class="raccoon-recipes-tooltip"
     :show-legend="false">
     <template v-if="hasData" #details>
@@ -56,7 +56,7 @@ import Loader from '@/shared/ui/loaders/loader/Loader.vue'
 import type { TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip'
 import { formatRecipeResource } from '../../../resources/resourceCatalog'
 import { recipesQueryOptions } from '../../../utils/recipesQuery'
-import { formatOutcomeChance } from '../../utils/recipeFormatting'
+import { formatChancePercent } from '../../utils/recipeFormatting'
 import RecipeResultsTooltipContent from '../../utils/RecipeResultsTooltipContent.vue'
 import RecipeRewardList from '../../utils/RecipeRewardList.vue'
 import { recipeOutcomeHistoryQuery, type RaidOutcomeHistory } from './outcomeHistoryQuery'
@@ -98,7 +98,7 @@ const chart = markRaw(new TimeSeriesChart<OutcomePoint>(
 ))
 chart.setTimeAxis('day')
 chart.setValueFormat({
-  formatValue: formatChance,
+  formatValue: formatChancePercent,
   minValue: 0,
   onlyFitted: false,
   slotWidth: 42,
@@ -158,17 +158,13 @@ watch(days, value => {
   chart.setRenderBounds({ minX, maxX, minY: null, maxY: null })
 }, { immediate: true })
 
-function formatChance(value: number) {
-  return formatOutcomeChance(value, 100)
-}
-
 function tooltipRows(ctx: TooltipCtx<TimeSeriesHit<OutcomePoint>>) {
   return timeSeriesTooltipRows(ctx, legend.enabled.value).map(({ tag, rewards, color, value, highlighted }) => ({
     key: tag,
     rewards,
     color,
     current: highlighted,
-    chance: value === undefined ? '' : formatChance(value),
+    chance: value === undefined ? '' : formatChancePercent(value),
   }))
 }
 </script>

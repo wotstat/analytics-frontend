@@ -31,7 +31,7 @@
                     align-amounts
                     hide-single-amount />
                 </td>
-                <td class="chance mt-font">{{ formatOutcomeChance(outcome.raids, recipe.raids) }}</td>
+                <td class="chance mt-font">{{ formatOutcomeChance(outcome.chance) }}</td>
               </tr>
             </tbody>
           </table>

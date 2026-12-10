@@ -13,7 +13,7 @@ import { useElementBounding, useElementSize, useWindowSize } from '@vueuse/core'
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
 import type { RaidRecipe } from '../../../utils/recipesQuery'
 import RecipeResultsTooltipContent from '../../utils/RecipeResultsTooltipContent.vue'
-import { formatOutcomeChance, formatRaidDuration } from '../../utils/recipeFormatting'
+import { formatChanceComparison, formatOutcomeChance, formatRaidDuration } from '../../utils/recipeFormatting'
 
 const props = withDefaults(defineProps<{
   anchor: HTMLElement | null
@@ -54,7 +54,8 @@ const rows = computed(() => {
   return orderedOutcomes.map(outcome => ({
     key: JSON.stringify(outcome.rewards),
     rewards: outcome.rewards,
-    chance: formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids),
+    chance: formatOutcomeChance(outcome.chance),
+    comparison: outcome.chanceChange ? formatChanceComparison(outcome.chanceChange) : undefined,
     duration: formatRaidDuration(outcome.baseDuration),
     current: outcome === current,
   }))

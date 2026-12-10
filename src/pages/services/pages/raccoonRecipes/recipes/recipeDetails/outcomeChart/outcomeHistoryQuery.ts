@@ -13,7 +13,7 @@ export function recipeOutcomeHistoryQuery(recipeId: string, region: QueryRegion)
 SELECT
     CAST(rewards AS Array(Tuple(String, String, String, Float64, Float64, String))) AS rewards,
     raidsByDay
-FROM WOT.RaccoonRecipeOutcomesCombined
+FROM RaccoonRecipes.RaccoonRecipeOutcomesCombined
 WHERE region = '${region}' AND season = '${recipeSeason}' AND recipeId = '${recipeId}'
 QUALIFY isMastered OR NOT max(isMastered) OVER ()
 ORDER BY outcomeRaids DESC, rewards

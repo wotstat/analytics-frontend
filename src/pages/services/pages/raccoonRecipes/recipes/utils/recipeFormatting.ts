@@ -1,3 +1,5 @@
+import type { RecipeChanceChange, RecipeChanceSample } from '../../utils/recipesQuery'
+
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -6,17 +8,26 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
-const chanceFormatter = new Intl.NumberFormat('en-US', {
+const fractionalChanceFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
+  roundingMode: 'trunc',
 })
 
-const chanceFormatterLong = new Intl.NumberFormat('en-US', {
-  maximumFractionDigits: 3,
-})
-
-const chanceFormatterShort = new Intl.NumberFormat('en-US', {
+const wholeChanceFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 })
+
+const confirmedChangeDate = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow',
+})
+const detectedChangeDate = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', timeZone: 'Europe/Moscow',
+})
+
+export function formatChanceChangeDate(changedAt: number, confirmed: boolean) {
+  const date = changedAt * 1000
+  return confirmed ? `${confirmedChangeDate.format(date)} МСК` : detectedChangeDate.format(date)
+}
 
 export function formatDiscoveryDate(date: Date) {
   return dateFormatter.format(date).replace(',', '')
@@ -38,11 +49,22 @@ export function formatRaidDurationRange(minDuration: number, maxDuration: number
   return min === max ? min : `${min} – ${max}`
 }
 
-export function formatOutcomeChance(count: number, total: number) {
-  const chance = 100 * count / total
+export function formatOutcomeChance({ raids, total }: RecipeChanceSample) {
+  return formatChancePercent(100 * raids / total)
+}
 
-  if (chance < 1) return `${chanceFormatterLong.format(chance)}%`
-  if (chance < 10) return `${chanceFormatter.format(chance)}%`
-  if (chance < 90 && chance > 10) return `${chanceFormatterShort.format(chance)}%`
-  return `${chanceFormatter.format(chance)}%`
+export function formatChanceComparison(change: RecipeChanceChange) {
+  const before = formatOutcomeChance(change.before)
+  const after = formatOutcomeChance(change.after)
+  const delta = 100 * (change.after.raids / change.after.total - change.before.raids / change.before.total)
+  return { before, after, delta: before === after ? undefined : delta }
+}
+
+export function formatChancePercent(value: number) {
+  return `${formatChanceValue(value)}%`
+}
+
+export function formatChanceValue(value: number) {
+  const formatter = Math.abs(value) < 10 ? fractionalChanceFormatter : wholeChanceFormatter
+  return formatter.format(value)
 }

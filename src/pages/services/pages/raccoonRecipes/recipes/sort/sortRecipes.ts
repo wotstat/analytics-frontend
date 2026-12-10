@@ -20,6 +20,10 @@ export function comparePopularity(a: RaidRecipe, b: RaidRecipe) {
   return b.outcomeRaids - a.outcomeRaids
 }
 
+export function compareOutcomeChance(a: RaidRecipe, b: RaidRecipe) {
+  return b.chance.raids - a.chance.raids
+}
+
 export function sortRecipes(
   recipes: Iterable<RaidRecipe>,
   sort: RecipeSort,
@@ -41,7 +45,7 @@ export function sortRecipes(
 
   const valuedRecipes = data.map(recipe => {
     const weight = byProbability ? 1n : recipeRewardValue(recipe.rewards, selectedRewards, { inSilver: byProfitability })
-    const numerator = weight * BigInt(recipe.outcomeRaids)
+    const numerator = weight * BigInt(recipe.chance.raids)
 
     const key = grouped ? recipe.recipeId : undefined
     const group = key === undefined ? undefined : groupedValues.get(key)
@@ -51,7 +55,7 @@ export function sortRecipes(
     }
 
     const ingredientCost = byProfitability ? recipeIngredientCost(recipe.ingredients) : 1n
-    const value = { numerator, denominator: BigInt(recipe.totalRaids) * ingredientCost }
+    const value = { numerator, denominator: BigInt(recipe.chance.total) * ingredientCost }
     if (key !== undefined) groupedValues.set(key, value)
     return { recipe, value }
   })

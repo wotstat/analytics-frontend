@@ -39,16 +39,32 @@
         <div class="results-heading">
           <h2 v-if="hasSingleOutcome">{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
           <h2 v-else>Результаты походов</h2>
+          <RecipeChanceChangedBadge v-if="discovery.chanceChange"
+            :changed-at="discovery.chanceChange.changedAt"
+            :confirmed="discovery.chanceChange.confirmed"
+            show-label />
           <span v-if="showLowRaidCount"
             class="low-raid-count"
             v-tooltip:recipeLowRaidCount="lowRaidCountTooltip">
-            <img src="./raid-warning.png" alt="">
+            <img src="../utils/raid-warning.png" alt="">
             Мало походов
           </span>
-          <OptionButtons v-if="showResultsView"
-            v-model="resultsView"
-            :options="resultsViews"
-            class="results-view" />
+          <div v-if="showResultsView || showComparisonToggle" class="results-controls">
+            <button v-if="showComparisonToggle"
+              type="button"
+              class="delta-toggle"
+              :class="{ active: compareChances }"
+              v-tooltip:recipeChanceComparison="comparisonTooltip"
+              @click="compareChances = !compareChances">
+              <span class="delta-icon">
+                <DeltaIcon width="14" height="14" />
+              </span>
+            </button>
+            <OptionButtons v-if="showResultsView"
+              v-model="resultsView"
+              :options="resultsViews"
+              class="results-view" />
+          </div>
         </div>
         <RecipeRewardList v-if="hasSingleOutcome"
           class="featured-rewards mt-font"
@@ -57,15 +73,16 @@
         <RecipeOutcomeChart v-else-if="showResultsView && resultsView === 'График'"
           :recipe-id="discovery.recipeId"
           :region />
-        <table v-else>
+        <table v-else :class="{ comparison: showComparison }">
           <tbody>
             <tr v-for="row in rows" :key="row.key">
-              <td class="chance mt-font">{{ row.chance }}</td>
+              <RecipeChanceComparisonCells v-if="row.comparison" :comparison="row.comparison" />
+              <td v-else class="chance mt-font" :colspan="showComparison ? 4 : undefined">{{ row.chance }}</td>
               <td class="outcome-rewards">
                 <RecipeRewardList :rewards="row.rewards" vehicle-image-size="shop" align-amounts>
                   <template #footer>
                     <span class="outcome-stats mt-font">
-                      <b>{{ row.chance }}</b>
+                      <b v-if="!showComparison">{{ row.chance }}</b>
                       <span>{{ row.duration }}</span>
                       <span class="raid-count">
                         <PlayerIcon /> {{ row.count }}
@@ -75,7 +92,7 @@
                 </RecipeRewardList>
               </td>
               <td class="duration mt-font">{{ row.duration }}</td>
-              <td class="mt-font">
+              <td class="outcome-count mt-font">
                 <span class="raid-count">
                   <PlayerIcon /> {{ row.count }}
                 </span>
@@ -131,16 +148,20 @@ import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
 import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import type { TextTooltipValue } from '@/shared/uiKit/tooltip/types'
+import DeltaIcon from '@/pages/services/pages/statistics/maps/metrics/delta.svg'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
 import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import { verifiedSameRewardMinRaids } from '../modes/recipeModes'
+import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
+import RecipeChanceComparisonCells from '../utils/RecipeChanceComparisonCells.vue'
 import RecipeMasteredBadge from '../utils/RecipeMasteredBadge.vue'
 import RecipeRewardList from '../utils/RecipeRewardList.vue'
 import PlayerIcon from '../utils/player.svg'
 import {
+  formatChanceComparison,
   formatDiscoveryDate,
   formatOutcomeChance,
   formatRaidDuration,
@@ -153,6 +174,10 @@ const chanceConfidenceZ = 1.15 // 75%-й доверительный интерв
 const maxChanceError = 0.2
 const outcomeChartRaidThreshold = 100
 const resultsViews = ['Таблица', 'График'] as const
+const comparisonTooltip = {
+  text: 'Сравнить шансы до и после изменения',
+  class: 'raccoon-recipes-tooltip',
+} satisfies TextTooltipValue
 
 const props = defineProps<{
   display: boolean
@@ -180,6 +205,10 @@ const isMastered = computed(() => props.outcomes.some(outcome => outcome.isMaste
 const hasSingleOutcome = computed(() => props.outcomes.length === 1)
 
 const resultsView = ref<typeof resultsViews[number]>('Таблица')
+const compareChances = ref(false)
+const showComparisonToggle = computed(() =>
+  !hasSingleOutcome.value && discovery.value?.chanceChange !== undefined && resultsView.value === 'Таблица')
+const showComparison = computed(() => showComparisonToggle.value && compareChances.value)
 const showResultsView = computed(() => {
   const totalRaids = discovery.value?.totalRaids ?? 0
   return props.outcomes.length > 1 && totalRaids > outcomeChartRaidThreshold
@@ -187,6 +216,7 @@ const showResultsView = computed(() => {
 
 watch([() => props.display, () => props.region, () => discovery.value?.recipeId], () => {
   resultsView.value = 'Таблица'
+  compareChances.value = false
 })
 
 const discovererName = computed(() => {
@@ -208,15 +238,15 @@ const showLowRaidCount = computed(() => {
   if (hasSingleOutcome.value && first) return !first.isMastered && first.outcomeRaids < verifiedSameRewardMinRaids
 
   const minRaids = Math.min(16, 8 + 2 * (props.outcomes.length - 2))
-  return props.outcomes.some(({ outcomeRaids, totalRaids }) => {
-    if (totalRaids < minRaids) return true
+  return props.outcomes.some(({ chance: { raids, total } }) => {
+    if (total < minRaids) return true
 
     // Интервал Уилсона может быть несимметричен относительно наблюдаемой доли.
-    const chance = outcomeRaids / totalRaids
+    const chance = raids / total
     const correction = chanceConfidenceZ ** 2
-    const adjustedTotal = totalRaids + correction
-    const center = (outcomeRaids + correction / 2) / adjustedTotal
-    const halfWidth = chanceConfidenceZ * Math.sqrt(outcomeRaids * (1 - chance) + correction / 4) / adjustedTotal
+    const adjustedTotal = total + correction
+    const center = (raids + correction / 2) / adjustedTotal
+    const halfWidth = chanceConfidenceZ * Math.sqrt(raids * (1 - chance) + correction / 4) / adjustedTotal
     return Math.abs(center - chance) + halfWidth > maxChanceError
   })
 })
@@ -227,13 +257,19 @@ const lowRaidCountTooltip = computed(() => ({
   class: 'raccoon-recipes-tooltip low-raid-count-tooltip',
   placement: ['top-float', 'bottom-float'],
 } satisfies TextTooltipValue))
-const rows = computed(() => props.outcomes.map(outcome => ({
-  key: JSON.stringify(outcome.rewards),
-  rewards: outcome.rewards,
-  chance: formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids),
-  duration: formatRaidDuration(outcome.baseDuration),
-  count: outcome.outcomeRaids.toLocaleString('ru-RU'),
-})))
+const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange, baseDuration }) => {
+  const change = showComparison.value ? chanceChange : undefined
+  const count = (change?.after ?? chance).raids
+
+  return {
+    key: JSON.stringify(rewards),
+    rewards,
+    chance: formatOutcomeChance(chance),
+    comparison: change ? formatChanceComparison(change) : undefined,
+    duration: formatRaidDuration(baseDuration),
+    count: count.toLocaleString('ru-RU'),
+  }
+}))
 </script>
 
 <style lang="scss">
@@ -477,6 +513,7 @@ $details-divider: #e9b38d22;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 5px;
 
     .low-raid-count {
@@ -495,6 +532,43 @@ $details-divider: #e9b38d22;
         pointer-events: none;
         scale: 1.2;
       }
+    }
+  }
+
+  .results-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: auto;
+  }
+
+  .delta-toggle {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid #8254387a;
+    border-radius: 7px;
+    background: #1b1411a6;
+    color: var(--raccoon-text-muted);
+    cursor: pointer;
+
+    .delta-icon {
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+    }
+
+    &:is(.active, :hover) {
+      color: var(--raccoon-text);
+    }
+
+    &:not(.active):hover .delta-icon {
+      background: #e9b38d1a;
+    }
+
+    &.active .delta-icon {
+      background: var(--raccoon-accent);
     }
   }
 
@@ -560,21 +634,22 @@ $details-divider: #e9b38d22;
       display: none;
     }
 
+    &.comparison {
+      --recipe-comparison-padding-block: 5px;
+      --recipe-comparison-start-padding: 0;
+
+      @media (max-width: 480px) {
+        --recipe-reward-icon-width: 28px;
+        --recipe-reward-icon-height: 21px;
+
+        font-size: 12px;
+      }
+    }
+
     @media (max-width: 480px) {
-      display: block;
-
-      tbody,
-      tr {
-        display: block;
-      }
-
-      td {
+      .duration,
+      .outcome-count {
         display: none;
-      }
-
-      td.outcome-rewards {
-        display: block;
-        padding: 6px 0;
       }
 
       .outcome-stats {
@@ -595,6 +670,24 @@ $details-divider: #e9b38d22;
         .raid-count svg {
           width: 10px;
           height: 10px;
+        }
+      }
+
+      &:not(.comparison) {
+        display: block;
+
+        tbody,
+        tr {
+          display: block;
+        }
+
+        td {
+          display: none;
+        }
+
+        td.outcome-rewards {
+          display: block;
+          padding: 6px 0;
         }
       }
     }

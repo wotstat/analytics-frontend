@@ -1,7 +1,12 @@
 <template>
   <RecipeCardLink class="recipe" :recipe-id="recipe.recipeId">
     <div class="metadata">
-      <time
+      <time v-if="showComparison && recipe.chanceChange"
+        class="change-date recipe-caption"
+        :datetime="new Date(recipe.chanceChange.changedAt * 1000).toISOString()">
+        {{ formatChanceChangeDate(recipe.chanceChange.changedAt, recipe.chanceChange.confirmed) }}
+      </time>
+      <time v-else
         class="discovery recipe-caption"
         :class="{ 'has-discoverer': recipe.discoverer }"
         :datetime="discoveredAt.toISOString()"
@@ -9,6 +14,10 @@
         {{ formatDiscoveryDate(discoveredAt) }}
       </time>
       <div class="raid-stats">
+        <RecipeChanceChangedBadge v-if="recipe.chanceChange"
+          :changed-at="recipe.chanceChange.changedAt"
+          :confirmed="recipe.chanceChange.confirmed"
+          :show-label="showComparison" />
         <RaidCountBadge
           class="count"
           v-bind="raidCount"
@@ -17,7 +26,7 @@
       </div>
     </div>
 
-    <div class="combination" :class="{ grouped: groupedOutcomes.length > 0 }">
+    <div class="combination" :class="{ grouped: groupedOutcomeRows.length > 0, comparison: showComparison }">
       <div class="ingredients">
         <div v-for="([kind, tag, amount, , , variant], slot) in ingredients"
           :key="slot"
@@ -35,13 +44,22 @@
 
       <span class="operator equals">=</span>
 
-      <div v-if="groupedOutcomes.length > 0"
+      <div v-if="groupedOutcomeRows.length > 0"
         ref="result"
         class="outcomes nice-scrollbar"
         :class="{ 'has-results-tooltip': hasResultsTooltip }"
         v-results-tooltip:recipeCardResult="resultsTooltip">
-        <template v-for="outcome in groupedOutcomes" :key="JSON.stringify(outcome.rewards)">
-          <span class="outcome-chance mt-font">{{ formatOutcomeChance(outcome.outcomeRaids, outcome.totalRaids) }}</span>
+        <template v-for="{ outcome, comparison } in groupedOutcomeRows"
+          :key="JSON.stringify(outcome.rewards)">
+          <span v-if="comparison" class="outcome-chance compare-chance mt-font">
+            <span>{{ comparison.before }}</span>
+            <LongArrowRight class="next-arrow" />
+            <span class="after">{{ comparison.after }}</span>
+            <RecipeChanceDelta v-if="comparison.delta !== undefined" :value="comparison.delta" />
+          </span>
+          <span v-else class="outcome-chance mt-font">
+            {{ formatOutcomeChance(outcome.chance) }}
+          </span>
           <div v-if="outcome.rewards.length > 0" class="outcome-rewards">
             <GameResource v-for="([kind, tag, amount, , , variant], rewardIndex) in outcome.rewards"
               :key="rewardIndex"
@@ -77,7 +95,7 @@
         </div>
         <p v-else class="detail">Награда не распознана</p>
         <span v-if="individualStats.hasMultipleOutcomes" class="chance mt-font">
-          {{ formatOutcomeChance(recipe.outcomeRaids, recipe.totalRaids) }}
+          {{ formatOutcomeChance(recipe.chance) }}
         </span>
       </div>
     </div>
@@ -90,7 +108,13 @@ import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
-import { formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange } from '../utils/recipeFormatting'
+import { compareOutcomeChance } from '../sort/sortRecipes'
+import LongArrowRight from '../utils/long-arrow-right.svg'
+import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
+import RecipeChanceDelta from '../utils/RecipeChanceDelta.vue'
+import {
+  formatChanceChangeDate, formatChanceComparison, formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange,
+} from '../utils/recipeFormatting'
 import { vDiscovererTooltip, vOutcomeTooltip, vResultsTooltip } from './tooltips/recipeTooltips'
 import RecipeCardLink from './utils/RecipeCardLink.vue'
 
@@ -99,6 +123,7 @@ const props = defineProps<{
   ingredients: readonly RaidResource[]
   outcomes: readonly RaidRecipe[]
   grouped: boolean
+  compareChances?: boolean
   minDuration: number
   maxDuration: number
   resultOutcomes?: readonly RaidRecipe[]
@@ -110,11 +135,20 @@ const individualStats = computed(() => {
 })
 
 const durationLabel = computed(() => formatRaidDurationRange(props.minDuration, props.maxDuration))
+const showComparison = computed(() => props.compareChances && props.recipe.chanceChange !== undefined)
 
-const groupedOutcomes = computed(() => {
-  if (props.outcomes.length < 2) return []
+const groupedOutcomeRows = computed(() => {
+  const comparing = showComparison.value
+  if (!comparing && props.outcomes.length < 2) return []
 
-  return [...props.outcomes].sort((a, b) => b.outcomeRaids - a.outcomeRaids)
+  const outcomes = comparing
+    ? props.outcomes.toSorted((a, b) => (b.chanceChange?.after.raids ?? 0) - (a.chanceChange?.after.raids ?? 0))
+    : props.outcomes.toSorted(compareOutcomeChance)
+
+  return outcomes.map(outcome => {
+    const change = comparing ? outcome.chanceChange : undefined
+    return { outcome, comparison: change ? formatChanceComparison(change) : undefined }
+  })
 })
 
 const outcomeStats = computed(() => {
@@ -138,7 +172,7 @@ const result = useTemplateRef<HTMLElement>('result')
 const hasResultsTooltip = computed(() => (props.resultOutcomes?.length ?? 0) > 1)
 const resultsTooltip = computed(() => ({
   anchor: result.value,
-  current: groupedOutcomes.value.length > 0 ? undefined : props.recipe,
+  current: groupedOutcomeRows.value.length > 0 ? undefined : props.recipe,
   outcomes: props.resultOutcomes ?? [],
   raidCount: raidCount.value,
 }))
@@ -169,6 +203,27 @@ const discovererUrl = computed(() => {
     url('./recipe-pattern.png') center top / 100% auto no-repeat,
     theme.$card-gradient;
 
+  &:has(.comparison) {
+    container-type: inline-size;
+
+    .metadata,
+    .raid-stats {
+      flex-wrap: nowrap;
+    }
+
+    .change-date {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @container (max-width: 400px) {
+      :deep(.change-status) {
+        display: none;
+      }
+    }
+  }
+
   .metadata {
     display: flex;
     align-items: center;
@@ -178,7 +233,8 @@ const discovererUrl = computed(() => {
     color: var(--raccoon-text-secondary);
     font-size: 12px;
 
-    .discovery {
+    .discovery,
+    .change-date {
       white-space: nowrap;
 
       &.has-discoverer {
@@ -221,6 +277,58 @@ const discovererUrl = computed(() => {
 
         @media #{card.$large-single-card} {
           padding-inline-end: 20px;
+        }
+      }
+    }
+
+    &.comparison {
+      --ingredient-width: #{card.$slot-width};
+      --equals-width: 30px;
+
+      grid-template-columns: repeat(2, minmax(0, 1fr) card.$slot-gap) minmax(0, 1fr) var(--equals-width) fit-content(55%);
+      grid-template-areas: 'ingredients ingredients ingredients ingredients ingredients equals result';
+
+      @media #{card.$large-single-card} {
+        --ingredient-width: #{card.$large-slot-width};
+      }
+
+      .operator.equals {
+        // Знак занимает зазор от края ресурса в последнем слоте до колонки процентов.
+        --last-slot-width: calc(100% - var(--equals-width));
+        --ingredient-end: calc((var(--last-slot-width) + min(var(--last-slot-width), var(--ingredient-width))) / 2);
+
+        grid-column: 5 / result-start;
+        padding-inline: var(--ingredient-end) 0;
+        pointer-events: none;
+      }
+
+      .outcomes {
+        grid-template-columns: repeat(5, max-content) minmax(52px, 1fr);
+        grid-auto-rows: calc(100% / 3);
+        align-content: start;
+        column-gap: 4px;
+
+        .outcome-rewards {
+          content-visibility: visible;
+        }
+
+        .compare-chance {
+          display: grid;
+          grid-column: span 5;
+          grid-template-columns: subgrid;
+          align-items: center;
+          justify-self: stretch;
+          justify-items: end;
+
+          .next-arrow {
+            justify-self: center;
+            inline-size: .8em;
+            block-size: .8em;
+          }
+
+          .after {
+            color: var(--raccoon-text);
+          }
         }
       }
     }

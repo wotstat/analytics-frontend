@@ -11,8 +11,12 @@
           class="outcome"
           :class="{ current: row.current }">
           <tr v-for="(reward, index) in row.rewards" :key="index">
-            <td v-if="index === 0"
+            <RecipeChanceComparisonCells v-if="index === 0 && row.comparison"
+              :comparison="row.comparison"
+              :rowspan="row.rewards.length" />
+            <td v-else-if="index === 0"
               class="chance mt-font"
+              :colspan="hasComparison ? 4 : undefined"
               :rowspan="row.rewards.length">
               <span v-if="row.color"
                 class="marker"
@@ -49,6 +53,8 @@ import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
 import type { RaidResource } from '../../utils/recipesQuery'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
+import RecipeChanceComparisonCells from './RecipeChanceComparisonCells.vue'
+import type { formatChanceComparison } from './recipeFormatting'
 
 const props = defineProps<{
   title: string
@@ -57,11 +63,14 @@ const props = defineProps<{
     key: string
     rewards: readonly RaidResource[]
     chance: string
+    comparison?: ReturnType<typeof formatChanceComparison>
     duration?: string
     current?: boolean
     color?: string
   }[]
 }>()
+
+const hasComparison = computed(() => props.rows.some(row => row.comparison !== undefined))
 
 const displayRows = computed(() => props.rows.map(row => {
   const rewards = row.rewards.map(formatRecipeResource)
@@ -124,6 +133,8 @@ const displayRows = computed(() => props.rows.map(row => {
   }
 
   .current {
+    --recipe-comparison-accent: var(--raccoon-accent-text);
+
     background: #e9b38d14;
 
     .chance {

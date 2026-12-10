@@ -4,7 +4,7 @@ import type { RaidRecipe, RaidResource } from '../utils/recipesQuery'
 import { matchesResource, splitResourceSelection } from '../utils/resourceSelection'
 import { selectRecipesByMode, type RecipeMode } from './modes/recipeModes'
 import { equipmentRecipeGroups } from './modes/recommendedRecipes'
-import { comparePopularity, sortRecipes, type RecipeSort } from './sort/sortRecipes'
+import { compareOutcomeChance, comparePopularity, sortRecipes, type RecipeSort } from './sort/sortRecipes'
 
 type RecipeCardOptions = {
   ingredients: Readonly<Ref<IngredientSlots>>
@@ -56,7 +56,7 @@ export function useRecipeCards(
       else groups.set(recipe.recipeId, [recipe])
     }
 
-    for (const group of groups.values()) group.sort(comparePopularity)
+    for (const group of groups.values()) group.sort(compareOutcomeChance)
     return groups
   })
 

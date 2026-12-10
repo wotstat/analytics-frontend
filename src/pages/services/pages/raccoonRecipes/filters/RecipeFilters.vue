@@ -7,7 +7,7 @@
         <li><b>Случайные</b> - могут давать разные результаты из списка с определённым шансом</li>
       </ul>
       <i><a href="/install?preset=analytics" target="_blank" rel="noopener noreferrer">Установите мод </a> что бы
-        делиться своими рецептами на сайт</i>
+        делиться своими рецептами с сайтом</i>
     </section>
     <section class="filters">
       <div class="heading">
