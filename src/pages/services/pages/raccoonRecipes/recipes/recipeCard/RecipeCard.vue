@@ -22,6 +22,7 @@
           class="count"
           v-bind="raidCount"
           v-outcome-tooltip:recipeOutcomeCount="outcomeStats" />
+        <RecipeOpeningLimitBadge v-if="raidCount.isMastered" :recipe />
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>
@@ -107,6 +108,7 @@ import { computed, useTemplateRef } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
+import RecipeOpeningLimitBadge from '../openingLimitBadge/RecipeOpeningLimitBadge.vue'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
 import { compareOutcomeChance } from '../sort/sortRecipes'
 import LongArrowRight from '../utils/long-arrow-right.svg'
@@ -114,6 +116,7 @@ import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
 import RecipeChanceDelta from '../utils/RecipeChanceDelta.vue'
 import {
   formatChanceChangeDate, formatChanceComparison, formatDiscoveryDate, formatOutcomeChance, formatRaidDurationRange,
+  type RaidDurationPrecision,
 } from '../utils/recipeFormatting'
 import { vDiscovererTooltip, vOutcomeTooltip, vResultsTooltip } from './tooltips/recipeTooltips'
 import RecipeCardLink from './utils/RecipeCardLink.vue'
@@ -126,6 +129,7 @@ const props = defineProps<{
   compareChances?: boolean
   minDuration: number
   maxDuration: number
+  durationPrecision?: RaidDurationPrecision
   resultOutcomes?: readonly RaidRecipe[]
 }>()
 
@@ -134,7 +138,8 @@ const individualStats = computed(() => {
   return { isMastered, outcomeRaids, totalRaids, hasMultipleOutcomes: outcomeRaids < totalRaids }
 })
 
-const durationLabel = computed(() => formatRaidDurationRange(props.minDuration, props.maxDuration))
+const durationLabel = computed(() =>
+  formatRaidDurationRange(props.minDuration, props.maxDuration, props.durationPrecision))
 const showComparison = computed(() => props.compareChances && props.recipe.chanceChange !== undefined)
 
 const groupedOutcomeRows = computed(() => {

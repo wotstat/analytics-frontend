@@ -1,5 +1,9 @@
 import type { RecipeChanceChange, RecipeChanceSample } from '../../utils/recipesQuery'
 
+export type RaidDurationPrecision = 'seconds' | 'hours'
+
+const secondsPerHour = 3600
+
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -35,7 +39,7 @@ export function formatDiscoveryDate(date: Date) {
 
 export function formatRaidDuration(seconds: number) {
   const total = Math.round(seconds)
-  const hours = Math.floor(total / 3600)
+  const hours = Math.floor(total / secondsPerHour)
   const minutes = Math.floor(total / 60) % 60
   const remainder = total % 60
 
@@ -43,7 +47,17 @@ export function formatRaidDuration(seconds: number) {
   return parts.filter(Boolean).join(' ') || '0 с'
 }
 
-export function formatRaidDurationRange(minDuration: number, maxDuration: number) {
+export function formatRaidDurationRange(
+  minDuration: number,
+  maxDuration: number,
+  precision: RaidDurationPrecision = 'seconds',
+) {
+  if (precision === 'hours') {
+    const minHours = Math.round(minDuration / secondsPerHour)
+    const maxHours = Math.round(maxDuration / secondsPerHour)
+    return minHours === maxHours ? `${minHours} ч` : `${minHours}–${maxHours} ч`
+  }
+
   const min = formatRaidDuration(minDuration)
   const max = formatRaidDuration(maxDuration)
   return min === max ? min : `${min} – ${max}`

@@ -34,18 +34,12 @@ function formatCount(count: number) {
 </script>
 
 <style scoped lang="scss">
+@use '../../theme';
+
 .raid-count {
-  display: inline-flex;
-  align-items: center;
+  @include theme.raid-badge;
+
   gap: 4px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #714b3ba6;
-  color: var(--raccoon-text-secondary);
-  font-size: 12px;
-  font-weight: bold;
-  line-height: 1.5;
-  white-space: nowrap;
 
   .total {
     color: var(--raccoon-text-muted);

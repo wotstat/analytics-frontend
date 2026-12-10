@@ -12,7 +12,10 @@
         @click="copy(shareUrl)" />
     </template>
     <template v-if="isMastered || showIngredients" #header-content>
-      <RecipeMasteredBadge v-if="isMastered" />
+      <div v-if="isMastered && discovery" class="recipe-badges">
+        <RecipeMasteredBadge />
+        <RecipeOpeningLimitBadge :recipe="discovery" />
+      </div>
       <div v-if="showIngredients" class="ingredients">
         <template v-for="(ingredient, slot) in ingredients" :key="slot">
           <IngredientPlus v-if="slot > 0" class="ingredient-plus" />
@@ -155,6 +158,7 @@ import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import { verifiedSameRewardMinRaids } from '../modes/recipeModes'
+import RecipeOpeningLimitBadge from '../openingLimitBadge/RecipeOpeningLimitBadge.vue'
 import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
 import RecipeChanceComparisonCells from '../utils/RecipeChanceComparisonCells.vue'
 import RecipeMasteredBadge from '../utils/RecipeMasteredBadge.vue'
@@ -331,9 +335,13 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
         justify-self: end;
       }
 
-      .mastered-badge {
+      .recipe-badges {
         grid-area: 2 / 1 / auto / -1;
         justify-self: start;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 6px;
       }
 
       .ingredients {
@@ -364,7 +372,7 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
           font-size: 26px;
         }
 
-        .mastered-badge {
+        .recipe-badges {
           grid-column: 1;
         }
 
@@ -372,6 +380,18 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
           grid-area: 2 / 2 / auto / -1;
           padding: 4px 0;
           font-size: 12px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        &:has(.recipe-badges > .opening-limit) {
+          .recipe-badges {
+            grid-column: 1 / -1;
+          }
+
+          .copy-link {
+            grid-row: 3;
+          }
         }
       }
 

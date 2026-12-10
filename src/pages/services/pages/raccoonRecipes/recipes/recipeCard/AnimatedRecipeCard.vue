@@ -15,6 +15,7 @@
           :count="raidCount"
           :is-mastered
           v-outcome-tooltip:animatedRecipeCount="outcomeStats" />
+        <RecipeOpeningLimitBadge v-if="isMastered" :recipe="activeRecipe" />
         <strong class="mt-font">{{ durationLabel }}</strong>
       </div>
     </div>
@@ -43,9 +44,10 @@
 import { computed, ref, watch } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
 import type { RaidRecipe } from '../../utils/recipesQuery'
+import RecipeOpeningLimitBadge from '../openingLimitBadge/RecipeOpeningLimitBadge.vue'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
 import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
-import { formatRaidDurationRange } from '../utils/recipeFormatting'
+import { formatRaidDurationRange, type RaidDurationPrecision } from '../utils/recipeFormatting'
 import { vOutcomeTooltip } from './tooltips/recipeTooltips'
 import RecipeCardLink from './utils/RecipeCardLink.vue'
 
@@ -54,6 +56,7 @@ const props = defineProps<{
   variants: readonly RaidRecipe[]
   minDuration: number
   maxDuration: number
+  durationPrecision?: RaidDurationPrecision
   raidCount: number
   isMastered: boolean
   animationTick: number
@@ -67,7 +70,8 @@ const activeResources = computed(() => {
   if (!recipe) return []
   return [...recipe.ingredients, ...recipe.rewards]
 })
-const durationLabel = computed(() => formatRaidDurationRange(props.minDuration, props.maxDuration))
+const durationLabel = computed(() =>
+  formatRaidDurationRange(props.minDuration, props.maxDuration, props.durationPrecision ?? 'hours'))
 const outcomeStats = computed(() => ({
   isMastered: props.isMastered,
   outcomeRaids: props.raidCount,

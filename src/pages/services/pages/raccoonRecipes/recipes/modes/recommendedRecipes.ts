@@ -122,7 +122,7 @@ export function recommendationSection(recipe: RaidRecipe): RecommendationSection
   return manualSections.get(recipeKey({ ingredients: ingredients.map(identity), rewards: rewards.map(identity) }))
 }
 
-function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
+export function equipmentUpgradeTier({ ingredients, rewards }: RaidRecipe) {
   if (ingredients.length !== 3 || rewards.length !== 1) return
 
   const [rewardKind, rewardTag, rewardAmount, , , rewardVariant] = rewards[0]

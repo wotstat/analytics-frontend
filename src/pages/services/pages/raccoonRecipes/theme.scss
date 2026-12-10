@@ -6,6 +6,19 @@ $card-gradient: linear-gradient(180deg, #39251de8, #241a16f5);
 $placeholder: #c9b6a8;
 $text-shadow: #140b07;
 
+@mixin raid-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #714b3ba6;
+  color: var(--raccoon-text-secondary);
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 @mixin palette {
   --raccoon-text: #{$text};
   --raccoon-text-muted: #{$text-muted};

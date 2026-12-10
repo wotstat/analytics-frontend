@@ -1,7 +1,10 @@
 <template>
   <div class="recipe-list" :class="{ 'three-columns': threeColumns, 'compare-chances': compareChances }">
     <template v-for="card in cards" :key="card.key">
-      <AnimatedRecipeCard v-if="'animation' in card" v-bind="card.animation" :animation-tick />
+      <AnimatedRecipeCard v-if="'animation' in card"
+        v-bind="card.animation"
+        :animation-tick
+        :duration-precision />
       <RecipeCard v-else
         :recipe="card.recipe"
         :ingredients="card.ingredients"
@@ -10,6 +13,7 @@
         :compare-chances
         :min-duration="card.minDuration"
         :max-duration="card.maxDuration"
+        :duration-precision
         :result-outcomes="outcomesById.get(card.recipe.recipeId)" />
     </template>
   </div>
@@ -22,6 +26,7 @@ import type { RaidRecipe } from '../utils/recipesQuery'
 import AnimatedRecipeCard from './recipeCard/AnimatedRecipeCard.vue'
 import RecipeCard from './recipeCard/RecipeCard.vue'
 import type { RecipeListCard } from './useRecipeCards'
+import type { RaidDurationPrecision } from './utils/recipeFormatting'
 
 const props = defineProps<{
   cards: readonly RecipeListCard[]
@@ -29,6 +34,7 @@ const props = defineProps<{
   outcomesById: ReadonlyMap<string, readonly RaidRecipe[]>
   threeColumns?: boolean
   compareChances?: boolean
+  durationPrecision?: RaidDurationPrecision
 }>()
 
 const animationTick = ref(0)
