@@ -45,6 +45,8 @@ const recipeOpeningLimits = new Map<string, number | 'unlimited'>([
   ['3df1dcafe0866268', 5],
   ['1d9e7bfda9890e17', 5],
 
+  ['05a5b5646e32ddb3', 4],
+
   ['a1ca0380d2ea08b5', 'unlimited'],
   ['153771b84579240d', 'unlimited'],
 
