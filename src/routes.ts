@@ -76,7 +76,7 @@ const routes = [
       { path: 'maps', component: ServicesMaps, meta: { customTitle: 'Статистика карт' } },
       { path: 'mastery', component: Mastery, meta: { customTitle: 'Знаки классности' } },
       { path: 'marks', component: Marks, meta: { customTitle: 'Отметки на стволах' } },
-      { path: 'raccoon-recipes', component: RaccoonRecipes, meta: { customTitle: 'Рецепты Матраса', sitemap: false }, },
+      { path: 'raccoon-recipes', component: RaccoonRecipes, meta: { customTitle: 'Рецепты Матраса' } },
       {
         path: 'onslaught',
         component: asyncPage(() => loadOnslaught().then(module => module.Layout)),
