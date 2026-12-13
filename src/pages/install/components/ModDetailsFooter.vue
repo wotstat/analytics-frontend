@@ -2,26 +2,19 @@
   <div class="footer-info">
     <p>
       <span>{{ t(`author:${mod.tag}`) }}</span>
-      <span> • </span>
       <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name }}</a>
-      <span> • </span>
       <span v-if="!canUpdate">v{{ mod.version }} ({{ mod.date }})</span>
       <span v-else class="update-badge">
         Можно обновить
-        {{ installedVersion }}
-        <ArrowRight class="arrow-right" />
-        {{ mod.version }}
+        <span class="versions">
+          {{ installedVersion }}
+          <ArrowRight class="arrow-right" />
+          {{ mod.version }}
+        </span>
       </span>
 
-      <template v-if="!canUpdate && installedVersion">
-        <span> • </span>
-        <span class="already-installed">Установлен</span>
-      </template>
-
-      <template v-if="mod.support">
-        <span> • </span>
-        <span class="bold">{{ mod.support === 'mt-only' ? 'Только Lesta' : 'Только WG' }}</span>
-      </template>
+      <span v-if="!canUpdate && installedVersion" class="already-installed">Установлен</span>
+      <span v-if="mod.support" class="bold">{{ mod.support === 'mt-only' ? 'Только Lesta' : 'Только WG' }}</span>
     </p>
 
     <Download class="download" @click.stop="emit('download', $event, mod.tag)" />
@@ -55,11 +48,35 @@ const { t } = useI18n(i18n)
 <style lang="scss" scoped>
 .footer-info {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1em;
 
   p {
-    flex: 1;
+    flex: 1 1 6em;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    overflow-wrap: anywhere;
+    overflow: clip;
+
+    // В начале каждой строки разделитель оказывается за границей контейнера.
+    > * + * {
+      position: relative;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: -8px;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background-color: var(--font-color);
+      }
+    }
   }
 
   .download {
@@ -80,31 +97,34 @@ const { t } = useI18n(i18n)
 
   .update-badge,
   .already-installed {
-    padding: 0.2em 0.5em;
+    padding: 0.4em 0.5em;
     color: white;
-    border-radius: 5px;
+    border-radius: 1em;
     font-size: 0.8em;
     font-weight: bold;
     line-height: 1.2;
-    display: inline-flex;
-    align-items: center;
+    text-align: center;
+    text-box-edge: cap alphabetic;
+    text-box-trim: trim-both;
   }
 
   .update-badge {
-    background-color: #4a90e2;
+    background-color: rgb(27, 114, 255);
+
+    .versions {
+      display: inline-block;
+    }
 
     .arrow-right {
-      width: 12px;
-      height: 12px;
+      width: 1em;
+      height: 1em;
       fill: currentColor;
-      display: block;
-      margin: 0 0.2em;
-      margin-bottom: -1.5px;
+      vertical-align: -0.15em;
     }
   }
 
   .already-installed {
-    background-color: #2cb030;
+    background-color: rgb(18, 178, 69);
   }
 }
 </style>

@@ -240,9 +240,11 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
     .badge {
       background-color: rgb(27, 114, 255);
       color: #fff;
-      padding: 0.2em 0.5em;
+      padding: 0.35em 0.5em;
       font-size: 0.8em;
       line-height: 1.2;
+      text-box-edge: cap alphabetic;
+      text-box-trim: trim-both;
       border-radius: 50px;
       margin-right: 0.5em;
       box-shadow: 0 0 15px rgba(0, 0, 0, 0.8);

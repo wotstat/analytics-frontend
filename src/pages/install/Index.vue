@@ -221,6 +221,15 @@
               <td>
                 <p class="name">
                   {{ t(`name:${mod.tag}`) }}
+                  <span v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)" class="badge update">
+                    Обновление
+                    <span class="versions">
+                      {{ checkedMods.get(mod.tag) }}
+                      <ArrowRight class="arrow-right" />
+                      {{ mod.version }}
+                    </span>
+                  </span>
+                  <span v-else-if="checkedMods.get(mod.tag)" class="badge installed">Установлен</span>
                   <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
                     preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
                     preferredGameVendor == 'mt' && mod.support == 'wot-only')">
@@ -234,14 +243,6 @@
                     class="details-link"
                     @click.stop="openModDetails(mod.tag)">Подробнее…</button>
                 </p>
-
-                <div class="badge" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)">
-                  {{ checkedMods.get(mod.tag) }}
-                  <ArrowRight class="arrow-right" />
-                </div>
-                <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
-                  <CheckmarkShield class="checkmark-shield" />
-                </div>
               </td>
               <td v-if="group.showAuthor" class="author">{{ t(`author:${mod.tag}`) }}</td>
               <td class="version">{{ mod.version }}</td>
@@ -274,11 +275,15 @@
                     @update:model-value="toggleMod(mod.tag)"
                     @click.stop />
                   {{ t(`name:${mod.tag}`) }}
-                  <div class="badges">
-                    <div class="can-update" v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"></div>
-                    <div class="badge green" v-else-if="checkedMods.get(mod.tag)">
-                      <CheckmarkShield class="checkmark-shield" />
-                    </div>
+                  <div v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"
+                    class="badge can-update"
+                    v-tooltip:modStatus.top-float="`Доступно обновление ${checkedMods.get(mod.tag)} → ${mod.version}`">
+                    <ArrowRight />
+                  </div>
+                  <div v-else-if="checkedMods.get(mod.tag)"
+                    class="badge installed"
+                    v-tooltip:modStatus.top-float="`Установлена версия ${checkedMods.get(mod.tag)}`">
+                    <CheckmarkCircle />
                   </div>
                 </div>
                 <div class="separator"></div>
@@ -376,7 +381,7 @@ import Github from './assets/github.svg'
 import OpenExternal from './assets/open-external.svg'
 import Download from './assets/download.svg?component'
 import ArrowRight from './assets/arrow-right.svg'
-import CheckmarkShield from './assets/checkmark-shield.svg'
+import CheckmarkCircle from './assets/checkmark-circle.svg'
 import XIcon from '@/assets/icons/x.svg'
 
 import WidgetsMainScreen from './assets/mods/widgets-layer-main.webp'
@@ -837,12 +842,13 @@ onMounted(() => {
     flex-wrap: wrap;
 
     .badge {
-      padding: 0.2em 0.5em;
+      padding: 0.35em 0.5em;
       border-radius: 5px;
       font-size: 0.8em;
       font-weight: bold;
       line-height: 1.2;
-
+      text-box-edge: cap alphabetic;
+      text-box-trim: trim-both;
       white-space: nowrap;
 
       &.blue {
@@ -1211,16 +1217,6 @@ onMounted(() => {
           padding: 0.7em 0.5em;
           border-bottom: 1px solid transparent;
 
-          a,
-          .details-link {
-            color: #4a90e2;
-            text-decoration: none;
-
-            &:hover {
-              text-decoration: underline;
-            }
-          }
-
           .details-link {
             display: inline-block;
             font: inherit;
@@ -1245,41 +1241,6 @@ onMounted(() => {
           padding-right: 0;
           border-top-right-radius: 10px;
           border-bottom-right-radius: 10px;
-        }
-
-        .badge {
-          float: right;
-          padding: 0.2em 0.5em;
-          background-color: #4a90e2;
-          color: white;
-          border-radius: 5px;
-          margin-top: 0.2em;
-          font-size: 0.8em;
-          margin-left: 0.5em;
-          font-weight: bold;
-          line-height: 1.2;
-          display: flex;
-          align-items: center;
-
-
-          .arrow-right {
-            width: 12px;
-            height: 12px;
-            fill: currentColor;
-            display: block;
-            margin-bottom: -1.5px;
-          }
-
-          .checkmark-shield {
-            width: 15px;
-            height: 15px;
-            fill: currentColor;
-            display: block;
-          }
-
-          &.green {
-            background-color: rgb(18, 178, 69);
-          }
         }
 
         .download {
@@ -1307,16 +1268,42 @@ onMounted(() => {
       }
 
       .name {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 8px;
         font-size: 16px;
         font-weight: bold;
 
         .badge {
-          display: inline-flex;
-          float: none;
-          margin-top: 0;
+          padding: 0.4em 0.5em;
+          background-color: #4a90e2;
+          color: white;
+          border-radius: 999px;
           font-size: 0.7em;
-          vertical-align: middle;
+          line-height: 1.2;
+          text-align: center;
+          text-box-edge: cap alphabetic;
+          text-box-trim: trim-both;
+
+          &.installed {
+            background-color: rgb(18, 178, 69);
+          }
+
+          &.update {
+            background-color: rgb(27, 114, 255);
+          }
+        }
+
+        .versions {
           white-space: nowrap;
+
+          .arrow-right {
+            width: 1em;
+            height: 1em;
+            fill: currentColor;
+            vertical-align: -0.15em;
+          }
         }
       }
 
@@ -1388,39 +1375,26 @@ onMounted(() => {
               margin-right: 0.7em;
             }
 
-            .badges {
-              display: inline-flex;
-              align-items: center;
-              gap: 0.5em;
+            .badge {
               margin-left: auto;
+              padding: 0.2em 0.5em;
+              border-radius: 5px;
+              font-size: 0.8em;
+              color: white;
 
-              .badge {
-                padding: 0.2em 0.5em;
-                background-color: #4a90e2;
-                color: white;
-                border-radius: 5px;
-                font-size: 0.8em;
-                font-weight: bold;
-                line-height: 1.2;
-
-                &.green {
-                  background-color: rgb(18, 178, 69);
-                  color: white;
-                }
-
-                .checkmark-shield {
-                  width: 15px;
-                  height: 15px;
-                  fill: currentColor;
-                  display: block;
-                }
+              svg {
+                display: block;
+                width: 15px;
+                height: 15px;
               }
 
-              .can-update {
-                height: 8px;
-                width: 8px;
-                background-color: #4a90e2;
-                border-radius: 20px;
+              &.can-update {
+                background-color: rgb(27, 114, 255);
+                fill: currentColor;
+              }
+
+              &.installed {
+                background-color: rgb(18, 178, 69);
               }
             }
 
@@ -1565,6 +1539,18 @@ onMounted(() => {
       gap: 1em;
       align-items: flex-end;
     }
+  }
+}
+
+.other-mods table a,
+.other-mods .details-link,
+.markdown :deep(a),
+.footer-info :deep(a) {
+  color: #4a90e2;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 
