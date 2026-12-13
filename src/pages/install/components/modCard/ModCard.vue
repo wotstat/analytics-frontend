@@ -317,12 +317,11 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
         height: 20px;
         display: block;
         color: white;
-        transform: translateX(-2%);
-        scale: 0.65;
+        transform: translateX(-2%) scale(0.65);
         stroke-dasharray: 1;
         stroke-dashoffset: 1;
         opacity: 0;
-        transition: stroke-dashoffset 70ms ease-in, scale 70ms ease-in, opacity 60ms ease-in;
+        transition: stroke-dashoffset 70ms ease-in, transform 70ms ease-in, opacity 60ms ease-in;
       }
     }
 
@@ -334,11 +333,11 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
       .checkmark {
         stroke-dashoffset: 0;
-        scale: 1;
+        transform: translateX(-2%) scale(1);
         opacity: 1;
         transition:
           stroke-dashoffset 220ms cubic-bezier(0.36, 0, 0.24, 1),
-          scale 360ms cubic-bezier(0.3, 1.9, 0.5, 1),
+          transform 360ms cubic-bezier(0.3, 1.9, 0.5, 1),
           opacity 60ms ease-out;
       }
 
