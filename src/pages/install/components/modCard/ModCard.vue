@@ -129,6 +129,7 @@ $content-border: 2px;
 $image-border-radius: calc(15px - $content-border);
 $selection-transition: 300ms ease-out;
 $fill-transition: --install-mod-fill-radius $selection-transition;
+$button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
 .mod {
   --install-card-outline: inset 0 0 0 #{$content-border} var(--install-card-outline-color);
@@ -300,9 +301,8 @@ $fill-transition: --install-mod-fill-radius $selection-transition;
       display: flex;
       align-items: center;
       justify-content: center;
-
-
-      transition: filter 0.2s ease-out, border-color 0.2s ease-out;
+      box-shadow: 0 0 0 0 rgb(31 229 93 / 45%);
+      transition: $button-transition;
 
       &:hover {
         background-color: #25312b;
@@ -314,15 +314,30 @@ $fill-transition: --install-mod-fill-radius $selection-transition;
         width: 20px;
         height: 20px;
         display: block;
-        fill: rgb(255, 255, 255);
+        color: white;
         transform: translateX(-2%);
+        scale: 0.65;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
         opacity: 0;
+        transition: stroke-dashoffset 70ms ease-in, scale 70ms ease-in, opacity 60ms ease-in;
       }
     }
 
     &.checked {
+      button {
+        box-shadow: 0 0 6px 10px rgb(31 229 93 / 0%);
+        transition: $button-transition, box-shadow 380ms ease-out;
+      }
+
       .checkmark {
+        stroke-dashoffset: 0;
+        scale: 1;
         opacity: 1;
+        transition:
+          stroke-dashoffset 220ms cubic-bezier(0.36, 0, 0.24, 1),
+          scale 360ms cubic-bezier(0.3, 1.9, 0.5, 1),
+          opacity 60ms ease-out;
       }
 
       .line {
