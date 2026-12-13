@@ -129,7 +129,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>Собирается аналитические данные и отправляет их в базу данных WotStat.</p>
+          <p>Собирает аналитические данные и отправляет их в базу данных WotStat.</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.analytics')">v{{ version('wotstat.analytics') }}</div>
             <Download class="download" @click.stop="e => onClickDownload(e, 'wotstat.analytics')" />
@@ -190,7 +190,7 @@
           <colgroup>
             <col class="selection">
             <col>
-            <col class="author">
+            <col v-if="group.showAuthor" class="author">
             <col class="version">
             <col class="source">
             <col class="action">
@@ -198,7 +198,7 @@
           <thead>
             <tr>
               <th class="group-title" colspan="2">{{ group.title }}</th>
-              <th class="author">Автор</th>
+              <th v-if="group.showAuthor" class="author">Автор</th>
               <th class="version">Версия</th>
               <th>Источник</th>
               <th></th>
@@ -227,7 +227,7 @@
                     {{ mod.support == 'mt-only' ? 'Только Lesta' : 'Только WG' }}
                   </span>
                 </p>
-                <p>
+                <p class="description">
                   {{ t(`description:${mod.tag}`) }}
                   <button v-if="getModDetails(mod.tag)"
                     type="button"
@@ -243,7 +243,7 @@
                   <CheckmarkShield class="checkmark-shield" />
                 </div>
               </td>
-              <td class="author">{{ t(`author:${mod.tag}`) }}</td>
+              <td v-if="group.showAuthor" class="author">{{ t(`author:${mod.tag}`) }}</td>
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
@@ -487,11 +487,38 @@ const displayedModsList = computed<{
 
 })
 
-const serviceModTags = new Set(['izeberg.modssettingsapi', 'me.poliroid.modslistapi', 'net.openwg.gameface'])
+const wotstatModTags = [
+  'wotstat.analytics',
+  'wotstat.widgets',
+  'wotstat.positions',
+  // 'wotstat.map-viewer',
+  // 'wotstat.spotting-points',
+  // 'wotstat.vegetation',
+  'wotstat.lootbox-open-multiplier',
+]
+
+const serviceModTags = [
+  'izeberg.modssettingsapi',
+  'me.poliroid.modslistapi',
+  'net.openwg.gameface',
+  'wotstat.data-provider',
+]
 
 const displayedModGroups = computed(() => [
-  { title: 'От WotStat', mods: displayedModsList.value.filter(mod => !serviceModTags.has(mod.tag)) },
-  { title: 'Служебные', mods: displayedModsList.value.filter(mod => serviceModTags.has(mod.tag)) },
+  {
+    title: 'От WotStat',
+    showAuthor: false,
+    mods: wotstatModTags
+      .map(tag => displayedModsList.value.find(mod => mod.tag === tag))
+      .filter(mod => mod !== undefined),
+  },
+  {
+    title: 'Служебные',
+    showAuthor: true,
+    mods: serviceModTags
+      .map(tag => displayedModsList.value.find(mod => mod.tag === tag))
+      .filter(mod => mod !== undefined),
+  },
 ].filter(group => group.mods.length > 0))
 
 const selectedModInDetail = computed(() =>
@@ -1291,6 +1318,10 @@ onMounted(() => {
           vertical-align: middle;
           white-space: nowrap;
         }
+      }
+
+      .description {
+        color: #b8b8b8;
       }
 
       @media screen and (max-width: 800px) {

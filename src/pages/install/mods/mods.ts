@@ -25,9 +25,16 @@ export const widgetsMod: ModInfo = {
   source: { url: '', name: '' }
 }
 
+const sharedWotStatMods: ModInfo[] = [
+  { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
+  { tag: 'wotstat.vegetation', source: { url: 'https://github.com/wotstat/wotstat-vegetation', name: 'GitHub' } },
+  { tag: 'wotstat.spotting-points', source: { url: 'https://github.com/wotstat/wotstat-spotting-points', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
+  { tag: 'wotstat.map-viewer', source: { url: 'https://github.com/wotstat/wotstat-map-viewer', name: 'GitHub' } },
+]
+
 export const lestaMods: ModInfo[] = [
   { tag: 'wotstat.lootbox-open-multiplier', source: { url: 'https://github.com/wotstat/lootbox-open-multiplier', name: 'GitHub' }, required: ['net.openwg.gameface'] },
-  { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
+  ...sharedWotStatMods,
   { tag: 'izeberg.modssettingsapi', source: { url: 'https://github.com/IzeBerg/modssettingsapi', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
   { tag: 'me.poliroid.modslistapi', source: { url: 'https://gitlab.com/wot-public-mods/mods-list', name: 'GitLab' } },
   { tag: 'net.openwg.gameface', source: { url: 'https://gitlab.com/openwg/wot.gameface', name: 'GitLab' } },
@@ -35,7 +42,7 @@ export const lestaMods: ModInfo[] = [
 export const lestaModsMap = new Map<string, ModInfo>(lestaMods.map(mod => [mod.tag, mod]))
 
 export const wgMods: ModInfo[] = [
-  { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
+  ...sharedWotStatMods,
   { tag: 'izeberg.modssettingsapi', source: { url: 'https://github.com/IzeBerg/modssettingsapi', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
   { tag: 'me.poliroid.modslistapi', source: { url: 'https://gitlab.com/wot-public-mods/mods-list', name: 'GitLab' }, required: ['net.openwg.gameface'] },
   { tag: 'net.openwg.gameface', source: { url: 'https://gitlab.com/openwg/wot.gameface', name: 'GitLab' } },
