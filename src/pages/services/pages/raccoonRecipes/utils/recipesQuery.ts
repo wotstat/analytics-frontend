@@ -80,7 +80,7 @@ export const recipesQueryOptions = {
   cache: { ttl: 60 },
   proxyCache: true,
   format: 'JSONCompact',
-  settings: { max_execution_time: 10, max_rows_to_read: '100000' },
+  settings: { max_execution_time: 10 },
 } as const
 
 export function expandRaidRecipeGroups(groups: readonly RaidRecipeGroup[]): RaidRecipe[] {
