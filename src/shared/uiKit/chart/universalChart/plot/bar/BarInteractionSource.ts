@@ -17,7 +17,7 @@ export type BarContainsOptions = {
 }
 
 export type BarContainsGroupOptions = Pick<BarContainsOptions, 'groupGaps' | 'hitArea'>
-export type BarGeometryScope = 'group'
+export type BarGeometryScope = 'group' | 'category'
 export type BarRelation = 'group' | 'dataset'
 
 export type BarItemHit<TCategory = number, TBarDatum extends BarDatum = number> = InteractionHit<TBarDatum, 'bar-item', BarGeometryScope> & {
@@ -28,7 +28,7 @@ export type BarItemHit<TCategory = number, TBarDatum extends BarDatum = number> 
   readonly dataset: BarDataset<TBarDatum>
 }
 
-export type BarGroupHit<TCategory = number, TBarDatum extends BarDatum = number> = InteractionHit<readonly (TBarDatum | undefined)[], 'bar-group'> & {
+export type BarGroupHit<TCategory = number, TBarDatum extends BarDatum = number> = InteractionHit<readonly (TBarDatum | undefined)[], 'bar-group', 'category'> & {
   readonly categoryIndex: number
   readonly category: TCategory | undefined
 }
@@ -87,7 +87,7 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
       if (hitAreaContains(rect, hitPointer, effectiveHitArea)) found = item
     }
 
-    return found ? this.createHit(found, pointer) : null
+    return found ? this.createHit(found, pointer, space) : null
   }
 
   hitGroupAt(pointer: Point, groupGaps: BarGapPolicy, hitArea: BarHitArea, space: ChartSpace): BarGroupHit<TCategory, TBarDatum> | null {
@@ -126,7 +126,7 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
     return items
   }
 
-  createHit(item: BarLayoutItem<TBarDatum>, pointer: Point): BarItemHit<TCategory, TBarDatum> {
+  createHit(item: BarLayoutItem<TBarDatum>, pointer: Point, space: ChartSpace): BarItemHit<TCategory, TBarDatum> {
     const dataset = this.plot.datasets()[item.datasetIndex]
 
     return {
@@ -140,7 +140,11 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
         { sourceId: this.id, kind: 'group', key: item.categoryIndex },
       ],
       geometry: itemGeometry(item),
-      geometryFor: scope => scope === 'group' ? groupGeometry(item) : null,
+      geometryFor: scope => {
+        if (scope === 'group') return rectGeometry(item.groupRect)
+        if (scope === 'category') return rectGeometry(categoryRect(item.categoryIndex, item.groupRect, space))
+        return null
+      },
       distance: distanceToRect(item.rect, pointer),
       contains: rectContains(item.rect, pointer),
       targets: [item.target],
@@ -168,7 +172,10 @@ export class BarInteractionSource<TCategory = number, TBarDatum extends BarDatum
       identity: { sourceId: this.id, kind: 'group', key: categoryIndex },
       memberships: [],
       geometry: geometryFromRanges(anchor, [groupRect.minX, groupRect.maxX], yRange),
-      geometryFor: () => null,
+      geometryFor: scope => {
+        if (scope !== 'category') return null
+        return rectGeometry(categoryRect(categoryIndex, groupRect, space))
+      },
       distance: distanceToRect(groupRect, pointer),
       contains: rectContains(groupRect, pointer),
       targets: items.map(item => item.target),
@@ -239,7 +246,7 @@ class BarRelatedSelection<TCategory, TBarDatum extends BarDatum> extends Selecti
         ? this.source.groupItems(hit.categoryIndex, ctx.space)
         : this.source.datasetItems(hit.datasetIndex, ctx.space)
 
-      for (const item of items) hits.push(this.source.createHit(item, pointer.point))
+      for (const item of items) hits.push(this.source.createHit(item, pointer.point, ctx.space))
     }
 
     return hits
@@ -291,11 +298,10 @@ function itemGeometry<TBarDatum extends BarDatum>(item: BarLayoutItem<TBarDatum>
   return geometryFromRanges(anchor, [item.rect.minX, item.rect.maxX], [item.rect.minY, item.rect.maxY])
 }
 
-function groupGeometry<TBarDatum extends BarDatum>(item: BarLayoutItem<TBarDatum>): InteractionGeometry {
+function rectGeometry(rect: InteractionBounds): InteractionGeometry {
   const anchor = {
-    x: (item.groupRect.minX + item.groupRect.maxX) / 2,
-    y: (item.groupRect.minY + item.groupRect.maxY) / 2,
+    x: (rect.minX + rect.maxX) / 2,
+    y: (rect.minY + rect.maxY) / 2,
   }
-
-  return geometryFromRanges(anchor, [item.groupRect.minX, item.groupRect.maxX], [item.groupRect.minY, item.groupRect.maxY])
+  return geometryFromRanges(anchor, [rect.minX, rect.maxX], [rect.minY, rect.maxY])
 }

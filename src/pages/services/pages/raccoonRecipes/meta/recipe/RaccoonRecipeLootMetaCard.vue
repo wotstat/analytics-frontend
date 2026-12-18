@@ -68,7 +68,7 @@ const remainingOutcomes = computed(() => outcomeCount.value - visibleOutcomes.va
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 
 .loot-card {
   @include theme.palette;

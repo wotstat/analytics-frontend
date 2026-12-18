@@ -1,5 +1,8 @@
 <template>
-  <DefineBackground :component="RaccoonRecipesBackground" placement="page" />
+  <DefineBackground
+    :component="RaccoonRecipesBackground"
+    background-key="raccoon-recipes"
+    placement="page" />
 
   <div class="raccoon-recipes-body">
     <RecipeFilters
@@ -52,14 +55,7 @@
     </template>
   </div>
 
-  <RecipeDetailsModal
-    :display="recipeId !== undefined"
-    :outcomes="selectedOutcomes"
-    :loading="!listedOutcomes && linkedRecipe.status === loading"
-    :failed="!listedOutcomes && isErrorStatus(linkedRecipe.status)"
-    :region="params.region.value"
-    :share-url
-    @close="closeRecipe" />
+  <RecipeDetailsModal v-bind="recipeDetails" @close="closeRecipe" />
 
   <section class="data-source divider">
     <h5>Источник данных</h5>
@@ -78,8 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
 import { isErrorStatus, loading, queryComputed, success } from '@/db'
 import { usePageMeta } from '@/meta/pageMeta'
 import { DISCORD_URL } from '@/shared/external/externalUrl'
@@ -89,18 +84,17 @@ import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { closeTooltip, displayedTooltips } from '@/shared/uiKit/tooltip/tooltip'
 import RaccoonRecipesBackground from './background/RaccoonRecipesBackground.vue'
 import RecipeFilters from './filters/RecipeFilters.vue'
-import type { IngredientSlots } from './filters/matchIngredients'
 import { getFilterOption, recipeFilterOptions } from './filters/recipeFilterOptions'
 import { recipeMetaTags, summarizeRecipe } from './meta/utils/recipeMetaData'
-import { recipeParams } from './recipeParams'
+import { recipeParams, useIngredientSlots } from './utils/recipeParams'
 import RecipeCardGrid from './recipes/RecipeCardGrid.vue'
 import RecipeRebalanceNotice from './recipes/RecipeRebalanceNotice.vue'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
-import { compareOutcomeChance } from './recipes/sort/sortRecipes'
+import { useRecipeDetails, useRecipeRoute } from './recipes/recipeDetails/useRecipeDetails'
 import { useRecipeCards } from './recipes/useRecipeCards'
-import { recipeModeQueryKey, recipeQueryKey, readRecipeId } from './utils/recipeUrl'
+import { recipeModeQueryKey } from './utils/recipeUrl'
 import {
   expandRaidRecipeGroups, recipeFilterResourcesQuery, recipeGroupsQuery, recipesQueryOptions,
   type RaidRecipeGroup, type RecipeFilterResource,
@@ -109,7 +103,7 @@ import {
 const recipePageSize = 50
 const recipeShiftPageSize = 300
 
-const { params, patch, flush } = useQueryStorage(recipeParams, { history: 'push' })
+const { params } = useQueryStorage(recipeParams, { history: 'push' })
 const {
   rewards: storedRewards,
   mode: recipeMode,
@@ -119,10 +113,7 @@ const {
 const compareChances = computed(() => recipeMode.value === 'changed')
 const effectiveGrouping = computed(() => compareChances.value || groupSimilar.value)
 
-const selectedIngredients = computed({
-  get: (): IngredientSlots => [params.ingredient1.value, params.ingredient2.value, params.ingredient3.value],
-  set: ([ingredient1, ingredient2, ingredient3]) => { patch({ ingredient1, ingredient2, ingredient3 }) },
-})
+const selectedIngredients = useIngredientSlots()
 
 const recipeGroups = queryComputed<RaidRecipeGroup>(() =>
   recipeGroupsQuery(params.region.value, recipeMode.value), recipesQueryOptions)
@@ -156,42 +147,15 @@ const { cards: recipeCards, outcomesById } = useRecipeCards(() => recipes.value,
   sort,
 })
 
-const route = useRoute()
-const router = useRouter()
-const catalogLocation = computed(() => {
-  const { [recipeQueryKey]: _, ...query } = route.query
-  return { path: route.path, query }
-})
-const catalogUrl = computed(() => router.resolve(catalogLocation.value).fullPath)
+const { recipeId, catalogLocation, catalogUrl, closeRecipe } = useRecipeRoute()
 const changedRecipesLocation = computed(() => ({
   ...catalogLocation.value,
   query: { ...catalogLocation.value.query, [recipeModeQueryKey]: 'changed' },
 }))
-const recipeId = computed(() => readRecipeId(route.query[recipeQueryKey]))
 const listedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? ''))
-const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
-  const id = recipeId.value
-  return id === undefined || listedOutcomes.value ? null : recipeGroupsQuery(params.region.value, { recipeId: id })
-}, recipesQueryOptions)
-const selectedOutcomes = computed(() => {
-  if (listedOutcomes.value) return listedOutcomes.value
-  const groups = linkedRecipe.value.data.filter(group => group.recipeId === recipeId.value && group.region === params.region.value)
-  return expandRaidRecipeGroups(groups).sort(compareOutcomeChance)
-})
-const recipeMeta = computed(() => summarizeRecipe(selectedOutcomes.value))
+const recipeDetails = useRecipeDetails(recipeId, params.region, listedOutcomes)
+const recipeMeta = computed(() => summarizeRecipe(recipeDetails.value.outcomes))
 usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
-
-onActivated(() => {
-  // Открытый рецепт задаёт ссылка, даже если queryStorage запомнил предыдущий.
-  if (!route.query[recipeQueryKey]) patch({ recipe: undefined }, { history: 'replace' })
-})
-
-const shareUrl = computed(() => {
-  const region = params.region.value
-  const query = { [recipeQueryKey]: recipeId.value, region: region === 'RU' ? undefined : region }
-  const { href } = router.resolve({ path: route.path, query })
-  return new URL(href, window.location.origin).href
-})
 
 watch(recipeId, id => {
   if (id === undefined) return
@@ -199,12 +163,6 @@ watch(recipeId, id => {
     if (tooltip.trigger.closest('.recipe-list')) closeTooltip(group)
   }
 })
-
-async function closeRecipe() {
-  if (router.options.history.state.back === catalogUrl.value) return router.back()
-  patch({ recipe: undefined }, { history: 'replace' })
-  await flush('recipe')
-}
 
 const recipeLimit = ref(recipePageSize)
 const visibleRecipes = computed(() => recipeCards.value.slice(0, recipeLimit.value))
@@ -220,8 +178,8 @@ function loadMoreRecipes(event: MouseEvent) {
 </script>
 
 <style scoped lang="scss">
-@use './theme';
-@use './layout';
+@use './utils/theme';
+@use './utils/layout';
 @use '../statistics/shared/statisticsDataSource.scss';
 
 .divider,
@@ -316,7 +274,7 @@ function loadMoreRecipes(event: MouseEvent) {
 </style>
 
 <style lang="scss">
-@use './theme';
+@use './utils/theme';
 
 .raccoon-recipes-tooltip {
   @include theme.palette;
@@ -340,7 +298,7 @@ function loadMoreRecipes(event: MouseEvent) {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-height) - 2 * var(--content-page-margin));
-  color: #fff7ec;
+  color: theme.$title;
 
   .mobile-menu .indicator {
     background-color: #e9b38d17;

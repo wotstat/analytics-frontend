@@ -1,7 +1,7 @@
 import { defineMetaDefinition, everyMinutes } from '@/meta/utils'
 import { readQueryParams } from '@/shared/uiKit/queryStorage/utils/queryParamUtils'
 import { recipeQueryKey, recipeRegionParam, readRecipeId } from '../../utils/recipeUrl'
-import { catalogMeta, isRecipesPage } from '../meta-definition'
+import { isRecipesPage, recipesPageMeta, researchPage } from '../meta-definition'
 import { recipeMetaTags } from '../utils/recipeMetaData'
 import RaccoonRecipeMetaCard from './RaccoonRecipeMetaCard.vue'
 import { recipeMetaContext, recipeMetaKey } from './recipeMetaContext'
@@ -11,7 +11,7 @@ const recipeIdFromUrl = (url: URL) => readRecipeId(url.searchParams.get(recipeQu
 function findRecipe(url: URL, recipes: Awaited<ReturnType<typeof recipeMetaContext.load>> | undefined) {
   const id = recipeIdFromUrl(url)
   if (!id) return undefined
-  const { region } = readQueryParams({ region: recipeRegionParam }, url)
+  const region = researchPage(url) ? 'RU' : readQueryParams({ region: recipeRegionParam }, url).region
   return recipes?.get(recipeMetaKey(region, id))
 }
 
@@ -32,9 +32,12 @@ export const raccoonRecipeMeta = defineMetaDefinition({
   ],
   meta: (url, { recipes }) => {
     const recipe = findRecipe(url, recipes)
-    return recipe ? recipeMetaTags(recipe) : catalogMeta
+    return recipe ? recipeMetaTags(recipe) : recipesPageMeta(url)
   },
-  props: (url, { recipes }) => ({ recipe: findRecipe(url, recipes) ?? null }),
-  revisionKey: (url, { recipes }) => findRecipe(url, recipes) ? everyMinutes(1) : 'catalog',
+  props: (url, { recipes }) => {
+    const recipe = findRecipe(url, recipes) ?? null
+    return { recipe, research: recipe ? null : researchPage(url) }
+  },
+  revisionKey: (url, { recipes }) => findRecipe(url, recipes) ? everyMinutes(1) : researchPage(url) ?? 'catalog',
   cache: { htmlSeconds: 10, imageSeconds: 60 },
 })

@@ -27,6 +27,7 @@
               :variant="ingredient.variant"
               :quantity-label="ingredient.quantity"
               center-quantity
+              center-picture
               hide-vehicle-name />
             <span class="name mt-font">{{ ingredient.label || 'Неизвестный ингредиент' }}</span>
           </div>
@@ -63,10 +64,10 @@
                 <DeltaIcon width="14" height="14" />
               </span>
             </button>
-            <OptionButtons v-if="showResultsView"
+            <RecipeSegmentedControl v-if="showResultsView"
               v-model="resultsView"
               :options="resultsViews"
-              class="results-view" />
+              compact />
           </div>
         </div>
         <RecipeRewardList v-if="hasSingleOutcome"
@@ -149,9 +150,9 @@ import { isLiveRegion, type QueryRegion } from '@/shared/game/domain/region/regi
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import LabelButton from '@/shared/ui/modalWindow/buttons/LabelButton.vue'
-import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import type { TextTooltipValue } from '@/shared/uiKit/tooltip/types'
 import DeltaIcon from '@/pages/services/pages/statistics/maps/metrics/delta.svg'
+import RecipeSegmentedControl from '../../utils/RecipeSegmentedControl.vue'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
 import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
@@ -277,7 +278,7 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
 </script>
 
 <style lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 
 @mixin modal-padding($inset) {
   $scrollbar-inset: 6px;
@@ -589,29 +590,6 @@ $details-divider: #e9b38d22;
 
     &.active .delta-icon {
       background: var(--raccoon-accent);
-    }
-  }
-
-  .results-view {
-    --option-buttons-gap: 2px;
-    --option-buttons-wrap: nowrap;
-    --option-button-height: 24px;
-    --option-button-padding: 0 7px;
-    --option-button-font-size: 12px;
-
-    padding: 2px;
-    border: 1px solid #8254387a;
-    border-radius: 7px;
-    background: #1b1411a6;
-
-    :deep(.option) {
-      background: transparent;
-      color: var(--raccoon-text-muted);
-
-      &.active {
-        background: var(--raccoon-accent);
-        color: var(--raccoon-text);
-      }
     }
   }
 

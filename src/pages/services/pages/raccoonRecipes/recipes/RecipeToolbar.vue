@@ -1,7 +1,7 @@
 <template>
   <div class="recipe-toolbar">
     <h2>Рецепты</h2>
-    <OptionButtons
+    <RecipeSegmentedControl
       v-model="mode"
       :options="recipeModes"
       class="recipe-modes"
@@ -14,7 +14,7 @@
         v-tooltip:recipeMode="{ text: recipeModeDetails[option].description, class: 'raccoon-recipes-tooltip' }">
         {{ recipeModeDetails[option].label }}
       </span>
-    </OptionButtons>
+    </RecipeSegmentedControl>
     <span class="count" :class="{ 'is-hidden': count === undefined }">
       Всего: {{ count?.toLocaleString('ru-RU') }}
     </span>
@@ -63,8 +63,8 @@
 import { popoverViewportOffset } from '@/pages/shared/header/useAdditionalHeaderHeight'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
-import OptionButtons from '@/shared/uiKit/selection/OptionButtons.vue'
 import { defineTooltip } from '@/shared/uiKit/tooltip/tooltip'
+import RecipeSegmentedControl from '../utils/RecipeSegmentedControl.vue'
 import RaidCountBadge from './raidCountBadge/RaidCountBadge.vue'
 import { recipeModes, verifiedMixedRewardMinRaids, verifiedSameRewardMinRaids, type RecipeMode } from './modes/recipeModes'
 import { recipeSortOptions, type RecipeSort } from './sort/sortRecipes'
@@ -100,7 +100,7 @@ const recipeModeDetails = {
 </script>
 
 <style scoped lang="scss">
-@use '../theme';
+@use '../utils/theme';
 
 :global(#context-menu-root .raccoon-recipes-sort-menu) {
   --accent-color: #{theme.$accent};
@@ -135,25 +135,7 @@ const recipeModeDetails = {
   }
 
   .recipe-modes {
-    --option-buttons-gap: 2px;
-    --option-button-height: 26px;
     --option-button-padding: 0;
-    --option-button-font-size: 13px;
-
-    padding: 2px;
-    border-radius: 7px;
-    background: #1b1411a6;
-    border: 1px solid #8254387a;
-
-    :deep(.option) {
-      background: transparent;
-      color: var(--raccoon-text-muted);
-
-      &.active {
-        background: var(--raccoon-accent);
-        color: var(--raccoon-text);
-      }
-    }
 
     .mode-label {
       display: grid;

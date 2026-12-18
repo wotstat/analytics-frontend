@@ -41,6 +41,7 @@
                 :amount="option.amount"
                 :quantity-label="option.quantityLabel"
                 :center-quantity="option.centerQuantity"
+                :center-picture="index !== rewardSlot"
                 :hide-vehicle-name="slot.compact"
                 :show-name-tooltip="Boolean(option.resource.description)"
                 :fallback-label="option.resource.label" />
@@ -105,6 +106,7 @@
               :amount="tile.amount"
               :quantity-label="tile.quantityLabel"
               :center-quantity="tile.amount === undefined"
+              :center-picture="activeSlot !== rewardSlot"
               :fallback-label="resource.label" />
             <CrossIcon v-if="tileSelected(tile, resource, true)" class="exclusion-mark" />
             <img v-else-if="tileSelected(tile, resource)"
@@ -139,11 +141,11 @@ import SelectionCheck from './selection-check.png'
 
 const props = defineProps<{
   ingredientOptions: RecipeFilterOptions
-  rewardOptions: RecipeFilterOptions
-  emptyRewardsLabel: string
+  rewardOptions?: RecipeFilterOptions
+  emptyRewardsLabel?: string
 }>()
 const ingredients = defineModel<IngredientSlots>('ingredients', { required: true })
-const rewards = defineModel<Set<string>>('rewards', { required: true })
+const rewards = defineModel<Set<string>>('rewards', { default: () => new Set<string>() })
 const emit = defineEmits<{ slotClick: [] }>()
 
 const previewLimit = 4
@@ -159,8 +161,13 @@ const activeOptions = computed(() => slots.value[activeSlot.value].options)
 const activeTitle = computed(() => activeSlot.value === rewardSlot ? 'Результат' : `Ингредиент ${activeSlot.value + 1}`)
 const visibleSections = computed(() => filterOptionSections(activeOptions.value, search.value))
 
-const slots = computed(() => [...ingredients.value, rewards.value].map((value, index) => {
-  const options = index === rewardSlot ? props.rewardOptions : props.ingredientOptions
+const slots = computed(() => {
+  const result = ingredients.value.map(value => createSlot(value, props.ingredientOptions))
+  if (props.rewardOptions) result.push(createSlot(rewards.value, props.rewardOptions))
+  return result
+})
+
+function createSlot(value: Set<string>, options: RecipeFilterOptions) {
   const selected = [...value]
     .map(key => getFilterOption(options, key))
     .filter(option => option !== undefined)
@@ -183,7 +190,7 @@ const slots = computed(() => [...ingredients.value, rewards.value].map((value, i
   })
 
   return { options, value, preview, compact }
-}))
+}
 
 watch([activeSlot, search], () => {
   const scroll = choices.value?.parentElement
@@ -259,20 +266,23 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </script>
 
 <style scoped lang="scss">
-@use '../theme';
-@use '../layout';
+@use '../utils/theme';
+@use '../utils/layout';
 
 .recipe-filter {
+  --operator-width: 10px;
+
   display: grid;
   grid-column: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 1fr);
+  // Сохраняем размер ячеек каталога, даже когда нет фильтра награды.
+  grid-template-columns: repeat(3, minmax(0, 1fr) var(--operator-width)) minmax(0, 1fr);
   align-items: center;
   gap: 3px;
   width: 100%;
   max-width: 624px;
 
   .operator {
-    width: 10px;
+    width: 100%;
     aspect-ratio: 1;
     color: var(--raccoon-text-muted);
   }
@@ -436,11 +446,8 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
   }
 
   @media (min-width: 480px) {
+    --operator-width: 13px;
     gap: 5px;
-
-    .operator {
-      width: 13px;
-    }
 
     .slot {
       padding: 4px;
@@ -456,11 +463,8 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
   }
 
   @media (min-width: layout.$two-column-layout) {
+    --operator-width: 16px;
     gap: 8px;
-
-    .operator {
-      width: 16px;
-    }
 
     .slot {
       padding: 6px;
@@ -612,7 +616,7 @@ function toggleTile(tile: FilterResourceTile, resource: FilterResource, excluded
 </style>
 
 <style lang="scss">
-@use '../theme';
+@use '../utils/theme';
 
 .recipe-filter-panel {
   $background: #302019;

@@ -14,7 +14,6 @@ import CompareVersions from './pages/services/pages/archive/mt36.1/Index.vue'
 import Coverage from './pages/infographics/pages/Coverage.vue'
 import Lootbox from './pages/infographics/pages/lootbox/Index.vue'
 import Install from './pages/install/Index.vue'
-import RaccoonRecipes from './pages/services/pages/raccoonRecipes/Index.vue'
 import { asyncPage } from './pages/shared/asyncPage'
 import { debugRoutes } from './pages/debug/routes'
 import { setupQueryStorage } from './shared/uiKit/queryStorage/useQueryStorage'
@@ -33,6 +32,7 @@ declare module 'vue-router' {
   }
 }
 
+const loadRaccoonRecipes = () => import('./pages/services/pages/raccoonRecipes/raccoonRecipes')
 const loadOnslaught = () => import('./pages/services/pages/onslaught/onslaught')
 
 const onslaughtGeneral = {
@@ -76,7 +76,14 @@ const routes = [
       { path: 'maps', component: ServicesMaps, meta: { customTitle: 'Статистика карт' } },
       { path: 'mastery', component: Mastery, meta: { customTitle: 'Знаки классности' } },
       { path: 'marks', component: Marks, meta: { customTitle: 'Отметки на стволах' } },
-      { path: 'raccoon-recipes', component: RaccoonRecipes, meta: { customTitle: 'Рецепты Матраса' } },
+      {
+        path: 'raccoon-recipes',
+        children: [
+          { path: '', component: asyncPage(() => loadRaccoonRecipes().then(module => module.Recipes)), meta: { customTitle: 'Рецепты Матраса' } },
+          { path: 'series', component: asyncPage(() => loadRaccoonRecipes().then(module => module.Research)), props: { series: true }, meta: { customTitle: 'Закрываем серии' } },
+          { path: 'search', component: asyncPage(() => loadRaccoonRecipes().then(module => module.Research)), props: { series: false }, meta: { customTitle: 'Ищем награды' } },
+        ]
+      },
       {
         path: 'onslaught',
         component: asyncPage(() => loadOnslaught().then(module => module.Layout)),

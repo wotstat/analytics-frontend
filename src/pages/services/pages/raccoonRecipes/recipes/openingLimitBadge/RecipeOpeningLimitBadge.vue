@@ -25,7 +25,7 @@ const tooltipText = computed(() => limit.value === 'unlimited'
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 
 .opening-limit {
   @include theme.raid-badge;

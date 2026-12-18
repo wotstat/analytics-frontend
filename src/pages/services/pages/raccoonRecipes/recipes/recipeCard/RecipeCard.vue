@@ -37,9 +37,10 @@
             :kind
             :variant
             :amount
+            center-picture
             show-name-tooltip
             :fallback-label="tag" />
-          <span v-if="slot < ingredients.length - 1" class="operator plus">+</span>
+          <IngredientPlus v-if="slot < ingredients.length - 1" class="operator plus" />
         </div>
       </div>
 
@@ -107,6 +108,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { accountLink } from '@/shared/game/domain/wot'
 import GameResource from '../../resources/GameResource.vue'
+import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe, RaidResource } from '../../utils/recipesQuery'
 import RecipeOpeningLimitBadge from '../openingLimitBadge/RecipeOpeningLimitBadge.vue'
 import RaidCountBadge from '../raidCountBadge/RaidCountBadge.vue'
@@ -191,7 +193,7 @@ const discovererUrl = computed(() => {
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 @use './cardLayout' as card;
 
 .recipe {
@@ -369,7 +371,10 @@ const discovererUrl = computed(() => {
         position: absolute;
         inset-block: 0;
         inset-inline-end: -(card.$slot-gap);
+        margin-block: auto;
+        padding: 0;
         width: card.$slot-gap;
+        height: card.$slot-gap;
       }
 
       &.equals {

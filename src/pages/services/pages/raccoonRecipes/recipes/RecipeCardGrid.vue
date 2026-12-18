@@ -48,7 +48,7 @@ watch(
 </script>
 
 <style scoped lang="scss">
-@use '../layout';
+@use '../utils/layout';
 @use './recipeCard/cardLayout' as card;
 
 .recipe-list {

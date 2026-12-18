@@ -31,7 +31,7 @@ const items = computed(() => [...props.ingredients, ...(props.rewards ?? [])])
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 
 .recipe-combination {
   $icon-height: var(--recipe-combination-icon-height, 96px);

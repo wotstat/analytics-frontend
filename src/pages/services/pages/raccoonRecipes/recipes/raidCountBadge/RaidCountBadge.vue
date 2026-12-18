@@ -34,7 +34,7 @@ function formatCount(count: number) {
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 
 .raid-count {
   @include theme.raid-badge;

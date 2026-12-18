@@ -8,7 +8,7 @@
     v-resource-tooltip:recipeCardResource="tooltip">
     <span v-if="resource.icon || resource.vehicleName"
       class="picture"
-      :class="{ layered: resource.overlay }">
+      :class="{ layered: resource.overlay, centered: centerPicture }">
       <img v-if="resource.isEquipmentFilter"
         :src="resource.icon"
         :alt="resource.label"
@@ -53,6 +53,7 @@ const props = defineProps<{
   amount?: string | number
   quantityLabel?: string
   centerQuantity?: boolean
+  centerPicture?: boolean
   showNameTooltip?: boolean
   hideVehicleName?: boolean
   vehicleImageSize?: 'preview' | 'shop'
@@ -72,7 +73,7 @@ const tooltip = computed(() => ({
 </script>
 
 <style scoped lang="scss">
-@use '../theme';
+@use '../utils/theme';
 
 .resource {
   display: grid;
@@ -99,7 +100,7 @@ const tooltip = computed(() => ({
     width: 100%;
     height: 100%;
 
-    &:has(+ .quantity, ~ .vehicle-name) {
+    &:not(.centered):has(+ .quantity, ~ .vehicle-name) {
       translate: 0 var(--resource-picture-offset, -3px);
     }
 
@@ -313,6 +314,10 @@ const tooltip = computed(() => ({
 
   &.center-quantity .quantity {
     justify-self: center;
+  }
+
+  &:not(.center-quantity) .picture.centered + .quantity {
+    transform: translate(-0.3em, -0.25em);
   }
 
   &:has(.equipment-filter-icon) {

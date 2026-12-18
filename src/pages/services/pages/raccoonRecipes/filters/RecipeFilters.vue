@@ -54,28 +54,10 @@ onDeactivated(() => filterTip.value?.hide())
 </script>
 
 <style scoped lang="scss">
-@use '../layout';
+@use '../utils/layout';
 
 .raccoon-recipes-filters {
-  position: relative;
-  display: grid;
-  align-items: start;
-  row-gap: 20px;
-  margin-bottom: 18px;
-  margin-top: 20px;
-
-  .raccoon {
-    position: absolute;
-    top: -58px;
-    right: 28px;
-    width: 60px;
-    scale: 1.1;
-    transform-origin: center bottom;
-
-    @media (width > layout.$sidebar-layout) {
-      scale: 1.2;
-    }
-  }
+  @include layout.filter-layout;
 
   .info {
     grid-column: 1;
@@ -94,8 +76,6 @@ onDeactivated(() => filterTip.value?.hide())
   }
 
   .filters {
-    grid-column: 1;
-
     .heading {
       --tip-background-color: var(--raccoon-border);
 
@@ -108,22 +88,6 @@ onDeactivated(() => filterTip.value?.hide())
         margin: 0;
         font-size: 17px;
       }
-    }
-  }
-
-  @media (min-width: layout.$two-column-layout) {
-    grid-template-columns: minmax(0, 1fr) min(31%, 315px);
-    column-gap: 24px;
-
-    .raccoon {
-      grid-column: 2 / 3;
-      grid-row: 1 / 3;
-      inset: 0;
-      width: min(100%, 300px);
-      height: 100%;
-      margin-inline: auto;
-      container: raccoon / size;
-      transform-origin: center;
     }
   }
 }

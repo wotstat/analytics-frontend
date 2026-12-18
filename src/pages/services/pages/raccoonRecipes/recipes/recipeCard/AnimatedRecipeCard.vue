@@ -32,6 +32,7 @@
             :tag
             :variant
             :amount
+            :center-picture="slot < activeRecipe.ingredients.length"
             show-name-tooltip
             :fallback-label="tag" />
         </Transition>
@@ -85,7 +86,7 @@ watch(() => props.animationTick, () => {
 </script>
 
 <style scoped lang="scss">
-@use '../../theme';
+@use '../../utils/theme';
 @use './cardLayout' as card;
 
 .animated-recipe {

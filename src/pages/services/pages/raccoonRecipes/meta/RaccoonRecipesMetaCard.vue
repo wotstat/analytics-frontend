@@ -8,13 +8,14 @@
     <template #background>
       <MetaCardBackground class="scene" palette="copper">
         <img :src="background" class="backdrop" alt="">
-        <img :src="raccoon" class="raccoon" alt="Енот Матрас">
+        <img :src="research ? raccoonWithGift : raccoon" class="raccoon" alt="Енот Матрас">
       </MetaCardBackground>
     </template>
 
     <template #content>
       <div class="overview">
-        <h2>{{ recipe ? 'Рецепт' : 'Рецепты' }}<br>Енота Матраса</h2>
+        <h2 v-if="research">Ищем рецепты<br><span>вместе</span></h2>
+        <h2 v-else>{{ recipe ? 'Рецепт' : 'Рецепты' }}<br>Енота Матраса</h2>
         <template v-if="recipe">
           <RecipeMetaStats class="stats" :recipe />
           <RecipeMetaCombination
@@ -23,17 +24,21 @@
             :rewards="recipe.outcomes[0].rewards" />
         </template>
         <template v-else>
-          <p>Ингредиенты и награды за походы</p>
+          <p v-if="research === 'series'">Какой ингредиент закроет серию?</p>
+          <p v-else-if="research === 'search'">Что Матрас принесёт из похода?</p>
+          <p v-else>Ингредиенты и награды за походы</p>
           <div class="demo">
             <template v-for="({ icon, name, amount }, index) in demoIngredients" :key="name">
               <span v-if="index > 0">+</span>
-              <div class="ingredient">
+              <span v-if="research === 'series' && index === 2" class="unknown">?</span>
+              <div v-else class="ingredient">
                 <img :src="icon" :alt="name">
                 <span class="amount mt-font">{{ amount }}</span>
               </div>
             </template>
             <span class="equal">=</span>
-            <img :src="container" alt="Новогодний контейнер">
+            <span v-if="research === 'search'" class="unknown">?</span>
+            <img v-else :src="container" alt="Новогодний контейнер">
           </div>
         </template>
       </div>
@@ -51,11 +56,16 @@ import bonds from '../resources/ingredients/crystal.png'
 import freeXP from '../resources/ingredients/freeXP.png'
 import container from '../resources/rewards/ny_2027_big.png'
 import raccoon from '../filters/mascot/raid.webp'
+import raccoonWithGift from '../filters/mascot/rewards.webp'
 import RecipeMetaCombination from './utils/RecipeMetaCombination.vue'
 import RecipeMetaStats from './utils/RecipeMetaStats.vue'
 import type { RecipeMetaData } from './utils/recipeMetaData'
 
-defineProps<{ recipe?: RecipeMetaData | null, context?: RenderContext }>()
+defineProps<{
+  recipe?: RecipeMetaData | null
+  research?: 'series' | 'search' | null
+  context?: RenderContext
+}>()
 
 const demoIngredients = [
   { icon: credits, name: 'Серебро', amount: '10 000' },
@@ -65,7 +75,7 @@ const demoIngredients = [
 </script>
 
 <style scoped lang="scss">
-@use '../theme';
+@use '../utils/theme';
 
 .raccoon-card {
   @include theme.palette;
@@ -107,6 +117,10 @@ const demoIngredients = [
     color: var(--raccoon-text);
     font-size: 76px;
     line-height: 1.02;
+
+    span {
+      color: var(--raccoon-accent-text);
+    }
   }
 
   p {
@@ -150,6 +164,12 @@ const demoIngredients = [
 
     .equal {
       margin-right: 18px;
+    }
+
+    .unknown {
+      color: var(--raccoon-accent-text);
+      font-size: 68px;
+      text-shadow: 0 0 22px #ffae5366;
     }
 
     .ingredient {
