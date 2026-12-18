@@ -1,0 +1,37 @@
+@use '../../statistics/shared/statisticsDataSource';
+@use './theme';
+
+.data-source {
+  border-color: #e9b38d29;
+  color: theme.$text-muted;
+
+  h5,
+  h6 {
+    color: theme.$title;
+  }
+}
+
+.recipe-invite {
+  max-inline-size: 80ch;
+  margin: 32px auto 24px;
+  color: var(--raccoon-text);
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+
+  a {
+    overflow-wrap: anywhere;
+  }
+}
+
+.data-source a,
+.recipe-invite a {
+  color: var(--raccoon-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+
+  &:hover {
+    color: var(--raccoon-text);
+  }
+}

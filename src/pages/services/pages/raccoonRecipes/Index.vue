@@ -42,7 +42,7 @@
         @click="loadMoreRecipes">
         Загрузить ещё {{ Math.min(recipePageSize, remainingRecipes) }}
       </button>
-      <p v-if="recipeMode === 'recommended'" class="recommendation-invite">
+      <p v-if="recipeMode === 'recommended'" class="recipe-invite">
         <a href="/install?preset=analytics" target="_blank" rel="noopener noreferrer">Установите мод</a> чтобы
         автоматически делиться результатами своих походов.
         <br>
@@ -180,7 +180,7 @@ function loadMoreRecipes(event: MouseEvent) {
 <style scoped lang="scss">
 @use './utils/theme';
 @use './utils/layout';
-@use '../statistics/shared/statisticsDataSource.scss';
+@use './utils/footer';
 
 .divider,
 :deep(.divider),
@@ -191,25 +191,6 @@ function loadMoreRecipes(event: MouseEvent) {
 
 .raccoon-recipes-body :deep(.recipe-caption) {
   color: #ddd0c5;
-}
-
-.data-source {
-  color: theme.$text-muted;
-
-  h5,
-  h6 {
-    color: #fff7ec;
-  }
-
-  a {
-    color: var(--raccoon-accent-text);
-    text-decoration: underline;
-    text-underline-offset: 0.14em;
-
-    &:hover {
-      color: var(--raccoon-text);
-    }
-  }
 }
 
 .raccoon-recipes-body {
@@ -232,27 +213,6 @@ function loadMoreRecipes(event: MouseEvent) {
 
   &:hover {
     background-color: var(--raccoon-surface-hover);
-  }
-}
-
-.recommendation-invite {
-  max-inline-size: 80ch;
-  margin: 32px auto 24px;
-  color: var(--raccoon-text);
-  font-size: 14px;
-  line-height: 1.25;
-  text-align: center;
-  text-wrap: balance;
-
-  a {
-    color: var(--raccoon-accent-text);
-    overflow-wrap: anywhere;
-    text-decoration: underline;
-    text-underline-offset: 0.14em;
-
-    &:hover {
-      color: var(--raccoon-text);
-    }
   }
 }
 

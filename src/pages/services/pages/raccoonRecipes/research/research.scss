@@ -1,14 +1,16 @@
 @use '../utils/theme';
 @use '../utils/layout';
+@use '../utils/footer';
 
 .research {
   @include theme.palette;
 
+  padding-bottom: 32px;
   color: var(--raccoon-text);
   font-size: 15px;
   line-height: 1.4;
 
-  p, h2, :deep(h3) { margin: 0; }
+  h2, :deep(h3) { margin: 0; }
 
   h2 { font-size: 19px; }
 
@@ -131,7 +133,7 @@ section > .heading {
   }
 }
 
-.hint, footer {
+.hint {
   color: var(--raccoon-text-muted);
   font-size: 14px;
 }
@@ -160,14 +162,6 @@ section > .heading {
 }
 
 .empty { padding-block: 30px; text-align: center; }
-
-footer {
-  border-top: 1px solid #e9b38d29;
-  margin-top: 36px;
-  padding-top: 12px;
-  p + p { margin-top: 8px; }
-  a { color: var(--raccoon-accent-text); text-decoration: underline; }
-}
 
 @media (max-width: 600px) {
   .intro { font-size: 14px; }
