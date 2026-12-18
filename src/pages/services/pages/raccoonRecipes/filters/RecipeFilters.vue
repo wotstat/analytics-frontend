@@ -6,8 +6,7 @@
         <li><b>Гарантированные</b> - всегда дают один и тот же результат</li>
         <li><b>Случайные</b> - могут давать разные результаты из списка с определённым шансом</li>
       </ul>
-      <i><a href="/install?preset=analytics" target="_blank" rel="noopener noreferrer">Установите мод </a> что бы
-        делиться своими рецептами с сайтом</i>
+      <RecipeInstallNotice />
     </section>
     <section class="filters">
       <div class="heading">
@@ -34,6 +33,7 @@
 <script setup lang="ts">
 import { onActivated, onDeactivated, useTemplateRef } from 'vue'
 import TipBubbleText from '@/shared/ui/tipBubble/TipBubbleText.vue'
+import RecipeInstallNotice from '../utils/RecipeInstallNotice.vue'
 import RecipeFilterSlots from './RecipeFilterSlots.vue'
 import RaccoonMascot from './mascot/RaccoonMascot.vue'
 import type { IngredientSlots } from './matchIngredients'
@@ -67,11 +67,6 @@ onDeactivated(() => filterTip.value?.hide())
     ul {
       margin: 10px;
       padding-left: 25px;
-    }
-
-    a {
-      color: var(--raccoon-accent-text);
-      text-decoration: underline;
     }
   }
 

@@ -17,6 +17,7 @@
             <p>Выберите награду и попробуйте один из рецептов.</p>
             <p>Шансы рассчитаны по похожим походам и могут отличаться в игре.</p>
           </template>
+          <RecipeInstallNotice />
         </div>
       </div>
       <section class="filters">
@@ -164,6 +165,7 @@ import { isErrorStatus, loading, LONG_CACHE, queryComputed, success } from '@/db
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
+import RecipeInstallNotice from '../utils/RecipeInstallNotice.vue'
 import RecipeSegmentedControl from '../utils/RecipeSegmentedControl.vue'
 import RaccoonRecipesBackground from '../background/RaccoonRecipesBackground.vue'
 import RaccoonMascot from '../filters/mascot/RaccoonMascot.vue'
