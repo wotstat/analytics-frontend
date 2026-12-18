@@ -8,29 +8,40 @@
       <div>
         <DiscoveryProgress v-if="showProgress" :index :total />
         <div class="description">
-          <strong>Откроем все рецепты вместе!</strong>
-          <template v-if="series">
-            <p>Выберите любой непроверенный вариант и отправьте Матраса в поход.</p>
-            <p>В серии меняется только третий ингредиент.</p>
-          </template>
-          <template v-else>
-            <p>Выберите награду и попробуйте один из рецептов.</p>
-            <p>Шансы рассчитаны по похожим походам и могут отличаться в игре.</p>
-          </template>
+          <p v-if="series">
+            Отправьте Матраса в поход по непроверенному рецепту.
+            В каждой серии меняется только третий ингредиент.
+          </p>
+          <p v-else>
+            Выберите награду и попробуйте один из рецептов.
+            Шансы рассчитаны по похожим походам и могут отличаться в игре.
+          </p>
           <RecipeInstallNotice />
         </div>
       </div>
-      <section class="filters">
-        <h2>Ингредиенты</h2>
-        <RecipeFilterSlots v-model:ingredients="slots" :ingredient-options />
-        <div class="exclusions">
-          <Checkbox v-model="noGold" accent-color="var(--raccoon-border)">Без золота</Checkbox>
-          <Checkbox v-model="noBonds" accent-color="var(--raccoon-border)">Без бон</Checkbox>
-          <Checkbox v-model="noFragment" accent-color="var(--raccoon-border)">
-            Без фрагментов<span> контейнера</span>
-          </Checkbox>
+      <div class="filters">
+        <div class="controls">
+          <button type="button" class="toggle" @click="ingredientsOpen = !ingredientsOpen">
+            Ингредиенты
+            <span v-if="filledSlots">{{ filledSlots }}/{{ slots.length }}</span>
+            <DropdownArrow :expanded="ingredientsOpen" />
+          </button>
+          <div class="exclusions">
+            <Checkbox v-model="noGold" accent-color="var(--raccoon-border)">Без золота</Checkbox>
+            <Checkbox v-model="noBonds" accent-color="var(--raccoon-border)">Без бон</Checkbox>
+            <Checkbox v-model="noFragment" accent-color="var(--raccoon-border)">
+              Без фрагментов<span> контейнера</span>
+            </Checkbox>
+          </div>
         </div>
-      </section>
+        <Transition name="expand">
+          <div v-show="ingredientsOpen" class="slots">
+            <div class="slots-content">
+              <RecipeFilterSlots v-model:ingredients="slots" :ingredient-options />
+            </div>
+          </div>
+        </Transition>
+      </div>
       <RaccoonMascot class="raccoon" />
     </div>
 
@@ -164,6 +175,7 @@ import { useLocalStorage } from '@vueuse/core'
 import { isErrorStatus, loading, LONG_CACHE, queryComputed, success } from '@/db'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import PageLoader from '@/shared/ui/loaders/pageLoader/PageLoader.vue'
+import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
 import DefineBackground from '@/shared/uiKit/pageBackground/DefineBackground.vue'
 import RecipeInstallNotice from '../utils/RecipeInstallNotice.vue'
 import RecipeSegmentedControl from '../utils/RecipeSegmentedControl.vue'
@@ -203,6 +215,8 @@ const total = parts.length * (parts.length + 1) * (parts.length + 2) / 6
 const modeLabels = { mastered: 'С освоенными', open: 'Все открытые', closed: 'Закрытые' }
 const { mode, goal, noGold, noBonds, noFragment } = useResearchParams(props.series)
 const slots = useIngredientSlots()
+const ingredientsOpen = ref(false)
+const filledSlots = computed(() => slots.value.filter(slot => slot.size).length)
 const ingredientOptions = recipeFilterOptions([], 'ingredients')
 
 const sectionIds = Object.keys(sections) as Section[]

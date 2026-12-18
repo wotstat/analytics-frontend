@@ -19,6 +19,8 @@
 
 .intro {
   @include layout.filter-layout;
+  row-gap: 12px;
+  margin-bottom: 12px;
 
   @media (min-width: layout.$two-column-layout) {
     .raccoon {
@@ -28,37 +30,56 @@
 
   .description {
     max-width: 624px;
-    font-size: 16px;
     line-height: 1.5;
     color: var(--raccoon-text-secondary);
     text-wrap: pretty;
-
-    strong {
-      display: block;
-      margin-bottom: 4px;
-      color: var(--raccoon-text);
-    }
   }
 }
 
-.filters h2 {
-  margin-bottom: 12px;
-  font-size: 17px;
+.filters {
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    color: var(--raccoon-accent-text);
+    font-size: 14px;
+
+    &:hover { color: var(--raccoon-text); }
+  }
+
+  .slots {
+    display: grid;
+    grid-template-rows: 1fr;
+    margin-top: 12px;
+
+    .slots-content { min-height: 0; }
+  }
+
+  .expand-enter-active, .expand-leave-active {
+    overflow: clip;
+    transition: grid-template-rows 200ms ease, margin-top 200ms ease, opacity 160ms ease;
+  }
+
+  .expand-enter-from, .expand-leave-to {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    opacity: 0;
+  }
 }
 
-.exclusions {
+.controls, .exclusions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0 16px;
-  margin-top: 16px;
 
   .checkbox { color: var(--raccoon-text-muted); }
 }
 
 .toolbar {
   container: toolbar / inline-size;
-  margin-block: 16px;
+  margin-bottom: 16px;
 }
 
 .goals {
