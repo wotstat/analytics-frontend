@@ -168,6 +168,7 @@ function toggleSection(id: string, mobile: boolean) {
     align-items: center;
     gap: 8px;
     width: 100%;
+    color: #fff;
     font: inherit;
     font-weight: 600;
     text-align: left;
@@ -186,13 +187,7 @@ function toggleSection(id: string, mobile: boolean) {
       margin: 2px 0 0 12px;
       border-left: 1px solid #ffffff26;
       padding-left: 6px;
-      color: #b7babd;
-
-      @media (hover: hover) {
-        a:hover {
-          color: var(--font-color);
-        }
-      }
+      color: #ffffffbf;
     }
 
     .router-link-exact-active {
