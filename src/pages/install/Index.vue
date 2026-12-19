@@ -103,7 +103,7 @@
         ref="widgetsModCard">
         <template #info>
           <div class="header">
-            <h5>Виджеты</h5>
+            <h5>{{ t('name:wotstat.widgets') }}</h5>
             <a href="https://github.com/wotstat/wotstat-widgets" target="_blank" class="circle" @click.stop>
               <Github class="github" />
             </a>
@@ -124,7 +124,7 @@
         ref="analyticsModCard">
         <template #info>
           <div class="header">
-            <h5>Аналитика</h5>
+            <h5>{{ t('name:wotstat.analytics') }}</h5>
             <a href="https://github.com/wotstat/wotstat-analytics" target="_blank" class="circle" @click.stop>
               <Github class="github" />
             </a>
@@ -146,7 +146,7 @@
           <div class="header">
             <h5>
               <a :href="POSITIONS_URL" target="_blank" rel="noopener noreferrer" @click.stop>
-                Позиции
+                {{ t('name:wotstat.positions') }}
                 <OpenExternal class="open-external" />
               </a>
             </h5>
@@ -360,8 +360,12 @@
       :vendor="archiveDownload.vendor"
       @close="archiveDownload = null" />
 
-    <InstallMods v-if="installPopupShown" @close="installPopupShown = false" :mods="targetInstallMods"
-      :install-mod="installMod" :vendor="preferredGameVendor == 'unknown' ? 'mt' : preferredGameVendor" />
+    <InstallMods v-if="installPopupShown"
+      :mods="targetInstallMods"
+      :mods-path="gameInfo?.modsPath"
+      :install-mod="installMod"
+      :vendor="preferredGameVendor == 'unknown' ? 'mt' : preferredGameVendor"
+      @close="installPopupShown = false" />
 
     <SelectFolderError v-if="selectFolderErrorRootHandle" :handle="selectFolderErrorRootHandle"
       @close="selectFolderErrorRootHandle = null" />

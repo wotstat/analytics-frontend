@@ -1,5 +1,8 @@
 {
   "ru": {
+    "name:wotstat.widgets": "Виджеты",
+    "name:wotstat.analytics": "Аналитика",
+    "name:wotstat.positions": "Позиции",
     "name:wotstat.lootbox-open-multiplier": "Множитель лутбоксов",
     "name:wotstat.data-provider": "Data Provider",
     "name:wotstat.vegetation": "Колижены растительности",

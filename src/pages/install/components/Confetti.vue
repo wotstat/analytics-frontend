@@ -14,11 +14,7 @@ const confetti = ref<Confetti.CreateTypes | null>(null)
 onMounted(() => {
   if (!canvas.value) return
 
-  confetti.value = Confetti.create(canvas.value, {
-    resize: true,
-    useWorker: true
-  })
-
+  confetti.value = Confetti.create(canvas.value, { resize: true })
 })
 
 defineExpose({

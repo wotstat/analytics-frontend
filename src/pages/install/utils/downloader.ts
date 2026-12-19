@@ -1,81 +1,85 @@
 import { INSTALL_URL } from '@/shared/external/externalUrl'
 import { getModFile } from '../mods/mods'
 import { ref } from 'vue'
-import { GameVendor } from '@/shared/game/domain/wot'
+import type { GameVendor } from '@/shared/game/domain/wot'
 
-type State = { type: 'begin' } |
+type ModDownload = {
+  tag: string
+  filename: string
+  url: string
+  hash: string
+  version: string
+}
+
+export type DownloadedMod = ModDownload & { blob: Blob }
+
+type DownloadState = { type: 'begin' } |
 { type: 'downloading', mod: string, index: number, total: number } |
 { type: 'error', error: string } |
 { type: 'aborted' } |
-{ type: 'done', mods: { filename: string, blob: Blob }[] };
+{ type: 'done', mods: DownloadedMod[] }
 
+function getDownload(tag: string, vendor: GameVendor): ModDownload | undefined {
+  const file = getModFile(tag, vendor)
+  if (!file) return
 
-function getModsUrls(tags: string[], vendor: GameVendor) {
-  return tags
-    .map(tag => getModFile(tag, vendor)?.url)
-    .filter(t => t !== undefined)
-    .map(t => `${INSTALL_URL}/${t}`)
+  // Расширение в filename может отличаться от расширения в URL для выбранной игры.
+  const filename = file.url.split('/').pop() || file.filename
+  return { tag, filename, url: `${INSTALL_URL}/${file.url}`, hash: file.hash, version: file.version }
 }
 
-export function download(tags: string[], vendor: GameVendor) {
+async function downloadFile(url: string, signal: AbortSignal) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, { signal })
+      if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
+      return await response.blob()
+    } catch (error) {
+      if (signal.aborted || attempt >= 6) throw error
+    }
+  }
+}
 
-  const currentState = ref<State>({ type: 'begin' })
-
-  const urls = getModsUrls(tags, vendor)
-
-  console.log('Downloading mods:', urls)
-
+export function download(
+  tags: string[],
+  vendor: GameVendor,
+  onFailure?: (tag: string, file: ModDownload | undefined, error: unknown) => void
+) {
+  const status = ref<DownloadState>({ type: 'begin' })
   const controller = new AbortController()
-  const mods: { filename: string, blob: Blob }[] = []
+  const files = tags.map(tag => {
+    const file = getDownload(tag, vendor)
+    if (!file) onFailure?.(tag, undefined, new Error('В каталоге нет файла для выбранной игры.'))
+    return file
+  }).filter(file => file !== undefined)
 
   controller.signal.addEventListener('abort', () => {
-    currentState.value = { type: 'aborted' }
-    console.log('Download aborted')
+    status.value = { type: 'aborted' }
   })
 
-  async function download() {
-
-    let errorsCount = 0
-
-    for (let i = 0; i < urls.length; i++) {
+  async function run() {
+    const mods: DownloadedMod[] = []
+    for (const [index, file] of files.entries()) {
       if (controller.signal.aborted) return
 
-      currentState.value = { type: 'downloading', mod: urls[i], index: i, total: urls.length }
-
       try {
-        const response = await fetch(urls[i], { signal: controller.signal })
-
-        if (!response.ok) throw new Error(`Failed to download mod ${i + 1}: ${response.status} ${response.statusText}`)
-
-        const blob = await response.blob()
-        mods.push({ filename: urls[i].split('/').pop() || '', blob })
-
+        status.value = { type: 'downloading', mod: file.filename, index, total: files.length }
+        const blob = await downloadFile(file.url, controller.signal)
+        mods.push({ ...file, blob })
       } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-          currentState.value = { type: 'aborted' }
-          console.log('Download aborted by user')
+        if (controller.signal.aborted) return
+        if (!onFailure) {
+          status.value = { type: 'error', error: String(error) }
           return
         }
 
-        if (errorsCount > 5) {
-          currentState.value = { type: 'error', error: error instanceof Error ? error.message : `${error}` }
-          console.error('Too many errors, aborting download')
-          return
-        }
-
-        errorsCount++
-        i--
-        console.warn(`Error downloading mod ${i + 1}:`, error)
-        continue
+        onFailure(file.tag, file, error)
       }
     }
 
-    currentState.value = { type: 'done', mods }
-    console.log(`Download complete, ${mods.length} mods downloaded`)
+    if (!controller.signal.aborted) status.value = { type: 'done', mods }
   }
 
-  download()
-
-
-  return { status: currentState, abortController: controller }
+  run()
+  return { status, abortController: controller }
 }

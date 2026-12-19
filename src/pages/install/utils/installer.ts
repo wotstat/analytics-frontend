@@ -1,7 +1,8 @@
 import { GameVendor } from '@/shared/game/domain/wot'
 import { useEventListener } from '@vueuse/core'
 import { get, set, del } from 'idb-keyval'
-import { ref, shallowRef, watch } from 'vue'
+import { ref, shallowRef, triggerRef, watch } from 'vue'
+import type { DownloadedMod } from './downloader'
 
 const DIRECTORY_KEY = 'MOD_INSTALLER_DIRECTORY_HANDLE'
 
@@ -51,6 +52,64 @@ function parseModName(name: string) {
   }
 }
 
+async function sha256(file: Blob) {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function findModFile(directory: FileSystemDirectoryHandle, filename: string) {
+  try {
+    return await directory.getFileHandle(filename)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return
+    throw error
+  }
+}
+
+async function removeIncompleteMod(directory: FileSystemDirectoryHandle, mod: DownloadedMod, wasMissing: boolean) {
+  // Браузер может создать пустой файл, даже если получение дескриптора завершилось ошибкой.
+  const handle = await findModFile(directory, mod.filename)
+  if (!handle) return
+
+  const file = await handle.getFile()
+  if (file.size === 0 || (wasMissing && await sha256(file) !== mod.hash)) {
+    await directory.removeEntry(mod.filename)
+  }
+}
+
+export class ModVerificationError extends Error {}
+
+async function writeAndVerifyMod(directory: FileSystemDirectoryHandle, mod: DownloadedMod) {
+  const { filename, hash, blob } = mod
+  let wasMissing = false
+  let writable: FileSystemWritableFileStream | undefined
+  try {
+    if (!blob.size) throw new ModVerificationError('Скачанный файл пуст.')
+    if (await sha256(blob) !== hash) throw new ModVerificationError('Скачанный файл отличается от файла в каталоге.')
+
+    const existing = await findModFile(directory, filename)
+    if (existing && await sha256(await existing.getFile()) === hash) return
+
+    wasMissing = !existing
+    const handle = existing ?? await directory.getFileHandle(filename, { create: true })
+    writable = await handle.createWritable()
+    await writable.write(blob)
+    await writable.close()
+    writable = undefined
+
+    const installed = await handle.getFile()
+    if (await sha256(installed) !== hash) throw new ModVerificationError('Файл на диске отличается от скачанного.')
+  } catch (error) {
+    await writable?.abort().catch(() => {})
+    try {
+      await removeIncompleteMod(directory, mod, wasMissing)
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Не удалось удалить неполный файл мода.')
+    }
+    throw error
+  }
+}
+
 async function getGameInfo(directoryHandle: FileSystemDirectoryHandle) {
   const files = new Map(await fromAsync(directoryHandle.entries()))
 
@@ -94,16 +153,13 @@ async function getGameInfo(directoryHandle: FileSystemDirectoryHandle) {
     let handle = directoryHandle
     for (const element of modsPath.split('/')) handle = await handle.getDirectoryHandle(element)
 
-    const entries = await fromAsync(handle.values())
-    const mods = entries
-      .filter(e => e.kind === 'file' && e.name.endsWith(modExtension))
-      .map(e => e.name)
-
-    for (const mod of mods) {
-      const parsed = parseModName(mod)
+    for await (const entry of handle.values()) {
+      if (entry.kind !== 'file' || !entry.name.endsWith(modExtension)) continue
+      const parsed = parseModName(entry.name)
       if (!parsed) continue
 
-      modsSet.add(parsed.nameTag)
+      const file = await entry.getFile().catch(() => undefined)
+      if (file?.size) modsSet.add(parsed.nameTag)
     }
 
   } catch (error) { }
@@ -133,7 +189,9 @@ async function getAllMods(mods: FileSystemDirectoryHandle) {
           continue
         }
 
-        const file = await entry.getFile()
+        const file = await entry.getFile().catch(() => undefined)
+        if (!file?.size) continue
+
         installedMods.set(`${path}/${name}`, {
           tag: parsed.nameTag,
           nameVersion: parsed.nameVersion,
@@ -355,19 +413,22 @@ export function useInstaller(detailedCheckMods: string[]) {
   })
 
 
-  async function installMod(filename: string, mod: Blob) {
+  async function installMod(mod: DownloadedMod) {
     const modsHandle = await getModsHandleCached()
-    if (!modsHandle) throw new Error('Failed to get mods directory handle')
+    if (!modsHandle) throw new Error('Нет доступа к папке модов.')
 
-    const writable = await (await modsHandle.getFileHandle(filename, { create: true })).createWritable()
-    await writable.write(mod)
-    await writable.close()
+    await writeAndVerifyMod(modsHandle, mod)
 
-    const parsed = parseModName(filename)
-    if (parsed) {
-      gameInfo.value?.modsSet.add(parsed.nameTag)
-      const version = (await checkModsVersion(modsHandle, [parsed.nameTag])).get(parsed.nameTag)
-      if (version) checkedMods.value.set(parsed.nameTag, version)
+    const parsed = parseModName(mod.filename)
+    if (!parsed) return
+
+    gameInfo.value?.modsSet.add(parsed.nameTag)
+    triggerRef(gameInfo)
+
+    const currentVersion = checkedMods.value.get(parsed.nameTag)
+    if (!currentVersion || dotSeparatedCompare(currentVersion, mod.version) < 0) {
+      checkedMods.value.set(parsed.nameTag, mod.version)
+      triggerRef(checkedMods)
     }
   }
 

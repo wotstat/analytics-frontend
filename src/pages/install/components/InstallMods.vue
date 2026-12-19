@@ -1,148 +1,152 @@
 <template>
-  <PopupWindow @close="onClose" v-if="visible">
-    <div class="main">
+  <ModalWindow
+    :display="visible"
+    :title="reportTitle"
+    :hide-close-button="!finished"
+    class="install-popup"
+    :class="{ compact: !showReport }"
+    @close="onClose"
+    @after-close="emit('close')">
+    <img :src="Tada1Src" class="fetch-only">
+    <img :src="Tada2Src" class="fetch-only">
 
-      <img :src="Tada1Src" class="fetch-only">
-      <img :src="Tada2Src" class="fetch-only">
-
-      <div class="content downloading" v-if="status.type === 'downloading'">
-        <h1>Загружаю модификации</h1>
-        <div class="progress">
-          <div class="bar" :style="{ width: `${((1 + status.index) / status.total) * 100}%` }"></div>
-          <p>{{ (status.index + 1) }}/{{ status.total }}</p>
-        </div>
-        <p class="mod-name">{{ status.mod.split('/').pop() }}</p>
+    <div v-if="progress" class="progress">
+      <h1>{{ installing ? 'Устанавливаю модификации' : 'Загружаю модификации' }}</h1>
+      <div class="track">
+        <div
+          :key="status.type"
+          ref="bar"
+          class="bar"
+          :style="{ '--progress': `${(progress.index + 1) / progress.total * 100}%` }"></div>
+        <strong>{{ progress.index + 1 }}/{{ progress.total }}</strong>
       </div>
-
-      <div class="content unpacking" v-else-if="unpackState.type === 'unpacking'">
-        <h1>Распаковка в игру</h1>
-        <div class="progress">
-          <div class="bar" :style="{ width: `${((1 + unpackState.index) / unpackState.total) * 100}%` }"></div>
-          <p>{{ (unpackState.index + 1) }}/{{ unpackState.total }}</p>
-        </div>
-        <p class="mod-name">{{ unpackState.mod }}</p>
-      </div>
-
-
-      <div class="content done" v-else-if="unpackState.type === 'done'">
-        <h1>Готово!</h1>
-        <p>Модификации успешно установлены.</p>
-
-        <img :src="Tada1Src" class="tada tada-1" draggable="false" @click="tada1Effect">
-        <img :src="Tada2Src" class="tada tada-2" draggable="false" @click="tada2Effect">
-      </div>
-
-
-      <div class="content error" v-else>
-        <h1>Ошибка</h1>
-        <template v-if="unpackState.type === 'error'">
-          <p>{{ unpackState.error }}</p>
-          <p>Попробуйте скачать их архивом</p>
-        </template>
-        <p v-else>Не удалось загрузить модификации</p>
-        <p v-if="status.type === 'error'">{{ status.error }}</p>
-      </div>
-
-      <div class="full">
-        <Confetti ref="confetti" />
-      </div>
+      <p>{{ progress.mod }}</p>
     </div>
-  </PopupWindow>
+
+    <InstallReport v-else-if="showReport" :mods-path :failures />
+
+    <div v-else-if="finished" class="done">
+      <h1>Готово!</h1>
+      <p>Модификации успешно установлены.</p>
+      <img :src="Tada1Src" class="tada tada-1" draggable="false" @click="tada1Effect">
+      <img :src="Tada2Src" class="tada tada-2" draggable="false" @click="tada2Effect">
+    </div>
+
+    <div v-if="!showReport" class="full">
+      <Confetti ref="confetti" />
+    </div>
+  </ModalWindow>
 </template>
 
-
 <script setup lang="ts">
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
-import { download } from '../utils/downloader'
-import { defineAsyncComponent, ref, watch, useTemplateRef } from 'vue'
-
+import { computed, defineAsyncComponent, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import type { GameVendor } from '@/shared/game/domain/wot'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
+import { download, type DownloadedMod } from '../utils/downloader'
+import { ModVerificationError } from '../utils/installer'
+import InstallReport, { type InstallFailure } from './InstallReport.vue'
 import Tada1Src from '../assets/tada-1.webp'
 import Tada2Src from '../assets/tada-2.webp'
-import { GameVendor } from '@/shared/game/domain/wot'
 
 const Confetti = defineAsyncComponent(() => import('@/pages/install/components/Confetti.vue'))
-
 const confetti = useTemplateRef<InstanceType<typeof Confetti>>('confetti')
-
-type UnpackState = { type: 'not-started' } |
-{ type: 'unpacking', index: number, total: number, mod: string } |
-{ type: 'done' } |
-{ type: 'error', error: string };
-
-
-const visible = ref(false)
-const unpackState = ref<UnpackState>({ type: 'not-started' })
+const bar = useTemplateRef<HTMLDivElement>('bar')
 
 const props = defineProps<{
-  mods: string[],
-  vendor: GameVendor,
-  installMod: (filename: string, mod: Blob) => Promise<void>
+  mods: string[]
+  modsPath?: string
+  vendor: GameVendor
+  installMod: (mod: DownloadedMod) => Promise<void>
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<{ close: [] }>()
 
+const visible = ref(false)
+const finished = ref(false)
+const installing = ref<{ index: number, total: number, mod: string }>()
+const installed = ref(0)
+const failures = ref<InstallFailure[]>([])
 
-const { status, abortController } = download(props.mods, props.vendor)
-setTimeout(() => {
-  if (status.value.type === 'downloading') visible.value = true
-}, 100)
+const { status, abortController } = download(props.mods, props.vendor, (tag, file, error) => {
+  console.warn('Не удалось загрузить мод', tag, error)
+  if (file) failures.value.push({ tag, filename: file.filename, url: file.url, reason: 'download' })
+  else failures.value.push({ tag, reason: 'missing' })
+})
 
-async function unpack(mods: { filename: string, blob: Blob }[]) {
+const progress = computed(() => status.value.type === 'downloading' ? status.value : installing.value)
+const showReport = computed(() => finished.value && failures.value.length > 0)
+const reportTitle = computed(() => {
+  if (!showReport.value) return ''
+  if (!installed.value) return failures.value.length === 1 ? 'Мод не установился' : 'Моды не установились'
+  const total = installed.value + failures.value.length
+  return `${installed.value === 1 ? 'Установлен' : 'Установлено'} ${installed.value} из ${total} модов`
+})
 
-  const cannotInstall: { mod: string, error: string }[] = []
-  for (let i = 0; i < mods.length; i++) {
-    const mod = mods[i]
-    unpackState.value = { type: 'unpacking', index: i, total: mods.length, mod: mod.filename }
+const showTimer = setTimeout(() => visible.value = true, 100)
+
+function installFailureReason(error: unknown) {
+  if (error instanceof ModVerificationError) return 'verification'
+  if (error instanceof DOMException) return 'browser'
+  return 'install'
+}
+
+watch(status, async state => {
+  if (state.type !== 'done') return
+  clearTimeout(showTimer)
+  visible.value = true
+
+  for (const [index, mod] of state.mods.entries()) {
+    if (abortController.signal.aborted) return
+    installing.value = { index, total: state.mods.length, mod: mod.filename }
 
     try {
-      await props.installMod(mod.filename, mod.blob)
-    } catch (e) {
-      cannotInstall.push({ mod: mod.filename, error: `${e}` })
-      console.error('Error installing mod:', e)
+      await props.installMod(mod)
+      installed.value++
+    } catch (error) {
+      console.warn('Не удалось установить мод', mod.tag, error)
+      const cause = error instanceof AggregateError ? error.errors[0] : error
+      failures.value.push({
+        tag: mod.tag,
+        filename: mod.filename,
+        url: mod.url,
+        reason: installFailureReason(cause),
+        checkFile: error instanceof AggregateError
+      })
     }
   }
 
-  if (cannotInstall.length) {
-    const messages = cannotInstall.map(m => `${m.mod}: ${m.error}`).join('; ')
-    unpackState.value = { type: 'error', error: `Не удалось установить следующие модификации: ${messages}` }
-    return
-  }
+  if (installing.value) await waitForProgress()
+  if (abortController.signal.aborted) return
 
-  unpackState.value = { type: 'done' }
+  installing.value = undefined
+  finished.value = true
+  if (!failures.value.length) effect()
+}, { immediate: true })
 
-  effect()
+async function waitForProgress() {
+  await nextTick()
+  const animations = bar.value?.getAnimations()
+  if (!animations?.length) return
+  await Promise.allSettled(animations.map(animation => animation.finished))
+  await new Promise(resolve => setTimeout(resolve, 100))
 }
 
 function onClose() {
-
-  if (status.value.type === 'downloading') {
-    abortController.abort()
-  }
-
-  emit('close')
+  if (installing.value) return
+  if (!finished.value) abortController.abort()
+  visible.value = false
 }
 
-watch(status, (v, old) => {
-  if (v.type == old.type) return
-
-  if (v.type == 'done') {
-    visible.value = true
-    unpack(v.mods)
-  }
+onUnmounted(() => {
+  clearTimeout(showTimer)
+  abortController.abort()
 })
 
-
 function effect() {
-
-  function fire() {
+  setTimeout(() => {
     tada1Effect()
     tada2Effect()
-  }
-
-  setTimeout(() => fire(), 150)
-  setTimeout(() => fire(), 150)
+  }, 150)
 }
 
 function tada1Effect() {
@@ -179,89 +183,104 @@ function tada2Effect() {
 
 </script>
 
-
 <style lang="scss" scoped>
-.main {
-  width: 500px;
-  height: 150px;
+:global(.install-popup.modal-window > .modal) {
   position: relative;
+  height: auto;
+  width: 540px;
+  overflow: hidden;
+}
+
+:global(.install-popup.modal-window:not(.compact) > .modal > header .title-line h1) {
+  font-size: clamp(18px, 5.5vw, 22px);
+}
+
+:global(.install-popup.compact.modal-window > .modal) {
+  height: 190px;
+}
+
+:global(.install-popup.compact.modal-window > .modal > header) {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 51;
+}
+
+:global(.install-popup.compact.modal-window > .modal > main) {
+  margin: 0;
+  padding: 19px;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
 }
 
 .full {
   position: absolute;
-  inset: -20px;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
-h1 {
-  font-size: 2.5rem;
-  margin: 0;
-}
-
-.content {
+.progress,
+.done {
+  display: grid;
+  align-content: center;
+  min-height: 100%;
+  box-sizing: border-box;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  height: 100%;
 }
 
-.downloading,
-.unpacking {
-
+.progress {
+  overflow-wrap: anywhere;
 
   h1 {
     font-size: 1.5rem;
+    margin: 0 0 20px;
   }
 
-  .progress {
+  .track {
+    position: relative;
+    line-height: 25px;
     background: #4a4a4a;
     border-radius: 4px;
     overflow: hidden;
-    flex: 1;
-    width: 100%;
-    position: relative;
-    max-height: 25px;
+    color: white;
+  }
 
+  .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--progress);
+    background: linear-gradient(0deg, #ff3c00, #ff651d);
+    transition: width 0.3s ease-in-out;
 
-    .bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      background: linear-gradient(0deg, #ff3c00, #ff651d);
-
-      transition: width 0.3s ease-in-out;
-    }
-
-    p {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: white;
-      font-size: 1rem;
-      font-weight: bold;
+    @starting-style {
+      width: 0;
     }
   }
 
-  .mod-name {
-    font-size: 1em;
+  strong {
+    position: relative;
+  }
+
+  p {
+    margin-top: 5px;
     color: #a3a3a3;
-    margin-top: -15px;
-    text-align: center;
   }
 }
 
 .done {
+  position: relative;
+  padding: 0 min(80px, 18vw);
+
+  h1 {
+    font-size: 2.5rem;
+    margin: 0 0 20px;
+  }
 
   .tada {
     z-index: 50;
     position: absolute;
-    width: 75px;
+    width: min(75px, 16vw);
     user-select: none;
     transition: transform 0.3s ease-in-out;
     animation: scale-easeOutElastic 1.5s linear;
