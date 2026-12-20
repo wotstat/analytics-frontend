@@ -16,6 +16,7 @@ const recipeOpeningLimits = new Map<string, number | 'unlimited'>([
   ['7abf91a934a8fad1', 3], // 75 бон
   ['18da969f6d4d0ec8', 3], // 100 бон
   ['09f5586bcce07c83', 2], // 200 бон
+  ['831f29665e598ecf', 1], // 250 бон
   ['0fd0697c09d0a598', 1], // 500 бон
 
   ['e6fea2797568b0c5', 5], // 100 золота
