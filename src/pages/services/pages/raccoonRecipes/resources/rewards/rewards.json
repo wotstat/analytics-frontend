@@ -215,6 +215,14 @@
   {
     "sortOrder": 660,
     "kind": "customization",
+    "tag": "#vehicle_customization:NY27_Decal_06_147/name",
+    "variant": "projectionDecal",
+    "label": "Декаль: Затаившийся заяц",
+    "icon": "NY27_Decal_06_147_preview.png"
+  },
+  {
+    "sortOrder": 660,
+    "kind": "customization",
     "tag": "#vehicle_customization:NY27_Decal_07_147/name",
     "variant": "projectionDecal",
     "label": "Декаль: Козёл в огне",
