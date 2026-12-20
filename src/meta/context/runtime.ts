@@ -11,7 +11,16 @@ type Entry = {
   refreshTimer?: ReturnType<typeof setTimeout>
 }
 
-export function createMetaContexts(definitions: Iterable<MetaContextDefinition>, query: Query, onUpdate?: () => void) {
+export type MetaContextOptions = {
+  autoRefresh?: boolean
+  onUpdate?: () => void
+}
+
+export function createMetaContexts(
+  definitions: Iterable<MetaContextDefinition>,
+  query: Query,
+  { autoRefresh = true, onUpdate }: MetaContextOptions = {},
+) {
   const entries = new Map<string, Entry>()
   let closed = false
 
@@ -54,7 +63,7 @@ export function createMetaContexts(definitions: Iterable<MetaContextDefinition>,
     } finally {
       clearTimeout(entry.waitTimer)
       entry.release()
-      if (!closed) entry.refreshTimer = setTimeout(() => void refresh(entry), entry.definition.refreshIntervalMs)
+      if (autoRefresh && !closed) entry.refreshTimer = setTimeout(() => void refresh(entry), entry.definition.refreshIntervalMs)
     }
   }
 

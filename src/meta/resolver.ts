@@ -1,5 +1,5 @@
 import type { Query } from '@/db/client'
-import { createMetaContexts } from './context/runtime'
+import { createMetaContexts, type MetaContextOptions } from './context/runtime'
 import type { MetaDefinition, PageMeta, RequestContext } from './utils'
 import { metaDefinitions, matchMetaDefinition } from './definitions'
 
@@ -7,11 +7,11 @@ export { createDatabase } from '@/db/client'
 export { formats } from './utils'
 export { metaDefinitions, matchMetaDefinition } from './definitions'
 
-export function createMetaResolver(query: Query, onUpdate?: () => void) {
+export function createMetaResolver(query: Query, options?: MetaContextOptions) {
   const contexts = createMetaContexts(
     metaDefinitions.flatMap(definition => Object.values(definition.contexts ?? {})),
     query,
-    onUpdate,
+    options,
   )
 
   return {

@@ -5,7 +5,10 @@ import { createMetaResolver } from '../resolver'
 const resolver = shallowRef<ReturnType<typeof createMetaResolver>>()
 
 export function getBrowserMetaResolver() {
-  resolver.value ??= createMetaResolver(query, () => triggerRef(resolver))
+  resolver.value ??= createMetaResolver(query, {
+    autoRefresh: false,
+    onUpdate: () => triggerRef(resolver),
+  })
   return resolver.value
 }
 
