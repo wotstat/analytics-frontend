@@ -12,7 +12,9 @@
       :reward-options
       :empty-rewards-label />
 
-    <RecipeRebalanceNotice :region :changed-recipes-location />
+    <RecipeRebalanceNotice v-if="showRebalanceNotice"
+      :region
+      :changed-recipes-location />
 
     <RecipeToolbar
       v-model:mode="recipeMode"
@@ -105,6 +107,7 @@ import {
 
 const recipePageSize = 50
 const recipeShiftPageSize = 300
+const showRebalanceNotice = false
 
 const { params, patch } = useQueryStorage(recipeParams, { history: 'push' })
 const {
