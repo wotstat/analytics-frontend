@@ -1,5 +1,7 @@
 <template>
-  <div class="recipe-list" :class="{ 'three-columns': threeColumns, 'compare-chances': compareChances }">
+  <div
+    class="recipe-list"
+    :class="{ 'three-columns': threeColumns, 'compare-chances': compareChances }">
     <template v-for="card in cards" :key="card.key">
       <AnimatedRecipeCard v-if="'animation' in card"
         v-bind="card.animation"
@@ -49,21 +51,21 @@ watch(
 
 <style scoped lang="scss">
 @use '../utils/layout';
-@use './recipeCard/cardLayout' as card;
+@use './recipeCard/utils/cardLayout' as card;
 
 .recipe-list {
-  $metadata-height: 28px;
+  $extra-height: card.$padding-top + 28px + card.$padding-bottom;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 
-  > :deep(.recipe-link) {
+  > :deep(.recipe-entry) {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto (card.$slot-height + $metadata-height);
+    contain-intrinsic-block-size: auto (card.$slot-height + $extra-height);
 
     @media #{card.$large-single-card} {
-      contain-intrinsic-block-size: auto (card.$large-slot-height + $metadata-height);
+      contain-intrinsic-block-size: auto (card.$large-slot-height + $extra-height);
     }
   }
 

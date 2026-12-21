@@ -1,7 +1,7 @@
 <template>
   <a class="install" href="/install?preset=analytics" target="_blank" rel="noopener">
     <DownloadIcon class="icon" />
-    <span>Чтобы рецепт попал в базу, <b>установите мод WotStat</b></span>
+    <span>Чтобы <b>ваш</b> рецепт попал в базу, <b class="underline">установите мод WotStat</b></span>
   </a>
 </template>
 
@@ -32,10 +32,15 @@ import DownloadIcon from '@/assets/icons/download.svg'
   b {
     color: var(--raccoon-accent-text);
     white-space: nowrap;
-    text-decoration: underline;
-    text-underline-offset: 0.14em;
+
+    &.underline {
+      text-decoration: underline;
+      text-underline-offset: 0.14em;
+    }
   }
 
-  &:hover { background: #e9b38d2b; }
+  &:hover {
+    background: #e9b38d2b;
+  }
 }
 </style>

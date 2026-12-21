@@ -1,23 +1,28 @@
 <template>
   <div class="recipe-toolbar">
-    <h2>Рецепты</h2>
+    <h2>
+      Рецепты
+      <span v-if="count !== undefined" class="count">{{ count.toLocaleString('ru-RU') }}</span>
+    </h2>
+
     <RecipeSegmentedControl
       v-model="mode"
-      :options="recipeModes"
-      class="recipe-modes"
+      :options="showFavorites ? recipeModes : baseModes"
+      class="modes"
       v-slot="{ option }">
-      <span v-if="option === 'verified'" class="mode-label" v-verified-tooltip:recipeMode>
+      <span v-if="option === 'verified'"
+        class="label"
+        v-verified-tooltip:recipeMode>
         {{ recipeModeDetails.verified.label }}
       </span>
       <span v-else
-        class="mode-label"
+        class="label"
         v-tooltip:recipeMode="{ text: recipeModeDetails[option].description, class: 'raccoon-recipes-tooltip' }">
+        <BookmarkIcon v-if="option === 'favorites'" />
         {{ recipeModeDetails[option].label }}
       </span>
     </RecipeSegmentedControl>
-    <span class="count" :class="{ 'is-hidden': count === undefined }">
-      Всего: {{ count?.toLocaleString('ru-RU') }}
-    </span>
+
     <div class="controls">
       <Checkbox
         v-model="groupSimilar"
@@ -66,16 +71,25 @@ import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import { defineTooltip } from '@/shared/uiKit/tooltip/tooltip'
 import RecipeSegmentedControl from '../utils/RecipeSegmentedControl.vue'
 import RaidCountBadge from './raidCountBadge/RaidCountBadge.vue'
-import { recipeModes, verifiedMixedRewardMinRaids, verifiedSameRewardMinRaids, type RecipeMode } from './modes/recipeModes'
+import {
+  recipeModes, verifiedMixedRewardMinRaids, verifiedSameRewardMinRaids, type RecipeMode,
+} from './modes/recipeModes'
 import { recipeSortOptions, type RecipeSort } from './sort/sortRecipes'
+import BookmarkIcon from './utils/bookmark.svg'
 
-defineProps<{ count?: number, showGroupSimilar: boolean }>()
+defineProps<{
+  count?: number
+  showGroupSimilar: boolean
+  showFavorites: boolean
+}>()
 
 const mode = defineModel<RecipeMode>('mode', { required: true })
 const groupSimilar = defineModel<boolean>('groupSimilar', { required: true })
 const sort = defineModel<RecipeSort>('sort', { required: true })
+
 const { DefineTooltip: DefineVerifiedTooltip, vTooltipTarget: vVerifiedTooltip } = defineTooltip()
 
+const baseModes = recipeModes.filter(mode => mode !== 'favorites')
 const recipeModeDetails = {
   recommended: {
     label: 'Рекомендации',
@@ -96,6 +110,10 @@ const recipeModeDetails = {
     label: 'Все',
     description: 'Все записанные варианты результатов, включая случайные награды.',
   },
+  favorites: {
+    label: 'Избранное',
+    description: 'Рецепты, которые вы сохранили в этом браузере.',
+  },
 }
 </script>
 
@@ -114,34 +132,39 @@ const recipeModeDetails = {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  container-type: inline-size;
+  gap: 8px 16px;
   margin: 42px 0 16px;
 
   h2 {
+    flex-basis: 100%;
     margin: 0;
-    font-size: 17px;
+    font-size: clamp(16px, 4.4vw, 19px);
+
+    .count {
+      margin-left: 3px;
+      color: var(--raccoon-text-muted);
+      font-size: 0.85em;
+      font-weight: normal;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
-  .count {
-    min-inline-size: 13ch;
-    color: var(--raccoon-text-muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .is-hidden {
-    visibility: hidden;
-  }
-
-  .recipe-modes {
+  .modes {
     --option-button-padding: 0;
 
-    .mode-label {
-      display: grid;
-      place-items: center;
+    .label {
+      display: flex;
+      align-items: center;
       align-self: stretch;
-      padding: 0 8px;
+      gap: 5px;
+      padding: 0 7px;
+
+      svg {
+        width: 10px;
+        fill: currentColor;
+        color: var(--raccoon-bookmark);
+      }
     }
   }
 
@@ -157,20 +180,69 @@ const recipeModeDetails = {
 
     .group-similar {
       color: inherit;
+
+      &.is-hidden {
+        visibility: hidden;
+      }
+    }
+
+    .sort {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .options-select {
+      --options-select-background: var(--raccoon-surface);
+      --options-select-active-background: var(--raccoon-surface-hover);
+
+      color: var(--raccoon-text);
     }
   }
 
-  .sort {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  // Оставляем место для «Избранного», чтобы первая закладка не сдвигала карточки.
+  @container (width < 920px) {
+    .modes {
+      --option-button-flex: 1 0 auto;
+
+      flex-basis: 100%;
+    }
+
+    .controls {
+      flex-basis: 100%;
+      justify-content: space-between;
+      column-gap: 8px;
+    }
   }
 
-  .options-select {
-    --options-select-background: var(--raccoon-surface);
-    --options-select-active-background: var(--raccoon-surface-hover);
+  @container (width < 560px) {
+    .modes {
+      --option-button-flex: 1 0 30%;
 
-    color: var(--raccoon-text);
+      .label {
+        padding: 0;
+      }
+    }
+  }
+
+  @container (325px <= width < 440px) or (920px <= width < 1000px) {
+    .sort > span {
+      display: none;
+    }
+  }
+
+  @container (width < 350px) {
+    .modes {
+      --option-button-font-size: 12px;
+    }
+
+    .controls .group-similar {
+      font-size: 12px;
+    }
+
+    .options-select {
+      --options-select-font-size: 13px;
+    }
   }
 }
 

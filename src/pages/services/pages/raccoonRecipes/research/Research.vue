@@ -184,6 +184,7 @@ import RaccoonMascot from '../filters/mascot/RaccoonMascot.vue'
 import RecipeFilterSlots from '../filters/RecipeFilterSlots.vue'
 import { recipeFilterOptions } from '../filters/recipeFilterOptions'
 import { useIngredientSlots } from '../utils/recipeParams'
+import { provideRecipeFavorites } from '../recipes/favorites/useRecipeFavorites'
 import RecipeDetailsModal from '../recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeDetails, useRecipeRoute } from '../recipes/recipeDetails/useRecipeDetails'
 import GameResource from '../resources/GameResource.vue'
@@ -200,6 +201,7 @@ import SearchCard from './search/SearchCard.vue'
 const props = defineProps<{ series: boolean }>()
 const { recipeId, closeRecipe } = useRecipeRoute()
 const recipeDetails = useRecipeDetails(recipeId, 'RU')
+provideRecipeFavorites('RU')
 
 const enabled = ref(true)
 const request = queryComputed<Recipe>(() => researchQuery, { ...recipesQueryOptions, cache: LONG_CACHE, enabled })

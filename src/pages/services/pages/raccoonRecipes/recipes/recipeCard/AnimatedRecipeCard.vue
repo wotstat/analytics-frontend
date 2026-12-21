@@ -86,43 +86,11 @@ watch(() => props.animationTick, () => {
 </script>
 
 <style scoped lang="scss">
-@use '../../utils/theme';
-@use './cardLayout' as card;
+@use './utils/cardLayout' as card;
 
 .animated-recipe {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
-  border-radius: 15px;
-  background:
-    url('./recipe-pattern.png') center top / 100% auto no-repeat,
-    theme.$card-gradient;
-
   .metadata {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
-    color: var(--raccoon-text-secondary);
-    font-size: 12px;
-
-    strong {
-      font-size: 14px;
-    }
-
-    .raid-stats {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      margin-inline-start: auto;
-
-      .count {
-        cursor: help;
-      }
-    }
+    @include card.metadata;
   }
 
   .combination {

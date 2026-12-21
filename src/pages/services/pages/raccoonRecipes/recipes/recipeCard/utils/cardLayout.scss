@@ -1,0 +1,64 @@
+@use '../../../utils/layout';
+
+$inline-padding: 14px;
+$padding-top: 12px;
+$padding-bottom: 14px;
+$bookmark-space: 28px;
+$slot-gap: 12px;
+$slot-height: 52px;
+$slot-width: 70px;
+$large-slot-height: 68px;
+$large-slot-width: 92px;
+$large-single-card: '(480px <= width < #{layout.$two-column-layout})';
+
+@mixin metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  // Перенос строк рассчитываем один раз, при наведении сдвигаем только статистику.
+  padding-inline-end: $bookmark-space;
+  color: var(--raccoon-text-secondary);
+  font-size: 12px;
+
+  .raid-stats {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-inline-start: auto;
+    white-space: nowrap;
+    translate: var(--recipe-stats-offset, 0);
+    transition: translate 160ms ease-out;
+
+    .count {
+      cursor: help;
+    }
+  }
+
+  strong {
+    font-size: 14px;
+  }
+
+  @container (width < 340px) {
+    font-size: 11px;
+
+    .raid-stats {
+      gap: 4px;
+    }
+  }
+}
+
+@mixin resource-slot {
+  display: grid;
+  grid-template: minmax(0, 1fr) / min(100%, $slot-width);
+  justify-content: center;
+  height: $slot-height;
+
+  @media #{$large-single-card} {
+    grid-template-columns: min(100%, $large-slot-width);
+    height: $large-slot-height;
+  }
+}

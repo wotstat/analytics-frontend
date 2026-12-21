@@ -141,11 +141,14 @@ const verifiedCandidates = `(
     OR totalRaids >= if(outcomeCount = 1, ${verifiedSameRewardMinRaids}, ${verifiedMixedRewardMinRaids})
 )`
 
-export function recipeGroupsQuery(region?: QueryRegion, scope: RecipeMode | { recipeId: string } = 'all') {
+type RecipeScope = Exclude<RecipeMode, 'favorites'> | { recipeIds: readonly string[] }
+
+export function recipeGroupsQuery(region?: QueryRegion, scope: RecipeScope = 'all') {
   const seasonConditions = [`season = '${recipeSeason}'`]
   if (region) seasonConditions.push(`region = '${region}'`)
+
   const conditions = [...seasonConditions]
-  if (typeof scope === 'object') conditions.push(`recipeId = ${sqlString(scope.recipeId)}`)
+  if (typeof scope === 'object') conditions.push(`recipeId IN [${scope.recipeIds.map(sqlString).join(', ')}]`)
   else if (scope === 'recommended') conditions.push(recommendationCandidates)
   else if (scope === 'changed') conditions.push('change.changedAt > 0')
   else if (scope !== 'all') conditions.push(verifiedCandidates)

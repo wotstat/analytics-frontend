@@ -5,8 +5,9 @@
     margin-block-start="8px"
     :display
     @close="emit('close')">
-    <template #controls>
-      <LabelButton v-if="discovery"
+    <template v-if="discovery" #controls>
+      <RecipeFavoriteButton :recipe-id="discovery.recipeId" />
+      <LabelButton
         class="copy-link"
         :text="copyLabel"
         @click="copy(shareUrl)" />
@@ -41,7 +42,9 @@
     <div v-else class="recipe-details">
       <section :class="hasSingleOutcome ? 'single-result' : 'results'">
         <div class="results-heading">
-          <h2 v-if="hasSingleOutcome">{{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}</h2>
+          <h2 v-if="hasSingleOutcome">
+            {{ discovery.rewards.length > 1 ? 'Награды за поход' : 'Награда за поход' }}
+          </h2>
           <h2 v-else>Результаты походов</h2>
           <RecipeChanceChangedBadge v-if="discovery.chanceChange"
             :changed-at="discovery.chanceChange.changedAt"
@@ -83,7 +86,10 @@
               <RecipeChanceComparisonCells v-if="row.comparison" :comparison="row.comparison" />
               <td v-else class="chance mt-font" :colspan="showComparison ? 4 : undefined">{{ row.chance }}</td>
               <td class="outcome-rewards">
-                <RecipeRewardList :rewards="row.rewards" vehicle-image-size="shop" align-amounts>
+                <RecipeRewardList
+                  :rewards="row.rewards"
+                  vehicle-image-size="shop"
+                  align-amounts>
                   <template #footer>
                     <span class="outcome-stats mt-font">
                       <b v-if="!showComparison">{{ row.chance }}</b>
@@ -158,6 +164,7 @@ import { formatRecipeResource } from '../../resources/resourceCatalog'
 import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
+import RecipeFavoriteButton from '../favorites/RecipeFavoriteButton.vue'
 import { verifiedSameRewardMinRaids } from '../modes/recipeModes'
 import RecipeOpeningLimitBadge from '../openingLimitBadge/RecipeOpeningLimitBadge.vue'
 import RecipeChanceChangedBadge from '../utils/RecipeChanceChangedBadge.vue'
@@ -311,7 +318,7 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
     header {
       flex: none;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
       align-items: center;
       gap: 8px;
       padding-block: 20px 12px;
@@ -325,10 +332,14 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
       .title-line h1 {
         grid-area: 1 / 1;
         padding: 0;
-        font-size: 36px;
+        font-size: 32px;
         line-height: 1.1;
         text-box: trim-start cap text;
         text-wrap: balance;
+      }
+
+      .bookmark {
+        grid-area: 1 / 3;
       }
 
       .copy-link {
@@ -351,7 +362,7 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
       }
 
       .close-button {
-        grid-area: 1 / 3;
+        grid-area: 1 / 4;
         justify-self: end;
         background: transparent;
         color: var(--raccoon-text-muted);
@@ -367,10 +378,10 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
         }
       }
 
-      @media (max-width: 560px) {
+      @media (max-width: 650px) {
         .title-line h1 {
           grid-column: 1 / 3;
-          font-size: 26px;
+          font-size: clamp(20px, 5.75vw, 26px);
         }
 
         .recipe-badges {

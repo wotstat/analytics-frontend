@@ -27,7 +27,9 @@
       </div>
     </div>
 
-    <div class="combination" :class="{ grouped: groupedOutcomeRows.length > 0, comparison: showComparison }">
+    <div
+      class="combination"
+      :class="{ grouped: groupedOutcomeRows.length > 0, comparison: showComparison }">
       <div class="ingredients">
         <div v-for="([kind, tag, amount, , , variant], slot) in ingredients"
           :key="slot"
@@ -144,14 +146,15 @@ const durationLabel = computed(() =>
   formatRaidDurationRange(props.minDuration, props.maxDuration, props.durationPrecision))
 const showComparison = computed(() => props.compareChances && props.recipe.chanceChange !== undefined)
 
+function compareRaidsAfterChange(a: RaidRecipe, b: RaidRecipe) {
+  return (b.chanceChange?.after.raids ?? 0) - (a.chanceChange?.after.raids ?? 0)
+}
+
 const groupedOutcomeRows = computed(() => {
   const comparing = showComparison.value
   if (!comparing && props.outcomes.length < 2) return []
 
-  const outcomes = comparing
-    ? props.outcomes.toSorted((a, b) => (b.chanceChange?.after.raids ?? 0) - (a.chanceChange?.after.raids ?? 0))
-    : props.outcomes.toSorted(compareOutcomeChance)
-
+  const outcomes = props.outcomes.toSorted(comparing ? compareRaidsAfterChange : compareOutcomeChance)
   return outcomes.map(outcome => {
     const change = comparing ? outcome.chanceChange : undefined
     return { outcome, comparison: change ? formatChanceComparison(change) : undefined }
@@ -194,25 +197,25 @@ const discovererUrl = computed(() => {
 
 <style scoped lang="scss">
 @use '../../utils/theme';
-@use './cardLayout' as card;
+@use './utils/cardLayout' as card;
 
 .recipe {
-  $inline-padding: 14px;
-  $scrollbar-space: $inline-padding - 3px;
+  $scrollbar-space: card.$inline-padding - 3px;
 
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  height: 100%;
-  padding: 12px $inline-padding 14px;
-  border-radius: 15px;
-  background:
-    url('./recipe-pattern.png') center top / 100% auto no-repeat,
-    theme.$card-gradient;
+  .metadata {
+    @include card.metadata;
+
+    .discovery,
+    .change-date {
+      white-space: nowrap;
+
+      &.has-discoverer {
+        cursor: help;
+      }
+    }
+  }
 
   &:has(.comparison) {
-    container-type: inline-size;
-
     .metadata,
     .raid-stats {
       flex-wrap: nowrap;
@@ -224,47 +227,10 @@ const discovererUrl = computed(() => {
       text-overflow: ellipsis;
     }
 
-    @container (max-width: 400px) {
+    @container (max-width: 456px) {
       :deep(.change-status) {
         display: none;
       }
-    }
-  }
-
-  .metadata {
-    display: flex;
-    align-items: center;
-    gap: 6px 12px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
-    color: var(--raccoon-text-secondary);
-    font-size: 12px;
-
-    .discovery,
-    .change-date {
-      white-space: nowrap;
-
-      &.has-discoverer {
-        cursor: help;
-      }
-    }
-
-    .raid-stats {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-inline-start: auto;
-      white-space: nowrap;
-
-      .count {
-        cursor: help;
-      }
-    }
-
-    strong {
-      font-size: 14px;
     }
   }
 

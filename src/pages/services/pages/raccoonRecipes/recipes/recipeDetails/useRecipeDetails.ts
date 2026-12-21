@@ -59,7 +59,7 @@ export function useRecipeDetails(
   const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
     const id = recipeId.value
     if (id === undefined || listedOutcomes?.value) return null
-    return recipeGroupsQuery(unref(region), { recipeId: id })
+    return recipeGroupsQuery(unref(region), { recipeIds: [id] })
   }, recipesQueryOptions)
 
   const shareUrl = computed(() => {

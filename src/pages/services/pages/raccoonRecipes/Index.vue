@@ -12,14 +12,16 @@
       :reward-options
       :empty-rewards-label />
 
-    <RecipeRebalanceNotice :region="params.region.value" :changed-recipes-location />
+    <RecipeRebalanceNotice :region :changed-recipes-location />
 
     <RecipeToolbar
       v-model:mode="recipeMode"
       v-model:group-similar="groupSimilar"
       v-model:sort="sort"
       :show-group-similar="!compareChances"
+      :show-favorites="favoriteIds.length > 0"
       :count="recipeGroups.status === success ? recipeCards.length : undefined" />
+
     <PageLoader v-if="recipeGroups.status === loading" />
     <p v-else-if="isErrorStatus(recipeGroups.status)" class="state">Не удалось загрузить рецепты.</p>
     <p v-else-if="recipes.length === 0" class="empty-results">
@@ -91,6 +93,7 @@ import RecipeCardGrid from './recipes/RecipeCardGrid.vue'
 import RecipeRebalanceNotice from './recipes/RecipeRebalanceNotice.vue'
 import RecipeToolbar from './recipes/RecipeToolbar.vue'
 import RecommendedRecipes from './recipes/RecommendedRecipes.vue'
+import { provideRecipeFavorites } from './recipes/favorites/useRecipeFavorites'
 import RecipeDetailsModal from './recipes/recipeDetails/RecipeDetailsModal.vue'
 import { useRecipeDetails, useRecipeRoute } from './recipes/recipeDetails/useRecipeDetails'
 import { useRecipeCards } from './recipes/useRecipeCards'
@@ -103,24 +106,35 @@ import {
 const recipePageSize = 50
 const recipeShiftPageSize = 300
 
-const { params } = useQueryStorage(recipeParams, { history: 'push' })
+const { params, patch } = useQueryStorage(recipeParams, { history: 'push' })
 const {
+  region,
   rewards: storedRewards,
   mode: recipeMode,
   groupSimilar,
   sort,
 } = params
+
+const { ids: favoriteIds } = provideRecipeFavorites(region, recipeMode)
+watch([recipeMode, favoriteIds], ([mode, ids]) => {
+  if (mode !== 'favorites' || ids.length > 0) return
+  patch({ mode: 'verified' }, { history: 'replace' })
+}, { immediate: true })
+
 const compareChances = computed(() => recipeMode.value === 'changed')
 const effectiveGrouping = computed(() => compareChances.value || groupSimilar.value)
 
 const selectedIngredients = useIngredientSlots()
 
-const recipeGroups = queryComputed<RaidRecipeGroup>(() =>
-  recipeGroupsQuery(params.region.value, recipeMode.value), recipesQueryOptions)
+const recipeGroups = queryComputed<RaidRecipeGroup>(() => {
+  if (recipeMode.value === 'favorites')
+    return recipeGroupsQuery(region.value, { recipeIds: favoriteIds.value })
+  return recipeGroupsQuery(region.value, recipeMode.value)
+}, recipesQueryOptions)
 const recipes = computed(() => expandRaidRecipeGroups(recipeGroups.value.data))
 
 const filterResources = queryComputed<RecipeFilterResource>(() =>
-  recipeFilterResourcesQuery(params.region.value), recipesQueryOptions)
+  recipeFilterResourcesQuery(region.value), recipesQueryOptions)
 const ingredientOptions = computed(() => recipeFilterOptions(filterResources.value.data, 'ingredients'))
 const rewardOptions = computed(() => recipeFilterOptions(filterResources.value.data, 'rewards'))
 const emptyRewardsLabel = computed(() => {
@@ -153,7 +167,7 @@ const changedRecipesLocation = computed(() => ({
   query: { ...catalogLocation.value.query, [recipeModeQueryKey]: 'changed' },
 }))
 const listedOutcomes = computed(() => outcomesById.value.get(recipeId.value ?? ''))
-const recipeDetails = useRecipeDetails(recipeId, params.region, listedOutcomes)
+const recipeDetails = useRecipeDetails(recipeId, region, listedOutcomes)
 const recipeMeta = computed(() => summarizeRecipe(recipeDetails.value.outcomes))
 usePageMeta(() => recipeMeta.value ? recipeMetaTags(recipeMeta.value) : {})
 
