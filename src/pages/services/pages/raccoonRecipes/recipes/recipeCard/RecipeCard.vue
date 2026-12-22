@@ -372,8 +372,6 @@ const discovererUrl = computed(() => {
       margin-inline-end: -$scrollbar-space;
       padding-inline-end: $scrollbar-space;
       overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--raccoon-border) transparent;
       font-size: 14px;
 
       @media #{card.$large-single-card} {

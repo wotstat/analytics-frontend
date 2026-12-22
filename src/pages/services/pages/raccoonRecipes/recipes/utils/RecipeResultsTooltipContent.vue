@@ -107,8 +107,6 @@ const displayRows = computed(() => props.rows.map(row => {
   .outcomes {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--raccoon-border) transparent;
   }
 
   table {

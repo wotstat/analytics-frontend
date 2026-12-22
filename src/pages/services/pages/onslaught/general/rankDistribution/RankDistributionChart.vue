@@ -1,5 +1,5 @@
 <template>
-  <div class="chart nice-scrollbar-transparent">
+  <div class="chart nice-scrollbar">
     <TipSelectRankDistribution ref="selectionTip" class="selection-tip" />
     <div class="groups">
       <div class="rank-group" v-for="group in groups" :key="group.rank" :style="{

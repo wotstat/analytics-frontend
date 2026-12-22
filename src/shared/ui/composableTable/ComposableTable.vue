@@ -1,5 +1,5 @@
 <template>
-  <div class="composable-table nice-scrollbar-transparent" ref="table"
+  <div class="composable-table nice-scrollbar" ref="table"
     :class="{ 'scrolls-horizontally': hasHorizontalOverflow }"
     :style="{
       '--composable-table-columns': gridColumns,

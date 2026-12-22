@@ -64,7 +64,7 @@
 
   <ResponsivePanelPopover
     v-model="open"
-    class="recipe-filter-panel deep-nice-scrollbar-transparent"
+    class="recipe-filter-panel"
     :target
     :width="600"
     :placement="['bottom-start', 'top-start']">

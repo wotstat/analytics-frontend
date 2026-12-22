@@ -254,8 +254,7 @@ const arrowProps = computed(() => {
 
   &,
   > :deep(*),
-  :deep(.nice-scrollbar),
-  :deep(.nice-scrollbar-transparent) {
+  :deep(.nice-scrollbar) {
     overscroll-behavior: contain;
   }
 }

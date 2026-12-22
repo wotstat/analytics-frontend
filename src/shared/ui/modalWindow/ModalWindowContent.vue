@@ -70,9 +70,11 @@ const largeTitle = useTemplateRef('largeTitle')
 const controls = useTemplateRef('controls')
 const controlsWidth = ref(0)
 const headerContent = useTemplateRef('headerContent')
-const { height: headerContentHeight } = useElementSize(headerContent, undefined, { box: 'border-box' })
 const scroll = useTemplateRef('scroll')
+
+const { height: headerContentHeight } = useElementSize(headerContent, undefined, { box: 'border-box' })
 const { width: headerWidth } = useElementSize(() => largeTitle.value && scroll.value)
+
 const scrollTop = ref(0)
 const showFooterBorder = ref(false)
 
@@ -179,7 +181,7 @@ $title-height: 50px;
       text-overflow: ellipsis;
     }
 
-    > header {
+    >header {
       border-bottom: $border-transparent;
 
       &.show-border {
@@ -231,7 +233,7 @@ $title-height: 50px;
       isolation: isolate;
 
       // Шапка остаётся на месте при оттягивании скролла в iOS.
-      > header {
+      >header {
         position: absolute;
         inset: 0 0 auto;
         z-index: 3;
@@ -258,7 +260,7 @@ $title-height: 50px;
       }
     }
 
-    &.large > main {
+    &.large>main {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       // При закреплении шапки её строки сохраняют место в скролле.

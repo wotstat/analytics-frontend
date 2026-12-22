@@ -185,8 +185,6 @@ const rows = computed(() => props.group.items.map(item => ({
 .variants {
   min-height: 0;
   overflow: auto hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--raccoon-border) transparent;
 }
 
 table {

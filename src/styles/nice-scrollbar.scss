@@ -1,4 +1,12 @@
-@mixin base-nice-scrollbar {
+.nice-scrollbar,
+.deep-nice-scrollbar * {
+  $thumb: rgb(255 255 255 / 7%);
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: $thumb transparent;
+  }
+
   &::-webkit-scrollbar {
     height: 10px;
     width: 8px;
@@ -9,53 +17,13 @@
   }
 
   &::-webkit-scrollbar-thumb {
+    background: $thumb;
     box-shadow: 0 1px 2px 0px rgb(0, 0, 0, 0.1);
     border-radius: 10px;
     cursor: pointer;
-  }
-}
 
-@mixin nice-scrollbar {
-  @include base-nice-scrollbar;
-
-  &::-webkit-scrollbar-thumb {
-    background: var(--background-secondary);
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: #464646;
-  }
-}
-
-@mixin nice-scrollbar-transparent {
-  @include base-nice-scrollbar;
-
-  &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.1);
-    ;
-  }
-}
-
-.nice-scrollbar {
-  @include nice-scrollbar;
-}
-
-.deep-nice-scrollbar {
-  * {
-    @include nice-scrollbar;
-  }
-}
-
-.nice-scrollbar-transparent {
-  @include nice-scrollbar-transparent;
-}
-
-.deep-nice-scrollbar-transparent {
-  * {
-    @include nice-scrollbar-transparent;
+    &:hover {
+      background: rgb(255 255 255 / 15%);
+    }
   }
 }

@@ -1,7 +1,7 @@
 <template>
   <ModalWindow
     title="Рецепт енота Матраса"
-    class="recipe-details-modal deep-nice-scrollbar-transparent"
+    class="recipe-details-modal"
     :margin-block-start="8"
     :display
     @close="emit('close')">
@@ -418,11 +418,6 @@ const rows = computed(() => props.outcomes.map(({ rewards, chance, chanceChange,
       margin: 0;
       overflow-y: auto;
       scrollbar-gutter: auto;
-
-      @supports not selector(::-webkit-scrollbar) {
-        scrollbar-width: thin;
-        scrollbar-color: rgb(255 255 255 / 5%) transparent;
-      }
 
       &:focus {
         outline: none;
