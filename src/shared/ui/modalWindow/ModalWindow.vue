@@ -1,8 +1,12 @@
 <template>
   <Teleport to="body">
     <Transition appear @before-enter="emit('before-open')" @after-leave="emit('after-close')">
-      <ModalWindowContent v-bind="$attrs" :title="title" v-if="display" @close="emit('close')"
-        :style="{ '--margin-block-start': marginBlockStart ?? 0 }">
+      <ModalWindowContent v-if="display"
+        v-bind="$attrs"
+        :title
+        :title-size="titleSize"
+        :style="{ '--margin-block-start': `${marginBlockStart}px` }"
+        @close="emit('close')">
         <template #header v-if="slots['header']">
           <slot name="header"></slot>
         </template>
@@ -31,10 +35,11 @@ import ModalWindowContent from './ModalWindowContent.vue'
 
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{
+const { marginBlockStart = 0 } = defineProps<{
   title: string
+  titleSize?: 'large' | 'compact'
   display: boolean
-  marginBlockStart?: string
+  marginBlockStart?: number
 }>()
 
 const emit = defineEmits<{

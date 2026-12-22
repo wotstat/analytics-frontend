@@ -1,5 +1,9 @@
 <template>
-  <ModalWindow title="Выбор карты" :display="visibleModal" @close="emit('close')" :margin-block-start="'35px'"
+  <ModalWindow
+    title="Выбор карты"
+    :display="visibleModal"
+    :margin-block-start="35"
+    @close="emit('close')"
     @after-close="reset">
 
     <template #header-content>

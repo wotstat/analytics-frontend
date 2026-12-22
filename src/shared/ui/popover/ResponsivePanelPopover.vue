@@ -122,6 +122,7 @@ function close() {
       h1 {
         min-width: 0;
         padding-block: 12px;
+        white-space: normal;
         overflow-wrap: anywhere;
       }
 

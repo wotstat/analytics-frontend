@@ -2,7 +2,7 @@
   <ModalWindow
     title="Рецепт енота Матраса"
     class="recipe-details-modal deep-nice-scrollbar-transparent"
-    margin-block-start="8px"
+    :margin-block-start="8"
     :display
     @close="emit('close')">
     <template v-if="discovery" #controls>
