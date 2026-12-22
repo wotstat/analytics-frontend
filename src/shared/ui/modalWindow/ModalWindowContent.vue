@@ -292,7 +292,7 @@ $title-height: 50px;
         z-index: 2;
         margin: 0;
         padding-inline: 15px calc(15px + var(--controls-width, 0px));
-        font-size: clamp(32px, 5vw, 36px);
+        font-size: 36px;
         line-height: 40px;
         padding-block: 5px;
         white-space: pre-line;
@@ -354,6 +354,10 @@ $title-height: 50px;
 
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
+
+      &.large>main .large-title {
+        font-size: 32px;
+      }
     }
   }
 }

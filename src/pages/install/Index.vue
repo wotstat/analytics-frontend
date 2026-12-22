@@ -341,6 +341,7 @@
     <ModalWindow
       :display="modDetailsOpen"
       :title="popupTitle"
+      title-size="large"
       class="mod-details-popup"
       @close="modDetailsOpen = false">
       <div class="markdown" v-if="popupDescription">
@@ -1555,12 +1556,6 @@ onMounted(() => {
 
   &:hover {
     text-decoration: underline;
-  }
-}
-
-@media screen and (min-width: 701px) {
-  :global(.mod-details-popup.modal-window > .modal) {
-    height: auto;
   }
 }
 
