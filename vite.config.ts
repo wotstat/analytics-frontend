@@ -28,6 +28,14 @@ const svgLoaderConfig: Parameters<typeof svgLoader>[0] = {
   }
 }
 
+const markdownAlertTitles: Record<string, string> = {
+  note: 'Примечание',
+  tip: 'Совет',
+  important: 'Важно',
+  warning: 'Предупреждение',
+  caution: 'Осторожно'
+}
+
 const mainConfig: UserConfig = {
   ...common,
   plugins: [
@@ -39,7 +47,11 @@ const mainConfig: UserConfig = {
     mdPlugin({
       mode: [Mode.VUE],
       markdownIt: new MarkdownIt({ html: true })
-        .use(alert)
+        .use(alert, {
+          alertNames: Object.keys(markdownAlertTitles),
+          titleRenderer: (tokens, index) =>
+            `<p class="markdown-alert-title">${markdownAlertTitles[tokens[index].markup]}</p>\n`
+        })
         .use(attrs)
         .use(align)
     }),
