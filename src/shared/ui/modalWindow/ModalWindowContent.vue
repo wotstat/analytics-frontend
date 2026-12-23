@@ -98,7 +98,7 @@ const headerStyle = computed(() => {
   return {
     '--controls-width': `${controlsWidth.value}px`,
     '--header-width': headerWidth.value ? `${headerWidth.value}px` : undefined,
-    '--header-content-height': `${headerContentHeight.value + 1}px`, // Включая границу шапки.
+    '--header-content-height': `${headerContentHeight.value}px`,
   }
 })
 
@@ -142,9 +142,13 @@ onKeyDown('Escape', () => emit('close'))
 
 
 <style lang="scss" scoped>
-$border-transparent: 1px solid transparent;
-$border: 1px solid rgba(255, 255, 255, 0.05);
+$border-width: 1px;
+$border-transparent: $border-width solid transparent;
+$border: $border-width solid rgba(255, 255, 255, 0.05);
 $title-height: 50px;
+$header-inset: 1px;
+$inner-radius: calc($title-height / 2);
+$header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
 .modal-window {
   position: fixed;
@@ -161,11 +165,14 @@ $title-height: 50px;
   }
 
   .modal {
-    border-radius: calc($title-height / 2 + 1px);
+    border-radius: $inner-radius + $border-width;
     box-sizing: border-box;
+    overflow: hidden;
 
     background-color: rgb(38, 38, 38);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    // Внешний background сбрасывает origin в padding-box, и под рамку попадает повтор градиента.
+    background-origin: border-box !important;
+    border: $border;
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
 
     width: 800px;
@@ -232,15 +239,18 @@ $title-height: 50px;
 
     .large-title,
     .compact-title {
-      transition: var(--title-transition, none);
+      transition: none;
     }
 
     &.timed-collapse {
-      --title-transition: opacity 0.2s ease-in-out;
+      .large-title,
+      .compact-title {
+        transition: opacity 0.2s ease-in-out;
+      }
     }
 
     &.large {
-      --pinned-height: calc(#{$title-height} + var(--header-content-height, 0px));
+      --pinned-height: #{calc($title-height + $header-row-height)};
       position: relative;
       isolation: isolate;
 
@@ -258,29 +268,36 @@ $title-height: 50px;
         }
       }
 
-      // Фон совпадает с окном по размеру, но виден только под шапкой до края скроллбара.
+      // Фон совпадает с окном по внешнему контуру, видимая часть не заходит на рамку и скроллбар.
       &::before {
+        $inset: $border-width + $header-inset;
+
         content: '';
         position: absolute;
-        inset: 0;
+        inset: -$border-width;
         z-index: 1;
         pointer-events: none;
         background: inherit;
+        padding: $inset;
         border-radius: inherit;
-        clip-path: inset(0 calc(100% - var(--header-width, 100%)) calc(100% - var(--pinned-height)) 0);
+        background-clip: content-box;
+        clip-path: inset(0 calc(100% - var(--header-width, 100%) - $inset) calc(100% - var(--pinned-height) - $border-width) 0);
       }
     }
 
     &.large>main {
+      $scroll-radius: $inner-radius - $header-inset;
+      $scroll-title-height: $title-height - $header-inset;
+      $content-start: 15px - $header-inset;
+
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       // При закреплении шапки её строки сохраняют место в скролле.
-      grid-template-rows: auto var(--header-content-height, auto);
+      grid-template-rows: auto $header-row-height;
       align-content: start;
-      margin: 0 2px 0 0;
+      margin: $header-inset 2px 0 $header-inset;
+      border-radius: $scroll-radius $scroll-radius 0 0;
       padding-inline: 0;
-      border-top-left-radius: inherit;
-      border-top-right-radius: inherit;
 
       // Оставляем область для начала прокрутки поверх скрытого под заголовком контента.
       &::before {
@@ -289,7 +306,7 @@ $title-height: 50px;
         position: sticky;
         inset: 0 auto auto 0;
         z-index: 1;
-        height: $title-height;
+        height: $scroll-title-height;
       }
 
       .large-title {
@@ -298,15 +315,15 @@ $title-height: 50px;
         left: 0;
         z-index: 2;
         margin: 0;
-        padding-inline: 15px calc(15px + var(--controls-width, 0px));
+        padding-inline: $content-start calc(15px + var(--controls-width, 0px));
         font-size: 36px;
         line-height: 40px;
-        padding-block: 5px;
+        padding-block: (5px - $header-inset) 5px;
         white-space: pre-line;
         overflow-wrap: anywhere;
 
         &.pinned {
-          top: 0;
+          top: $header-inset;
           pointer-events: none;
         }
       }
@@ -314,21 +331,25 @@ $title-height: 50px;
       .content-line {
         align-self: start;
         position: sticky;
-        inset: $title-height auto auto 0;
+        inset: $scroll-title-height auto auto 0;
         z-index: 2;
+
+        &.pinned {
+          top: $title-height;
+        }
       }
 
       // Относительно .modal, чтобы при оттягивании за край main шапка оставалась на месте.
       .pinned {
         position: absolute;
+        left: $header-inset;
         width: var(--header-width, 100%);
         box-sizing: border-box;
       }
 
       .body {
         grid-row: 3;
-        min-width: min-content;
-        margin-inline: 15px 4px;
+        margin-inline: $content-start 4px;
         isolation: isolate;
       }
 

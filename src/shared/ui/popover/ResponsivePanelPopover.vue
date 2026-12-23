@@ -95,7 +95,6 @@ function close() {
     width: var(--panel-popup-width);
     height: auto;
     max-height: calc(100dvh - 30px);
-    overflow: hidden;
 
     > main.nice-scrollbar {
       display: flex;

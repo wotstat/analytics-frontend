@@ -3,17 +3,18 @@
     description="ModalWindow — Teleport в body + Transition + ModalWindowContent. Пропсы, слоты и порядок событий open → before-open → close → after-close сверены по коду."
     source="src/shared/ui/modalWindow/ModalWindow.vue">
 
-    <div class="debug-row">
-      <button class="debug-btn" @click="showPattern = true">Открыть окно с фоном</button>
-      <span class="debug-hint">При прокрутке полосы должны оставаться неподвижными и совпадать на границе шапки.</span>
+    <div class="debug-row" id="backgrounds">
+      <button class="debug-btn" @click="preview = 'pattern'">Открыть окно с полосами</button>
+      <button class="debug-btn" @click="preview = 'installer'">Открыть с градиентами установщика</button>
+      <span class="debug-hint">При прокрутке фон должен оставаться неподвижным и совпадать на границе шапки.</span>
     </div>
 
     <ModalWindow
-      class="debug-pattern-background"
+      :class="`debug-${preview}-background`"
       title="Проверка прокрутки многострочного заголовка на цветном фоне"
       title-size="large"
-      :display="showPattern"
-      @close="showPattern = false">
+      :display="!!preview"
+      @close="preview = undefined">
       <p v-for="n in 80" :key="n" class="sample-row">Строка содержимого {{ n }}</p>
     </ModalWindow>
 
@@ -95,8 +96,12 @@
         <input type="number" v-model.number="marginBlockStart" placeholder="0">
       </label>
       <label class="debug-control">
-        <input type="checkbox" v-model="recipeBackground">
-        <span class="debug-label">Фон рецепта енота</span>
+        <span class="debug-label">Фон</span>
+        <select v-model="background">
+          <option value="">Обычный</option>
+          <option value="recipe">Рецепт енота</option>
+          <option value="installer">Градиенты установщика</option>
+        </select>
       </label>
       <button class="debug-btn" @click="open">Открыть ModalWindow</button>
     </div>
@@ -104,7 +109,7 @@
     <ModalWindow
       :title="title || 'Без заголовка'"
       :title-size="titleSize"
-      :class="{ 'debug-recipe-background': recipeBackground }"
+      :class="background && `debug-${background}-background`"
       :display
       :margin-block-start="marginBlockStart || 0"
       @close="close"
@@ -165,8 +170,8 @@ import { useEventLog } from '@/pages/debug/shared/useEventLog'
 const title = ref('Статистика боёв на выбранной технике')
 const titleSize = ref<'large' | 'compact'>('compact')
 const marginBlockStart = ref(0)
-const recipeBackground = ref(false)
-const showPattern = ref(false)
+const background = ref('')
+const preview = ref<'pattern' | 'installer'>()
 const showShortScroll = ref(false)
 const fourLines = ref(false)
 const extraLinesHeight = computed(() => fourLines.value ? 2 * 40 : 0)
@@ -194,6 +199,17 @@ function close() {
   background:
     repeating-linear-gradient(130deg, #ffffff26 0 2px, transparent 2px 32px),
     linear-gradient(145deg, #164f65, #402755 55%, #1c2537);
+}
+
+:global(.modal-window.debug-installer-background > .modal) {
+  background:
+    radial-gradient(ellipse min(620px, 72vw) 540px at 0 310px, rgb(85 141 104 / 9.75%), transparent),
+    radial-gradient(ellipse min(710px, 78vw) 600px at 100% calc(100% - 200px), rgb(83 137 99 / 8.25%), transparent),
+    linear-gradient(125deg, transparent 30%, #0b0f1440 51%, transparent 72%),
+    radial-gradient(ellipse 85% 125% at 110% 0%, #0e1319 8%, #13191f99 40%, transparent 88%),
+    radial-gradient(ellipse 85% 60% at -10% 105%, #0f131880, transparent 85%),
+    #1b1f23;
+  background-repeat: no-repeat;
 }
 
 .sample-row {

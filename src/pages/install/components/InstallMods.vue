@@ -188,7 +188,6 @@ function tada2Effect() {
   position: relative;
   height: auto;
   width: 540px;
-  overflow: hidden;
 }
 
 :global(.install-popup.modal-window:not(.compact) > .modal > header .title-line h1) {
