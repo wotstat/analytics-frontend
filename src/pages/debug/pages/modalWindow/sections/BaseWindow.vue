@@ -17,6 +17,37 @@
       <p v-for="n in 80" :key="n" class="sample-row">Строка содержимого {{ n }}</p>
     </ModalWindow>
 
+    <div class="debug-row" id="short-scroll">
+      <button class="debug-btn" @click="showShortScroll = true">Открыть окно с короткой прокруткой</button>
+      <label class="debug-control">
+        <input type="checkbox" v-model="fourLines">
+        <span class="debug-label">Заголовок в 4 строки</span>
+      </label>
+      <label class="debug-control">
+        <span class="debug-label">Длина прокрутки</span>
+        <select v-model="baseScrollDistance">
+          <option v-for="px in [3, 40, 41, 73, 74]" :key="px" :value="px">{{ px + extraLinesHeight }} px</option>
+        </select>
+      </label>
+      <span class="debug-hint">
+        До {{ 40 + extraLinesHeight }} px включительно заголовок остаётся large.
+        При длине прокрутки {{ 41 + extraLinesHeight }}–{{ 73 + extraLinesHeight }} px переход в compact занимает 200 мс,
+        от {{ 74 + extraLinesHeight }} px — следует за прокруткой.
+      </span>
+    </div>
+
+    <ModalWindow
+      class="debug-short-scroll"
+      :title="fourLines ? 'Проверка\nзаголовка\nв четыре\nстроки' : 'Короткая\nпрокрутка'"
+      title-size="large"
+      :display="showShortScroll"
+      @close="showShortScroll = false">
+      <div class="short-list" :style="{ '--base-scroll-distance': `${baseScrollDistance}px` }">
+        <p v-for="n in 7" :key="n">Строка содержимого {{ n }}</p>
+        <p>Конец списка</p>
+      </div>
+    </ModalWindow>
+
     <table class="debug-table">
       <thead>
         <tr>
@@ -44,7 +75,7 @@
 
     <p class="debug-note">
       По умолчанию заголовок занимает одну строку (compact). Выбери large и сузь окно или введи длинный текст.
-      При прокрутке многострочный заголовок свернётся до одной строки. Короткий останется крупным.
+      Многострочный заголовок свернётся, когда последняя строка начнёт уходить за верхний край. Однострочный останется крупным.
     </p>
 
     <div class="debug-row">
@@ -124,7 +155,7 @@
 
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModalWindowContent from '@/shared/ui/modalWindow/ModalWindowContent.vue'
@@ -136,6 +167,10 @@ const titleSize = ref<'large' | 'compact'>('compact')
 const marginBlockStart = ref(0)
 const recipeBackground = ref(false)
 const showPattern = ref(false)
+const showShortScroll = ref(false)
+const fourLines = ref(false)
+const extraLinesHeight = computed(() => fourLines.value ? 2 * 40 : 0)
+const baseScrollDistance = ref(41)
 const display = ref(false)
 const hideCloseButton = ref(false)
 const directDisplay = ref(false)
@@ -164,6 +199,23 @@ function close() {
 .sample-row {
   padding-block: 8px;
   border-bottom: 1px solid #ffffff24;
+}
+
+:global(.modal-window.debug-short-scroll > .modal) {
+  container-type: size;
+}
+
+.short-list {
+  // Из внутренней высоты окна вычитаем двухстрочную шапку с границей и нижний отступ main.
+  height: calc(100cqh - 91px - 15px + var(--base-scroll-distance));
+  display: grid;
+
+  p {
+    display: flex;
+    align-items: center;
+    line-height: 20px;
+    border-bottom: 1px solid #ffffff24;
+  }
 }
 
 :global(.modal-window.debug-recipe-background > .modal) {

@@ -117,7 +117,7 @@ function close() {
 
     > header .title-line {
       min-height: 50px;
-      max-height: none;
+      height: auto;
 
       h1 {
         min-width: 0;
