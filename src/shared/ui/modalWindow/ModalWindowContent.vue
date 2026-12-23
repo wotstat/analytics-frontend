@@ -1,8 +1,8 @@
 <template>
   <div class="modal-window">
     <div class="background" @click="emit('close')"></div>
-    <div class="modal" :class="{ large: isLarge, 'timed-collapse': timedCollapse }" :style="headerStyle">
-      <header :class="{ 'show-border': showHeaderBorder }">
+    <div class="modal" :class="{ large: isLarge, multiline, 'timed-collapse': timedCollapse }" :style="headerStyle">
+      <header ref="header" :class="{ 'show-border': showHeaderBorder }">
         <slot name="header">
           <div class="title-line">
             <h1 v-if="!isLarge" class="compact-title">{{ title }}</h1>
@@ -23,7 +23,10 @@
         </slot>
       </header>
 
-      <main ref="scroll" class="nice-scrollbar" @scroll="handleScroll">
+      <main ref="scroll"
+        class="nice-scrollbar"
+        :style="{ '--scrollbar-width': `${scrollbarWidth}px` }"
+        @scroll="handleScroll">
         <template v-if="isLarge">
           <h1
             ref="largeTitle"
@@ -33,7 +36,7 @@
           <div v-if="slots['header-content']"
             ref="headerContent"
             class="content-line"
-            :class="{ pinned: scrollTop >= lastLineStart }">
+            :class="{ pinned: !multiline || scrollTop > pinStart }">
             <slot name="header-content"></slot>
           </div>
           <div ref="body" class="body">
@@ -74,39 +77,51 @@ const isLarge = toRef(() => titleSize === 'large' && !slots.header)
 
 const scroll = useTemplateRef('scroll')
 const scrollEnd = useTemplateRef('scrollEnd')
+const scrollbarWidth = computed(() => {
+  const el = scroll.value
+  return el ? el.offsetWidth - el.clientWidth : 0
+})
 const scrollTop = ref(0)
 const maxScrollTop = ref(0)
 const atEnd = useElementVisibility(scrollEnd, { scrollTarget: scroll, initialValue: true })
 
 const largeTitle = useTemplateRef('largeTitle')
 const controls = useTemplateRef('controls')
+const header = useTemplateRef('header')
 const headerContent = useTemplateRef('headerContent')
 const body = useTemplateRef('body')
+const pinStart = ref(0)
 const controlsWidth = ref(0)
 const lineHeight = ref(0)
 const titleHeight = ref(0)
-const lastLineStart = computed(() => largeTitle.value ? Math.max(0, titleHeight.value - lineHeight.value) : 0)
+const lastLineStart = computed(() => {
+  if (!largeTitle.value || titleHeight.value <= lineHeight.value) return 0
+  // После text-box-trim высота текста равна высоте заглавных букв плюс один line-height за каждый перенос.
+  const lines = Math.ceil(titleHeight.value / lineHeight.value)
+  return (lines - 1) * lineHeight.value
+})
 const multiline = computed(() => lastLineStart.value > 0)
 const compactFadeEnd = 0.85
 const canCollapse = computed(() => multiline.value && maxScrollTop.value > lastLineStart.value)
 const timedCollapse = computed(() => canCollapse.value
   && maxScrollTop.value < lastLineStart.value + lineHeight.value * compactFadeEnd)
-const showHeaderBorder = computed(() => scrollTop.value > lastLineStart.value)
+const showHeaderBorder = computed(() => scrollTop.value > pinStart.value)
 
 const { width: headerWidth } = useElementSize(() => largeTitle.value && scroll.value)
 const { height: headerContentHeight } = useElementSize(headerContent, undefined, { box: 'border-box' })
 
+const largeOpacity = computed(() => 1 - titleFade(0, 0.8))
+const compactOpacity = computed(() => titleFade(0.3, compactFadeEnd))
+
 const headerStyle = computed(() => {
   if (!largeTitle.value) return
   return {
+    '--title-cap-height': `${titleHeight.value - lastLineStart.value}px`,
     '--controls-width': `${controlsWidth.value}px`,
     '--header-width': headerWidth.value ? `${headerWidth.value}px` : undefined,
     '--header-content-height': `${headerContentHeight.value}px`,
   }
 })
-
-const largeOpacity = computed(() => 1 - titleFade(0, 0.8))
-const compactOpacity = computed(() => titleFade(0.3, compactFadeEnd))
 
 function titleFade(start: number, end: number) {
   const offset = scrollTop.value - lastLineStart.value
@@ -129,14 +144,19 @@ useResizeObserver(largeTitle, ([entry]) => {
   titleHeight.value = entry.contentRect.height
 })
 
-function updateMaxScrollTop() {
+function updateScrollMetrics() {
   const el = scroll.value
-  if (el) maxScrollTop.value = el.scrollHeight - el.clientHeight
+  if (!el) return
+  maxScrollTop.value = el.scrollHeight - el.clientHeight
+
+  // Строка под заголовком доезжает до компактной шапки чуть позже начала затухания.
+  pinStart.value = multiline.value && body.value && header.value
+    ? body.value.offsetTop - header.value.offsetHeight
+    : 0
 }
 
-useResizeObserver([scroll, body, largeTitle], updateMaxScrollTop)
-// Высота строки в скролле обновляется после применения --header-content-height.
-watch(headerContentHeight, updateMaxScrollTop, { flush: 'post' })
+useResizeObserver([scroll, body, largeTitle], updateScrollMetrics)
+watch([titleHeight, headerContentHeight], updateScrollMetrics, { flush: 'post' })
 
 useNoScroll()
 onKeyDown('Escape', () => emit('close'))
@@ -148,10 +168,26 @@ onKeyDown('Escape', () => emit('close'))
 $border-width: 1px;
 $border-transparent: $border-width solid transparent;
 $border: $border-width solid rgba(255, 255, 255, 0.05);
-$title-height: 50px;
 $header-inset: 1px;
-$inner-radius: calc($title-height / 2);
+$modal-padding: 15px;
+// У заглавных букв вроде «М» и «Н» остаётся около 2px слева, а верхний просвет убирает text-box-trim.
+$large-title-padding-block: $modal-padding + 2px;
+$compact-title-height: 50px;
+$inner-radius: calc(var(--title-line-height) / 2);
 $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
+
+// При смене режима в WebKit явно прерываем переход по времени.
+.large-title,
+.compact-title {
+  transition: none;
+}
+
+.timed-collapse {
+  .large-title,
+  .compact-title {
+    transition: opacity 0.2s ease-in-out;
+  }
+}
 
 .modal-window {
   position: fixed;
@@ -168,7 +204,9 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
   }
 
   .modal {
-    border-radius: $inner-radius + $border-width;
+    --title-line-height: #{$compact-title-height};
+
+    border-radius: calc($inner-radius + $border-width);
     box-sizing: border-box;
     overflow: hidden;
 
@@ -188,7 +226,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
     .compact-title {
       margin: 0;
-      padding: 0 15px;
+      padding: 0 $modal-padding;
       font-size: 19px;
       font-weight: bold;
       line-height: 1.1;
@@ -207,10 +245,10 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       .title-line {
         display: flex;
         align-items: center;
-        height: $title-height;
+        height: var(--title-line-height);
 
         .controls {
-          margin: 0 10px 0 auto;
+          margin: 0 calc($inner-radius - 15px) 0 auto;
           display: flex;
           align-items: center;
           flex: none;
@@ -227,35 +265,32 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
     }
 
     main {
-      margin: 0 3px 0 15px;
+      --scrollbar-inset: calc((#{$modal-padding} - var(--scrollbar-width)) / 2);
+      --content-end: calc(#{$modal-padding} - var(--scrollbar-inset) - var(--scrollbar-width));
+
+      margin: 0 var(--scrollbar-inset) 0 $modal-padding;
       overflow-y: scroll;
       scrollbar-gutter: stable;
-      padding-right: 3px;
-      padding-bottom: 15px;
+      padding-right: var(--content-end);
+      padding-bottom: $modal-padding;
       flex: 1;
 
       &::-webkit-scrollbar-track {
-        margin-block-end: 15px;
-        margin-block-start: calc(var(--pinned-height, 0px) + var(--margin-block-start, 0px));
-      }
-    }
-
-    .large-title,
-    .compact-title {
-      transition: none;
-    }
-
-    &.timed-collapse {
-      .large-title,
-      .compact-title {
-        transition: opacity 0.2s ease-in-out;
+        margin-block-end: $modal-padding;
+        margin-block-start: calc(var(--expanded-header-height, 0px) + var(--margin-block-start, 0px));
       }
     }
 
     &.large {
-      --pinned-height: #{calc($title-height + $header-row-height)};
+      --large-title-height: #{max($compact-title-height, var(--title-cap-height, 0px) + 2 * $large-title-padding-block)};
+      --expanded-header-height: #{calc(var(--large-title-height) + $header-row-height)};
+      --pinned-height: #{calc(var(--title-line-height) + $header-row-height)};
       position: relative;
       isolation: isolate;
+
+      &:not(.multiline) {
+        --title-line-height: var(--large-title-height);
+      }
 
       // Шапка остаётся на месте при оттягивании скролла в iOS.
       >header {
@@ -290,16 +325,16 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
     }
 
     &.large>main {
-      $scroll-radius: $inner-radius - $header-inset;
-      $scroll-title-height: $title-height - $header-inset;
-      $content-start: 15px - $header-inset;
+      $scroll-radius: calc($inner-radius - $header-inset);
+      $scroll-title-height: calc(var(--title-line-height) - $header-inset);
+      $content-start: $modal-padding - $header-inset;
 
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       // При закреплении шапки её строки сохраняют место в скролле.
       grid-template-rows: auto $header-row-height;
       align-content: start;
-      margin: $header-inset 2px 0 $header-inset;
+      margin: $header-inset var(--scrollbar-inset) 0 $header-inset;
       border-radius: $scroll-radius $scroll-radius 0 0;
       padding-inline: 0;
 
@@ -319,10 +354,12 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         left: 0;
         z-index: 2;
         margin: 0;
-        padding-inline: $content-start calc(15px + var(--controls-width, 0px));
+        padding-block: ($large-title-padding-block - $header-inset) $large-title-padding-block;
+        padding-inline: $content-start calc($modal-padding + var(--controls-width, 0px));
         font-size: 36px;
         line-height: 40px;
-        padding-block: (5px - $header-inset) 5px;
+        text-box-edge: cap alphabetic;
+        text-box-trim: trim-both;
         white-space: pre-line;
         overflow-wrap: anywhere;
 
@@ -338,7 +375,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         z-index: 2;
 
         &.pinned {
-          top: $title-height;
+          top: var(--title-line-height);
         }
       }
 
@@ -352,7 +389,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
       .body {
         grid-row: 3;
-        margin-inline: $content-start 4px;
+        margin-inline: $content-start var(--content-end);
         isolation: isolate;
       }
 
@@ -384,8 +421,17 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
 
-      &.large>main .large-title {
-        font-size: 32px;
+      main {
+        --scrollbar-inset: 3px;
+      }
+
+      &.large>main {
+        --scrollbar-inset: 2px;
+
+        .large-title {
+          font-size: 30px;
+          line-height: 32px;
+        }
       }
     }
   }

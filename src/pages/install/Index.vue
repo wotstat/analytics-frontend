@@ -1559,8 +1559,14 @@ onMounted(() => {
   }
 }
 
-.mod-details-popup .footer-info {
-  padding: 10px 15px 15px;
+.mod-details-popup {
+  .markdown > :deep(p:first-child) {
+    margin-top: 0;
+  }
+
+  .footer-info {
+    padding: 10px 15px 15px;
+  }
 }
 
 button {

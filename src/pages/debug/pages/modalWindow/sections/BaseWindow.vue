@@ -26,14 +26,16 @@
       </label>
       <label class="debug-control">
         <span class="debug-label">Длина прокрутки</span>
-        <select v-model="baseScrollDistance">
-          <option v-for="px in [3, 40, 41, 73, 74]" :key="px" :value="px">{{ px + extraLinesHeight }} px</option>
+        <select v-model="distanceIndex">
+          <option v-for="(offset, index) in scrollOffsets" :key="index" :value="index">
+            {{ lastLineStart + offset }} px
+          </option>
         </select>
       </label>
       <span class="debug-hint">
-        До {{ 40 + extraLinesHeight }} px включительно заголовок остаётся large.
-        При длине прокрутки {{ 41 + extraLinesHeight }}–{{ 73 + extraLinesHeight }} px переход в compact занимает 200 мс,
-        от {{ 74 + extraLinesHeight }} px — следует за прокруткой.
+        До {{ lastLineStart }} px включительно заголовок остаётся large.
+        При длине прокрутки {{ lastLineStart + 1 }}–{{ lastLineStart + fadeDistance - 1 }} px переход в compact занимает 200 мс,
+        от {{ lastLineStart + fadeDistance }} px — следует за прокруткой.
       </span>
     </div>
 
@@ -43,7 +45,7 @@
       title-size="large"
       :display="showShortScroll"
       @close="showShortScroll = false">
-      <div class="short-list" :style="{ '--base-scroll-distance': `${baseScrollDistance}px` }">
+      <div class="short-list" :style="{ '--scroll-offset': `${scrollOffsets[distanceIndex]}px` }">
         <p v-for="n in 7" :key="n">Строка содержимого {{ n }}</p>
         <p>Конец списка</p>
       </div>
@@ -161,6 +163,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModalWindowContent from '@/shared/ui/modalWindow/ModalWindowContent.vue'
@@ -174,8 +177,12 @@ const background = ref('')
 const preview = ref<'pattern' | 'installer'>()
 const showShortScroll = ref(false)
 const fourLines = ref(false)
-const extraLinesHeight = computed(() => fourLines.value ? 2 * 40 : 0)
-const baseScrollDistance = ref(41)
+const distanceIndex = ref(2)
+const mobile = useMediaQuery('(max-width: 700px)')
+const lineHeight = computed(() => mobile.value ? 32 : 40)
+const lastLineStart = computed(() => lineHeight.value * (fourLines.value ? 3 : 1))
+const fadeDistance = computed(() => Math.ceil(lineHeight.value * 0.85))
+const scrollOffsets = computed(() => [3 - lineHeight.value, 0, 1, fadeDistance.value - 1, fadeDistance.value])
 const display = ref(false)
 const hideCloseButton = ref(false)
 const directDisplay = ref(false)
@@ -222,8 +229,8 @@ function close() {
 }
 
 .short-list {
-  // Из внутренней высоты окна вычитаем двухстрочную шапку с границей и нижний отступ main.
-  height: calc(100cqh - 91px - 15px + var(--base-scroll-distance));
+  // Отсчитываем прокрутку от момента, когда последняя строка доходит до шапки.
+  height: calc(100cqh - var(--expanded-header-height) - 15px + var(--scroll-offset));
   display: grid;
 
   p {
