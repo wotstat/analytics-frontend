@@ -266,7 +266,7 @@
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
-                }}</a>
+                  }}</a>
               </td>
               <td>
                 <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
@@ -310,9 +310,9 @@
           </div>
         </div>
         <div class="detail">
-          <h1 v-if="detailDescription?.attributes.title">{{ detailDescription.attributes.title }}</h1>
+          <h1 v-if="detailDescription?.title">{{ detailDescription.title }}</h1>
           <div class="markdown nice-scrollbar" :key="selectedModInDetail?.tag">
-            <component :is="detailDescription.VueComponent" v-if="detailDescription" />
+            <component :is="detailDescription.component" v-if="detailDescription" />
             <div v-else>
               {{ selectedModInDetail }}
             </div>
@@ -363,7 +363,7 @@
       class="mod-details-popup"
       @close="modDetailsOpen = false">
       <div class="markdown" v-if="popupDescription">
-        <component :is="popupDescription.VueComponent" />
+        <component :is="popupDescription.component" />
       </div>
       <template v-if="popupMod" #footer-content>
         <ModDetailsFooter
@@ -421,7 +421,8 @@ import AnalyticsBack2 from './assets/mods/analytics-back-2.webp'
 import ModCard from './components/modCard/ModCard.vue'
 import InstallBackground from './components/InstallBackground.vue'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
-import { type Component, computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
+import { markdownComponent, type MarkdownModule } from '@/shared/ui/markdown'
 import {
   analyticsMod, getModFile, latestMods, lestaMods, type Mod, type ModInfo,
   otherModsUnion, otherModsUnionMap, positionsMod, supportsGame, wgMods, widgetsMod,
@@ -554,10 +555,11 @@ const selectedModInDetail = computed(() =>
   displayedModsList.value.find(mod => mod.tag === selectedModTag.value) ?? displayedModGroups.value[0]?.mods[0] ?? null
 )
 
-const mdDescriptions = import.meta.glob<{
-  VueComponent: Component
-  attributes: { title?: string }
-}>('./mods/details/ru/*.md', { eager: true })
+const mdDescriptions = import.meta.glob<MarkdownModule>('./mods/details/ru/*.md', { eager: true })
+const modDetails = new Map(Object.entries(mdDescriptions).map(([path, md]) => [
+  path, { title: md.attributes.title, component: markdownComponent(md) }
+]))
+
 const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
 const modDetailsOpen = ref(false)
 const popupModTag = ref<string>()
@@ -574,12 +576,12 @@ const popupDescription = computed(() => getModDetails(popupModTag.value))
 const popupTitle = computed(() => {
   const tag = popupModTag.value
   if (!tag) return ''
-  return popupDescription.value?.attributes.title ?? t(`name:${tag}`)
+  return popupDescription.value?.title ?? t(`name:${tag}`)
 })
 
 function getModDetails(tag?: string) {
   if (!tag) return
-  return mdDescriptions[`./mods/details/ru/${tag}.md`]
+  return modDetails.get(`./mods/details/ru/${tag}.md`)
 }
 
 function openModDetails(tag: string) {
@@ -1614,7 +1616,7 @@ onMounted(() => {
 }
 
 .mod-details-popup {
-  .markdown > :deep(p:first-child) {
+  .markdown> :deep(p:first-child) {
     margin-top: 0;
   }
 

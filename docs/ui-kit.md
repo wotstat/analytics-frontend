@@ -33,6 +33,8 @@
 | Анимация чисел | [tween/](../src/shared/ui/tween/): `TweenValue`, `SimpleTweenValue`, `useTweenRef` | `/debug/tween` |
 | Индикаторы загрузки | [loaders/](../src/shared/ui/loaders/) | `/debug/misc` |
 | Изображение с запасным вариантом | [FallbackImg](../src/shared/uiKit/fallbackImg/FallbackImg.vue) | `/debug/misc` |
+| Компоненты в Markdown | [markdownComponent](../src/shared/ui/markdown.ts) принимает модуль `.md` и подключает компоненты локально через `VueComponentWith` | [Инструкции виджетов](../src/pages/widgets/Index.vue) |
+| Карусель с миниатюрами в Markdown | [MarkdownCarousel](../src/shared/ui/components/MarkdownCarousel.vue) — строки `![Описание изображения](путь)` между `::: carousel` и `:::` | [Позиции](../src/pages/install/mods/details/ru/wotstat.positions.md) |
 | Подсветка совпадений поиска | [HighlightString](../src/shared/uiKit/highlightString/HighlightString.vue) | `/debug/misc` |
 | Бейдж «новое» и спрайт-атлас | [newFeatureBadge/](../src/shared/uiKit/newFeatureBadge/), [spriteAtlas/](../src/shared/uiKit/spriteAtlas/) | `/debug/misc` |
 

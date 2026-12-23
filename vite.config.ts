@@ -7,6 +7,7 @@ import svgLoader from 'vite-svg-loader'
 import { alert } from '@mdit/plugin-alert'
 import { attrs } from '@mdit/plugin-attrs'
 import { align } from '@mdit/plugin-align'
+import { container } from '@mdit/plugin-container'
 import MarkdownIt from 'markdown-it'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -54,6 +55,11 @@ const mainConfig: UserConfig = {
         })
         .use(attrs)
         .use(align)
+        .use(container, {
+          name: 'carousel',
+          openRenderer: () => '<markdown-carousel>\n',
+          closeRenderer: () => '</markdown-carousel>\n'
+        })
     }),
     visualizer({
       filename: 'bundle-stats.html',

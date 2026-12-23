@@ -91,10 +91,14 @@ import { useIframeMessages } from './components/useIframeMessages'
 import { computed, onDeactivated, onMounted, ref, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { VueComponent as InstructionGame } from './instructionGame/index.md'
-import { VueComponent as InstructionOBS } from './instructionOBS/index.md'
+import { markdownComponent } from '@/shared/ui/markdown'
+import * as instructionGame from './instructionGame/index.md'
+import * as instructionOBS from './instructionOBS/index.md'
 import { usePageMeta } from '@/meta/pageMeta'
 import { WIDGETS_URL } from '@/shared/external/externalUrl'
+
+const InstructionGame = markdownComponent(instructionGame)
+const InstructionOBS = markdownComponent(instructionOBS)
 
 const selectedTitle = ref<string>('')
 const selectedDescription = ref('')
