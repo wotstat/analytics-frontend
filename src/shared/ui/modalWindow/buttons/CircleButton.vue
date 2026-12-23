@@ -1,16 +1,12 @@
 <template>
-  <button @click="emits('click')">
-    <slot></slot>
+  <button @click="$emit('click')">
+    <slot />
   </button>
 </template>
 
 
 <script setup lang="ts">
-const props = defineProps<{}>()
-const emits = defineEmits<{
-  (e: 'click'): void
-}>()
-
+defineEmits<{ click: [] }>()
 </script>
 
 

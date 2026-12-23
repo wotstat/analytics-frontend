@@ -1,27 +1,31 @@
 <template>
   <Teleport to="body">
-    <Transition appear @before-enter="emit('before-open')" @after-leave="emit('after-close')">
+    <Transition
+      appear
+      @before-enter="emit('before-open')"
+      @after-leave="emit('after-close')">
       <ModalWindowContent v-if="display"
         v-bind="$attrs"
         :title
         :title-size="titleSize"
         :style="{ '--margin-block-start': `${marginBlockStart}px` }"
         @close="emit('close')">
-        <template #header v-if="slots['header']">
-          <slot name="header"></slot>
-        </template>
-        <template #controls v-if="slots['controls']">
-          <slot name="controls"></slot>
+        <template v-if="$slots.header" #header>
+          <slot name="header" />
         </template>
 
-        <template #header-content v-if="slots['header-content']">
-          <slot name="header-content"></slot>
+        <template v-if="$slots.controls" #controls>
+          <slot name="controls" />
         </template>
 
-        <slot></slot>
+        <template v-if="$slots['header-content']" #header-content>
+          <slot name="header-content" />
+        </template>
 
-        <template #footer-content v-if="slots['footer-content']">
-          <slot name="footer-content"></slot>
+        <slot />
+
+        <template v-if="$slots['footer-content']" #footer-content>
+          <slot name="footer-content" />
         </template>
       </ModalWindowContent>
     </Transition>
@@ -30,7 +34,6 @@
 
 
 <script setup lang="ts">
-import { useSlots } from 'vue'
 import ModalWindowContent from './ModalWindowContent.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -43,13 +46,10 @@ const { marginBlockStart = 0 } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'close'): void,
-  (e: 'before-open'): void
-  (e: 'after-close'): void
+  close: []
+  'before-open': []
+  'after-close': []
 }>()
-
-const slots = useSlots()
-
 </script>
 
 
@@ -65,12 +65,10 @@ const slots = useSlots()
   :deep(.modal) {
     transition: transform 0.3s ease, opacity 0.3s ease;
   }
-
 }
 
 .v-enter-from,
 .v-leave-to {
-
   :deep(.background) {
     opacity: 0;
   }

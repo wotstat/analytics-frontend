@@ -1,7 +1,10 @@
 <template>
   <div class="modal-window">
     <div class="background" @click="emit('close')"></div>
-    <div class="modal" :class="{ large: isLarge, multiline, 'timed-collapse': timedCollapse }" :style="headerStyle">
+    <div
+      class="modal"
+      :class="{ large: isLarge, multiline, 'timed-collapse': timedCollapse }"
+      :style="modalStyle">
       <header ref="header" :class="{ 'show-border': showHeaderBorder }">
         <slot name="header">
           <div class="title-line">
@@ -13,20 +16,17 @@
               {{ title }}
             </div>
             <div ref="controls" class="controls">
-              <slot name="controls"></slot>
+              <slot name="controls" />
               <CloseButton v-if="!hideCloseButton" @click="emit('close')" />
             </div>
           </div>
           <div v-if="!isLarge && slots['header-content']" class="content-line">
-            <slot name="header-content"></slot>
+            <slot name="header-content" />
           </div>
         </slot>
       </header>
 
-      <main ref="scroll"
-        class="nice-scrollbar"
-        :style="{ '--scrollbar-width': `${scrollbarWidth}px` }"
-        @scroll="handleScroll">
+      <main ref="scroll" class="nice-scrollbar" @scroll="scrollTop = scroll?.scrollTop ?? 0">
         <template v-if="isLarge">
           <h1
             ref="largeTitle"
@@ -36,19 +36,19 @@
           <div v-if="slots['header-content']"
             ref="headerContent"
             class="content-line"
-            :class="{ pinned: !multiline || scrollTop > pinStart }">
-            <slot name="header-content"></slot>
+            :class="{ pinned: !multiline || showHeaderBorder }">
+            <slot name="header-content" />
           </div>
           <div ref="body" class="body">
-            <slot></slot>
+            <slot />
           </div>
         </template>
-        <slot v-else></slot>
+        <slot v-else />
         <div v-if="slots['footer-content']" ref="scrollEnd" class="scroll-end"></div>
       </main>
 
       <footer v-if="slots['footer-content']" :class="{ 'show-border': !atEnd }">
-        <slot name="footer-content"></slot>
+        <slot name="footer-content" />
       </footer>
     </div>
   </div>
@@ -56,11 +56,11 @@
 
 
 <script setup lang="ts">
-import { computed, ref, toRef, useSlots, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toRef, useSlots, useTemplateRef, type CSSProperties } from 'vue'
+import { onKeyDown, useElementVisibility, useResizeObserver } from '@vueuse/core'
 import { useNoScroll } from '../noScroll/noScroll'
-import { onKeyDown, useElementSize, useElementVisibility, useResizeObserver } from '@vueuse/core'
-import CloseButton from '@/shared/ui/modalWindow/buttons/closeButton/CloseButton.vue'
-import { easeInOutSine } from '@/shared/ui/tween/easing'
+import { easeInOutSine } from '../tween/easing'
+import CloseButton from './buttons/closeButton/CloseButton.vue'
 
 const { titleSize = 'compact' } = defineProps<{
   title: string
@@ -68,21 +68,17 @@ const { titleSize = 'compact' } = defineProps<{
   hideCloseButton?: boolean
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<{ close: [] }>()
+
+useNoScroll()
+onKeyDown('Escape', () => emit('close'))
 
 const slots = useSlots()
 const isLarge = toRef(() => titleSize === 'large' && !slots.header)
 
 const scroll = useTemplateRef('scroll')
 const scrollEnd = useTemplateRef('scrollEnd')
-const scrollbarWidth = computed(() => {
-  const el = scroll.value
-  return el ? el.offsetWidth - el.clientWidth : 0
-})
 const scrollTop = ref(0)
-const maxScrollTop = ref(0)
 const atEnd = useElementVisibility(scrollEnd, { scrollTarget: scroll, initialValue: true })
 
 const largeTitle = useTemplateRef('largeTitle')
@@ -90,38 +86,51 @@ const controls = useTemplateRef('controls')
 const header = useTemplateRef('header')
 const headerContent = useTemplateRef('headerContent')
 const body = useTemplateRef('body')
-const pinStart = ref(0)
-const controlsWidth = ref(0)
+
+const modalStyle = reactive<CSSProperties>({})
 const lineHeight = ref(0)
-const titleHeight = ref(0)
-const lastLineStart = computed(() => {
-  if (!largeTitle.value || titleHeight.value <= lineHeight.value) return 0
-  // После text-box-trim высота текста равна высоте заглавных букв плюс один line-height за каждый перенос.
-  const lines = Math.ceil(titleHeight.value / lineHeight.value)
-  return (lines - 1) * lineHeight.value
+const lastLineStart = ref(0)
+const pinStart = ref(0)
+const maxScrollTop = ref(0)
+const multiline = computed(() => !!largeTitle.value && lastLineStart.value > 0)
+const showHeaderBorder = computed(() => scrollTop.value > (multiline.value ? pinStart.value : 0))
+
+onMounted(measure)
+useResizeObserver([scroll, largeTitle, controls, headerContent, header, body], () => {
+  // Отступы шапки влияют на размеры наблюдаемых элементов.
+  requestAnimationFrame(measure)
 })
-const multiline = computed(() => lastLineStart.value > 0)
+
+function measure() {
+  const el = scroll.value
+  if (!el) return
+  modalStyle['--scrollbar-width'] = `${el.offsetWidth - el.clientWidth}px`
+
+  if (!largeTitle.value || !header.value || !body.value) return
+
+  // После text-box-trim остаётся высота заглавных букв и один line-height на каждый перенос.
+  const style = getComputedStyle(largeTitle.value)
+  const height = largeTitle.value.getBoundingClientRect().height
+    - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+  lineHeight.value = parseFloat(style.lineHeight)
+  const lines = Math.ceil(height / lineHeight.value)
+  lastLineStart.value = Math.max(0, lines - 1) * lineHeight.value
+
+  modalStyle['--title-cap-height'] = `${height - lastLineStart.value}px`
+  modalStyle['--controls-width'] = `${controls.value?.getBoundingClientRect().width ?? 0}px`
+  modalStyle['--header-content-height'] = `${headerContent.value?.getBoundingClientRect().height ?? 0}px`
+  maxScrollTop.value = el.scrollHeight - el.clientHeight
+
+  // Строка под заголовком доезжает до компактной шапки чуть позже начала затухания.
+  pinStart.value = body.value.offsetTop - header.value.offsetHeight
+}
+
 const compactFadeEnd = 0.85
 const canCollapse = computed(() => multiline.value && maxScrollTop.value > lastLineStart.value)
 const timedCollapse = computed(() => canCollapse.value
   && maxScrollTop.value < lastLineStart.value + lineHeight.value * compactFadeEnd)
-const showHeaderBorder = computed(() => scrollTop.value > pinStart.value)
-
-const { width: headerWidth } = useElementSize(() => largeTitle.value && scroll.value)
-const { height: headerContentHeight } = useElementSize(headerContent, undefined, { box: 'border-box' })
-
 const largeOpacity = computed(() => 1 - titleFade(0, 0.8))
 const compactOpacity = computed(() => titleFade(0.3, compactFadeEnd))
-
-const headerStyle = computed(() => {
-  if (!largeTitle.value) return
-  return {
-    '--title-cap-height': `${titleHeight.value - lastLineStart.value}px`,
-    '--controls-width': `${controlsWidth.value}px`,
-    '--header-width': headerWidth.value ? `${headerWidth.value}px` : undefined,
-    '--header-content-height': `${headerContentHeight.value}px`,
-  }
-})
 
 function titleFade(start: number, end: number) {
   const offset = scrollTop.value - lastLineStart.value
@@ -130,44 +139,12 @@ function titleFade(start: number, end: number) {
   const progress = (offset / lineHeight.value - start) / (end - start)
   return easeInOutSine(Math.min(1, Math.max(0, progress)))
 }
-
-function handleScroll() {
-  scrollTop.value = Math.max(0, scroll.value?.scrollTop ?? 0)
-}
-
-useResizeObserver(() => largeTitle.value && controls.value, ([entry]) => {
-  requestAnimationFrame(() => controlsWidth.value = entry.contentRect.width)
-})
-
-useResizeObserver(largeTitle, ([entry]) => {
-  lineHeight.value = parseFloat(getComputedStyle(entry.target).lineHeight)
-  titleHeight.value = entry.contentRect.height
-})
-
-function updateScrollMetrics() {
-  const el = scroll.value
-  if (!el) return
-  maxScrollTop.value = el.scrollHeight - el.clientHeight
-
-  // Строка под заголовком доезжает до компактной шапки чуть позже начала затухания.
-  pinStart.value = multiline.value && body.value && header.value
-    ? body.value.offsetTop - header.value.offsetHeight
-    : 0
-}
-
-useResizeObserver([scroll, body, largeTitle], updateScrollMetrics)
-watch([titleHeight, headerContentHeight], updateScrollMetrics, { flush: 'post' })
-
-useNoScroll()
-onKeyDown('Escape', () => emit('close'))
-
 </script>
 
 
 <style lang="scss" scoped>
 $border-width: 1px;
-$border-transparent: $border-width solid transparent;
-$border: $border-width solid rgba(255, 255, 255, 0.05);
+$border-color: rgba(255, 255, 255, 0.05);
 $header-inset: 1px;
 $modal-padding: 15px;
 // У заглавных букв вроде «М» и «Н» остаётся около 2px слева, а верхний просвет убирает text-box-trim.
@@ -205,6 +182,11 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
   .modal {
     --title-line-height: #{$compact-title-height};
+    --scrollbar-width: 0px;
+    --scrollbar-inset: calc((#{$modal-padding} - var(--scrollbar-width)) / 2);
+    --scrollbar-space: calc(var(--scrollbar-inset) + var(--scrollbar-width));
+    --content-end: calc(#{$modal-padding} - var(--scrollbar-space));
+    --content-bottom: #{$modal-padding};
 
     border-radius: calc($inner-radius + $border-width);
     box-sizing: border-box;
@@ -213,7 +195,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
     background-color: rgb(38, 38, 38);
     // Внешний background сбрасывает origin в padding-box, и под рамку попадает повтор градиента.
     background-origin: border-box !important;
-    border: $border;
+    border: $border-width solid $border-color;
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
 
     width: 800px;
@@ -235,12 +217,17 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       text-overflow: ellipsis;
     }
 
-    >header {
-      border-bottom: $border-transparent;
+    &:has(>footer) {
+      --content-bottom: 5px;
+    }
 
-      &.show-border {
-        border-bottom: $border;
-      }
+    >header.show-border,
+    >footer.show-border {
+      border-color: $border-color;
+    }
+
+    >header {
+      border-bottom: $border-width solid transparent;
 
       .title-line {
         display: flex;
@@ -256,27 +243,20 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       }
     }
 
-    footer {
-      border-top: $border-transparent;
-
-      &.show-border {
-        border-top: $border;
-      }
+    >footer {
+      border-top: $border-width solid transparent;
     }
 
-    main {
-      --scrollbar-inset: calc((#{$modal-padding} - var(--scrollbar-width)) / 2);
-      --content-end: calc(#{$modal-padding} - var(--scrollbar-inset) - var(--scrollbar-width));
-
+    >main {
       margin: 0 var(--scrollbar-inset) 0 $modal-padding;
       overflow-y: scroll;
       scrollbar-gutter: stable;
       padding-right: var(--content-end);
-      padding-bottom: $modal-padding;
+      padding-bottom: var(--content-bottom);
       flex: 1;
 
       &::-webkit-scrollbar-track {
-        margin-block-end: $modal-padding;
+        margin-block-end: var(--content-bottom);
         margin-block-start: calc(var(--expanded-header-height, 0px) + var(--margin-block-start, 0px));
       }
     }
@@ -320,7 +300,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         padding: $inset;
         border-radius: inherit;
         background-clip: content-box;
-        clip-path: inset(0 calc(100% - var(--header-width, 100%) - $inset) calc(100% - var(--pinned-height) - $border-width) 0);
+        clip-path: inset(0 calc(var(--scrollbar-space) + $border-width) calc(100% - var(--pinned-height) - $border-width) 0);
       }
     }
 
@@ -348,11 +328,22 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         height: $scroll-title-height;
       }
 
-      .large-title {
-        grid-area: 1 / 1;
+      .large-title,
+      .content-line {
         position: sticky;
         left: 0;
         z-index: 2;
+
+        // Закрепляем относительно окна, чтобы шапка не сдвигалась при оттягивании края в iOS.
+        &.pinned {
+          position: absolute;
+          left: $header-inset;
+          right: var(--scrollbar-space);
+        }
+      }
+
+      .large-title {
+        grid-area: 1 / 1;
         margin: 0;
         padding-block: ($large-title-padding-block - $header-inset) $large-title-padding-block;
         padding-inline: $content-start calc($modal-padding + var(--controls-width, 0px));
@@ -370,21 +361,11 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
       .content-line {
         align-self: start;
-        position: sticky;
-        inset: $scroll-title-height auto auto 0;
-        z-index: 2;
+        top: $scroll-title-height;
 
         &.pinned {
           top: var(--title-line-height);
         }
-      }
-
-      // Относительно .modal, чтобы при оттягивании за край main шапка оставалась на месте.
-      .pinned {
-        position: absolute;
-        left: $header-inset;
-        width: var(--header-width, 100%);
-        box-sizing: border-box;
       }
 
       .body {
@@ -397,16 +378,6 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         grid-row: 4;
       }
     }
-
-    &:has(footer) {
-      main {
-        padding-bottom: 5px;
-
-        &::-webkit-scrollbar-track {
-          margin-block-end: 5px;
-        }
-      }
-    }
   }
 
   @media screen and (max-width: 700px) {
@@ -415,20 +386,15 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       max-width: 100vw;
       height: calc(100dvh - 30px);
       max-height: 100vh;
-      margin: 0;
-      margin-top: auto;
-
+      margin: auto 0 0;
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
+      --scrollbar-inset: 3px;
 
-      main {
-        --scrollbar-inset: 3px;
-      }
-
-      &.large>main {
+      &.large {
         --scrollbar-inset: 2px;
 
-        .large-title {
+        >main .large-title {
           font-size: 30px;
           line-height: 32px;
         }

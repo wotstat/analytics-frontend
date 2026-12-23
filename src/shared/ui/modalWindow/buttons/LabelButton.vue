@@ -1,5 +1,5 @@
 <template>
-  <button :class="{ bold: bold }" @click="emits('click')">{{ text }}</button>
+  <button :class="{ bold }" @click="$emit('click')">{{ text }}</button>
 </template>
 
 
@@ -9,10 +9,7 @@ defineProps<{
   bold?: boolean
 }>()
 
-const emits = defineEmits<{
-  (e: 'click'): void
-}>()
-
+defineEmits<{ click: [] }>()
 </script>
 
 
