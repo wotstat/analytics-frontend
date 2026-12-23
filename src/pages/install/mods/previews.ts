@@ -8,7 +8,7 @@ import analyticsBack2 from '../assets/mods/analytics-back-2.webp'
 
 import lootbox from './details/ru/assets/lootbox-open-multiplier/lootbox-ui.png'
 import dataProvider from './details/ru/assets/data-provider/data-provider.png'
-import vegetation from './details/ru/assets/vegetation/vegetation.jpg'
+import vegetation from './details/ru/assets/vegetation/collisions.webp'
 import spottingPoints from './details/ru/assets/spotting-points/maus.webp'
 import mapViewer from './details/ru/assets/map-viewer/map-viewer.jpg'
 import settings from './details/ru/assets/modssettingsapi/preview_window.jpg'

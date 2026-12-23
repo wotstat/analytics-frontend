@@ -151,12 +151,21 @@ const { t } = useI18n(i18n)
       flex-direction: column;
       gap: 0;
 
+      &.wotstat\.vegetation,
       &.wotstat\.spotting-points {
         background: transparent;
+      }
+
+      &.wotstat\.vegetation {
+        min-width: 0;
 
         .preview {
-          translate: 0 16px;
+          width: 575px;
         }
+      }
+
+      &.wotstat\.spotting-points .preview {
+        translate: 0 16px;
       }
     }
 
