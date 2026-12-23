@@ -28,6 +28,7 @@
           <ArrowRight class="arrow-right" /> {{ latestVersion }}
         </div>
         <div class="badge green" v-else-if="installedVersion">Установлен</div>
+        <button type="button" class="details" @click.stop="emit('details')">?</button>
       </div>
     </div>
 
@@ -53,6 +54,7 @@ import { show3dEffect, showGlowEffect } from '../cardIntaractionControl'
 import { dotSeparatedCompare } from '../../utils/installer'
 
 const card = useTemplateRef<HTMLElement>('card')
+const emit = defineEmits<{ details: [] }>()
 
 const isChecked = defineModel({
   type: Boolean,
@@ -233,9 +235,30 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
     left: 5px;
     right: 0;
     display: flex;
+    align-items: flex-start;
     z-index: 10;
     flex-wrap: wrap;
     gap: 5px;
+
+    .details {
+      flex: none;
+      margin: 3px 8px 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: rgb(255 255 255 / 15%);
+      backdrop-filter: blur(8px);
+      color: white;
+      text-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 1;
+      transition: opacity 0.15s ease-out, background-color 0.15s ease-out;
+
+      &:hover {
+        background-color: rgb(255 255 255 / 25%);
+      }
+    }
 
     .badge {
       background-color: rgb(27, 114, 255);
@@ -265,6 +288,13 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
       &.green {
         background-color: rgb(18, 178, 69);
       }
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:hover) .details {
+      opacity: 0;
+      pointer-events: none;
     }
   }
 
@@ -362,6 +392,10 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
 
   @container mod-container (min-width: 450px) {
+    .top-badges {
+      right: 60%;
+    }
+
     .content-container {
       flex-direction: row;
       padding-bottom: 0px;

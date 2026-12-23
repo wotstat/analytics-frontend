@@ -84,10 +84,12 @@
   }
 
   .markdown-alert {
+    --markdown-alert-border: #4b4b4b;
+
     margin: 0.5em 1em 0.5em 0;
     padding: 0.5em 1em;
     background-color: #262525;
-    border-left: 0.25em solid #4b4b4b;
+    border-left: 0.25em solid var(--markdown-alert-border);
     border-radius: 0.25em;
 
     p:last-child {
@@ -106,7 +108,7 @@
 
     @mixin markdown-alert($name, $border, $color) {
       &.markdown-alert-#{$name} {
-        border-left-color: $border;
+        --markdown-alert-border: #{$border};
 
         .markdown-alert-title {
           color: $color;

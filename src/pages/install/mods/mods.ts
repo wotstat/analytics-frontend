@@ -12,17 +12,17 @@ export type ModInfo = {
 
 export const analyticsMod: ModInfo = {
   tag: 'wotstat.analytics',
-  source: { url: '', name: '' }
+  source: { url: 'https://github.com/wotstat/wotstat-analytics', name: 'GitHub' }
 }
 
 export const positionsMod: ModInfo = {
   tag: 'wotstat.positions',
-  source: { url: '', name: '' }
+  source: { url: 'https://github.com/wotstat/wotstat-positions', name: 'GitHub' }
 }
 
 export const widgetsMod: ModInfo = {
   tag: 'wotstat.widgets',
-  source: { url: '', name: '' }
+  source: { url: 'https://github.com/wotstat/wotstat-widgets', name: 'GitHub' }
 }
 
 const sharedWotStatMods: ModInfo[] = [

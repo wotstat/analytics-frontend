@@ -98,13 +98,19 @@
       <ModCard :image="[WidgetsMainScreen, WidgetsBackScreen]"
         :model-value="enabledMods.get('wotstat.widgets') ?? false"
         :latest-version="version('wotstat.widgets') ?? undefined"
-        :installed-version="checkedMods.get('wotstat.widgets')"
-        @update:model-value="v => enabledMods.set('wotstat.widgets', v)" :prevent-effects="anyPopupShown"
+        :installed-version="installedVersion(widgetsMod.tag)"
+        :prevent-effects="anyPopupShown"
+        @update:model-value="v => enabledMods.set('wotstat.widgets', v)"
+        @details="openModDetails(widgetsMod.tag)"
         ref="widgetsModCard">
         <template #info>
           <div class="header">
-            <h5>{{ t('name:wotstat.widgets') }}</h5>
-            <a href="https://github.com/wotstat/wotstat-widgets" target="_blank" class="circle" @click.stop>
+            <h5>
+              <button type="button" @click.stop="openModDetails(widgetsMod.tag)">
+                {{ t('name:wotstat.widgets') }}
+              </button>
+            </h5>
+            <a :href="widgetsMod.source.url" target="_blank" class="circle" @click.stop>
               <Github class="github" />
             </a>
           </div>
@@ -119,13 +125,19 @@
       <ModCard :image="[AnalyticsMain, AnalyticsBack1, AnalyticsBack2]"
         :model-value="enabledMods.get('wotstat.analytics') ?? false"
         :latest-version="version('wotstat.analytics') ?? undefined"
-        :installed-version="checkedMods.get('mod.wotStat') ?? undefined"
-        @update:model-value="v => enabledMods.set('wotstat.analytics', v)" :prevent-effects="anyPopupShown"
+        :installed-version="installedVersion(analyticsMod.tag)"
+        :prevent-effects="anyPopupShown"
+        @update:model-value="v => enabledMods.set('wotstat.analytics', v)"
+        @details="openModDetails(analyticsMod.tag)"
         ref="analyticsModCard">
         <template #info>
           <div class="header">
-            <h5>{{ t('name:wotstat.analytics') }}</h5>
-            <a href="https://github.com/wotstat/wotstat-analytics" target="_blank" class="circle" @click.stop>
+            <h5>
+              <button type="button" @click.stop="openModDetails(analyticsMod.tag)">
+                {{ t('name:wotstat.analytics') }}
+              </button>
+            </h5>
+            <a :href="analyticsMod.source.url" target="_blank" class="circle" @click.stop>
               <Github class="github" />
             </a>
           </div>
@@ -137,10 +149,13 @@
         </template>
       </ModCard>
 
-      <ModCard :image="[EyeMarkerMain, EyeMarkerBack]" :model-value="enabledMods.get('wotstat.positions') ?? false"
+      <ModCard :image="[EyeMarkerMain, EyeMarkerBack]"
+        :model-value="enabledMods.get('wotstat.positions') ?? false"
         :latest-version="version('wotstat.positions') ?? undefined"
-        :installed-version="checkedMods.get('wotstat.positions') ?? undefined"
-        @update:model-value="v => enabledMods.set('wotstat.positions', v)" :prevent-effects="anyPopupShown"
+        :installed-version="installedVersion(positionsMod.tag)"
+        :prevent-effects="anyPopupShown"
+        @update:model-value="v => enabledMods.set('wotstat.positions', v)"
+        @details="openModDetails(positionsMod.tag)"
         ref="positionsModCard">
         <template #info>
           <div class="header">
@@ -150,7 +165,7 @@
                 <OpenExternal class="open-external" />
               </a>
             </h5>
-            <a href="https://github.com/wotstat/wotstat-positions" target="_blank" class="circle" @click.stop>
+            <a :href="positionsMod.source.url" target="_blank" class="circle" @click.stop>
               <Github class="github" />
             </a>
           </div>
@@ -220,7 +235,10 @@
               </td>
               <td>
                 <p class="name">
-                  {{ t(`name:${mod.tag}`) }}
+                  <button v-if="getModDetails(mod.tag)" type="button" @click.stop="openModDetails(mod.tag)">
+                    {{ t(`name:${mod.tag}`) }}
+                  </button>
+                  <template v-else>{{ t(`name:${mod.tag}`) }}</template>
                   <span v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)" class="badge update">
                     Обновление
                     <span class="versions">
@@ -350,7 +368,7 @@
       <template v-if="popupMod" #footer-content>
         <ModDetailsFooter
           :mod="popupMod"
-          :installed-version="checkedMods.get(popupMod.tag)"
+          :installed-version="installedVersion(popupMod.tag)"
           :can-update="canUpdate(popupMod.tag)"
           @download="onClickDownload" />
       </template>
@@ -438,7 +456,8 @@ const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
 
 const { t } = useI18n(i18n)
 
-const modsNames = [...otherModsUnion, analyticsMod, widgetsMod, positionsMod].map(m => m.tag)
+const mainMods = [widgetsMod, analyticsMod, positionsMod]
+const modsNames = [...otherModsUnion, ...mainMods].map(m => m.tag)
 const { isBrowserSupported, requestGameFolderAccess, gameInfo, installMod, close, checkedMods } = useInstaller(modsNames)
 
 watch(gameInfo, info => {
@@ -542,7 +561,15 @@ const mdDescriptions = import.meta.glob<{
 const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
 const modDetailsOpen = ref(false)
 const popupModTag = ref<string>()
-const popupMod = computed(() => displayedModsList.value.find(mod => mod.tag === popupModTag.value))
+const popupMod = computed(() => {
+  const tag = popupModTag.value
+  const mainMod = mainMods.find(mod => mod.tag === tag)
+  if (!mainMod) return displayedModsList.value.find(mod => mod.tag === tag)
+
+  const file = preferredModFile(mainMod.tag)
+  if (!file) return
+  return { ...mainMod, version: file.version, date: file.date, support: undefined }
+})
 const popupDescription = computed(() => getModDetails(popupModTag.value))
 const popupTitle = computed(() => {
   const tag = popupModTag.value
@@ -607,18 +634,26 @@ function toggleMod(tag: string) {
   enabledMods.value.set(tag, !enabledMods.value.get(tag))
 }
 
-function version(tag: string) {
+function preferredModFile(tag: string) {
   const vendor = preferredGameVendor.value
-  if (vendor !== 'unknown') return getModFile(tag, vendor)?.version
-  return (getModFile(tag, 'mt') ?? getModFile(tag, 'wot'))?.version
+  if (vendor !== 'unknown') return getModFile(tag, vendor)
+  return getModFile(tag, 'mt') ?? getModFile(tag, 'wot')
+}
+
+function version(tag: string) {
+  return preferredModFile(tag)?.version
+}
+
+function installedVersion(tag: string) {
+  return checkedMods.value.get(tag === 'wotstat.analytics' ? 'mod.wotStat' : tag)
 }
 
 function canUpdate(tag: string) {
-  const installedVersion = checkedMods.value.get(tag)
+  const installed = installedVersion(tag)
   const latestVersion = version(tag)
 
-  if (!installedVersion || !latestVersion) return false
-  return dotSeparatedCompare(installedVersion, latestVersion) === -1
+  if (!installed || !latestVersion) return false
+  return dotSeparatedCompare(installed, latestVersion) === -1
 }
 
 async function selectFolder() {
@@ -773,38 +808,44 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
+.main-mods .header h5 button,
+.other-mods .name button {
+  font: inherit;
+  text-align: inherit;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .main-mods {
   .header {
     display: flex;
     align-items: center;
 
     h5 {
+      display: flex;
+      align-items: center;
       margin: 0;
       font-size: 1em;
       flex: 1;
-    }
 
-    a {
-      color: inherit;
-      font-weight: bold;
+      a {
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
+        color: inherit;
+
+        &:hover {
+          color: white;
+          text-decoration: underline;
+        }
+      }
 
       .open-external {
         width: 13px;
         height: 13px;
-        display: inline-block;
         fill: currentColor;
-        margin-left: 0.2em;
-        margin-bottom: -0.05em;
-        color: #ffffffd9;
-      }
-
-      &:hover {
-        text-decoration: underline;
-        color: #ffffff;
-
-        .open-external {
-          color: #ffffff;
-        }
       }
     }
 
@@ -1556,6 +1597,19 @@ onMounted(() => {
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.markdown {
+  :deep(.markdown-alert) {
+    margin-right: 0;
+    background-color: color-mix(in srgb, var(--markdown-alert-border) 4%, transparent);
+  }
+
+  :deep(code) {
+    background-color: rgb(255 255 255 / 5%);
+    background-clip: padding-box;
+    border-color: rgb(255 255 255 / 12%);
   }
 }
 
