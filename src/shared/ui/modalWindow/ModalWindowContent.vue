@@ -6,7 +6,10 @@
         <slot name="header">
           <div class="title-line">
             <h1 v-if="!isLarge" class="compact-title">{{ title }}</h1>
-            <div v-else-if="canCollapse" class="compact-title" :style="{ opacity: compactOpacity }">
+            <div v-else-if="canCollapse"
+              class="compact-title"
+              :class="{ selectable: compactOpacity > largeOpacity }"
+              :style="{ opacity: compactOpacity }">
               {{ title }}
             </div>
             <div ref="controls" class="controls">
@@ -263,6 +266,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         box-sizing: border-box;
         pointer-events: none;
 
+        .compact-title.selectable,
         .controls {
           pointer-events: auto;
         }
