@@ -27,7 +27,7 @@ declare module 'vue-router' {
     clearPage?: boolean
     hideHeader?: boolean
     hideTankList?: boolean
-    resetScroll?: boolean
+    resetScroll?: boolean | 'on-enter'
     sitemap?: boolean
   }
 }
@@ -123,7 +123,7 @@ const routes = [
   },
   { path: '/bb25', redirect: '/services/bb25' },
   { path: '/services/fixed-match-detector', component: asyncPage(() => import('./pages/services/legacy/fixedMatchDetect/Index.vue')), meta: { sitemap: false } },
-  { path: '/install', component: Install },
+  { path: '/install/:mod?', name: 'install', component: Install, meta: { resetScroll: 'on-enter' } },
 
   { path: '/widgets/:widget*', component: asyncPage(() => import('./pages/widgets/Index.vue')) },
 
@@ -146,6 +146,7 @@ export const router = createRouter({
   routes: [...routes, ...debugRoutes],
   scrollBehavior: (to, from) => {
     if (to.path === from.path || to.meta.resetScroll === false) return
+    if (to.meta.resetScroll === 'on-enter' && to.matched.at(-1) === from.matched.at(-1)) return
     return { top: 0 }
   },
 })

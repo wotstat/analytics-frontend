@@ -361,7 +361,7 @@
       :title="popupTitle"
       title-size="large"
       class="mod-details-popup"
-      @close="modDetailsOpen = false">
+      @close="closeModDetails">
       <div class="markdown" v-if="popupDescription">
         <component :is="popupDescription.component" />
       </div>
@@ -440,7 +440,7 @@ import ExportArchive from './components/exportArchive/ExportArchive.vue'
 import InstallMods from './components/InstallMods.vue'
 import SelectFolderError from './components/SelectFolderError.vue'
 import { showFocusEffect } from '@/shared/uiKit/focusEffect/focusEffect'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 import { GameVendor } from '@/shared/game/domain/wot'
 
@@ -561,8 +561,9 @@ const modDetails = new Map(Object.entries(mdDescriptions).map(([path, md]) => [
 ]))
 
 const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
-const modDetailsOpen = ref(false)
-const popupModTag = ref<string>()
+const route = useRoute()
+const router = useRouter()
+const popupModTag = computed(() => modsNames.find(tag => modSlug(tag) === route.params.mod))
 const popupMod = computed(() => {
   const tag = popupModTag.value
   const mainMod = mainMods.find(mod => mod.tag === tag)
@@ -573,6 +574,7 @@ const popupMod = computed(() => {
   return { ...mainMod, version: file.version, date: file.date, support: undefined }
 })
 const popupDescription = computed(() => getModDetails(popupModTag.value))
+const modDetailsOpen = computed(() => !!popupDescription.value)
 const popupTitle = computed(() => {
   const tag = popupModTag.value
   if (!tag) return ''
@@ -584,11 +586,23 @@ function getModDetails(tag?: string) {
   return modDetails.get(`./mods/details/ru/${tag}.md`)
 }
 
+function modSlug(tag: string) {
+  return tag.slice(tag.lastIndexOf('.') + 1)
+}
+
+function installLocation(mod = '') {
+  return { name: 'install', params: { mod }, query: route.query, hash: route.hash }
+}
+
 function openModDetails(tag: string) {
   if (!getModDetails(tag)) return
+  return router.push(installLocation(modSlug(tag)))
+}
 
-  popupModTag.value = tag
-  modDetailsOpen.value = true
+function closeModDetails() {
+  const location = installLocation()
+  if (router.options.history.state.back === router.resolve(location).fullPath) return router.back()
+  return router.replace(location)
 }
 
 const selectedMods = computed(() => [...enabledMods.value]
@@ -741,7 +755,6 @@ const anyPopupShown = computed(() =>
 )
 
 
-const route = useRoute()
 const analyticsModCard = useTemplateRef<InstanceType<typeof ModCard>>('analyticsModCard')
 const widgetsModCard = useTemplateRef<InstanceType<typeof ModCard>>('widgetsModCard')
 const positionsModCard = useTemplateRef<InstanceType<typeof ModCard>>('positionsModCard')
