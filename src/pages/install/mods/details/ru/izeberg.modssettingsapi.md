@@ -3,7 +3,7 @@ title: Настройки модов в игре
 ---
 
 <video autoplay loop muted>
-  <source src="./assets/configuration.webm" type="video/webm">
+  <source src="./assets/modssettingsapi/configuration.webm" type="video/webm">
   Ваш браузер не поддерживает видео.
 </video>
 

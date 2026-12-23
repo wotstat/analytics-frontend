@@ -6,14 +6,14 @@ import analyticsMain from '../assets/mods/analytics-main.webp'
 import analyticsBack1 from '../assets/mods/analytics-back-1.webp'
 import analyticsBack2 from '../assets/mods/analytics-back-2.webp'
 
-import lootbox from './details/ru/assets/lootbox-ui.png'
-import dataProvider from './details/ru/assets/data-provider.png'
-import vegetation from './details/ru/assets/vegetation.jpg'
-import spottingPoints from './details/ru/assets/spotting-points.jpg'
-import mapViewer from './details/ru/assets/map-viewer.jpg'
-import settings from './details/ru/assets/preview_window.jpg'
-import modsList from './details/ru/assets/ui_preview_lobby.png'
-import gameface from './details/ru/assets/gameface.jpg'
+import lootbox from './details/ru/assets/lootbox-open-multiplier/lootbox-ui.png'
+import dataProvider from './details/ru/assets/data-provider/data-provider.png'
+import vegetation from './details/ru/assets/vegetation/vegetation.jpg'
+import spottingPoints from './details/ru/assets/spotting-points/spotting-points.jpg'
+import mapViewer from './details/ru/assets/map-viewer/map-viewer.jpg'
+import settings from './details/ru/assets/modssettingsapi/preview_window.jpg'
+import modsList from './details/ru/assets/modslistapi/ui_preview_lobby.png'
+import gameface from './details/ru/assets/gameface/gameface.jpg'
 
 export const modPreviews: Record<string, string[]> = {
   'wotstat.widgets': [widgetsMainScreen, widgetsBackScreen],

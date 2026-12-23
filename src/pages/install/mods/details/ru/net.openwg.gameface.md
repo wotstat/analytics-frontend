@@ -3,7 +3,7 @@ title: WoT.Gameface
 ---
 
 <video autoplay loop muted>
-  <source src="./assets/gameface_tooltip.webm" type="video/webm">
+  <source src="./assets/gameface/gameface_tooltip.webm" type="video/webm">
   Ваш браузер не поддерживает видео.
 </video>
 

@@ -5,7 +5,7 @@ title: Коллизии растительности
 Мод подсвечивает физическую часть куста или кроны дерева, которая фактически маскирует танк.
 
 ::: carousel
-![Коллизии кустов и деревьев вокруг танка у развалин](./assets/vegetation.jpg){width=1440 height=811}
+![Коллизии кустов и деревьев вокруг танка у развалин](./assets/vegetation/vegetation.jpg){width=1440 height=811}
 ![Маскирующие и немаскирующие кусты у дороги](./assets/vegetation/demo-2.webp){loading=lazy}
 ![Коллизия кроны поваленного дерева](./assets/vegetation/demo-4.webp){loading=lazy}
 ![Расположение кустов и деревьев на карте с высоты](./assets/vegetation/demo-3.webp){loading=lazy}
@@ -23,7 +23,7 @@ title: Коллизии растительности
 3. Включите **Значащие кусты**, чтобы увидеть, где растительность даёт маскировку. Для сравнения можно включить и **Немаскирующие кусты**.
 
 ::: center
-![Раздел «Растительность» в параметрах просмотра Map Viewer](./assets/vegetation-map-viewer.jpg){loading=lazy style="width: min(90%, 360px); aspect-ratio: 574 / 514"}
+![Раздел «Растительность» в параметрах просмотра Map Viewer](./assets/vegetation/vegetation-map-viewer.jpg){loading=lazy style="width: min(90%, 360px); aspect-ratio: 574 / 514"}
 :::
 
 ## Реплеи и тренировочные комнаты

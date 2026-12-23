@@ -2,7 +2,7 @@
 title: Data Provider (для виджетов в OBS)
 ---
 
-![screenshot](./assets/data-provider.png)
+![screenshot](./assets/data-provider/data-provider.png)
 
 Легковесный мод который предоставляет локальным веб-виджетам доступ к событиям игры.
 

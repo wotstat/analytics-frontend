@@ -2,7 +2,7 @@
 title: Множественное открытие контейнеров
 ---
 
-![screenshot](./assets/lootbox-ui.png)
+![screenshot](./assets/lootbox-open-multiplier/lootbox-ui.png)
 
 > [!NOTE]
 > Игра позволяет открывать до 20 контейнеров в секунду. Поэтому, 100 контейнеров будут открываться 5 секунд (будет долго крутиться шестерёнка).
@@ -19,4 +19,4 @@ title: Множественное открытие контейнеров
 - `CTRL` + `ЛКМ` = открыть 50 контейнеров  
 - `ALT` + `ЛКМ` = открыть 20 контейнеров  
 
-![screenshot](./assets/lootbox.jpg)
+![screenshot](./assets/lootbox-open-multiplier/lootbox.jpg)
