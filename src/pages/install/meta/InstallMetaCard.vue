@@ -1,14 +1,14 @@
 <template>
   <MetaCard :label :footer :footer-right="kind === 'overview' ? '' : undefined">
     <template #content>
-      <div class="installer" :class="{ overview: kind === 'overview', wide: tags[0] === 'wotstat.lootbox-open-multiplier' }">
+      <div class="installer" :class="{ overview: kind === 'overview' }">
         <div class="info">
           <h1 :class="{ long: title.length > 18 }">{{ title }}</h1>
           <p>{{ subtitle }}</p>
         </div>
 
         <div class="mods" :class="{ single: tags.length === 1 }">
-          <div v-for="tag in tags" :key="tag" class="mod">
+          <div v-for="tag in tags" :key="tag" class="mod" :class="tag">
             <div class="preview">
               <img v-for="(image, index) in modPreviews[tag]"
                 :key="image"
@@ -54,7 +54,7 @@ const { t } = useI18n(i18n)
   align-items: center;
   gap: 48px;
 
-  &.wide {
+  &:has(.mod.wotstat\.lootbox-open-multiplier:first-child) {
     grid-template-columns: minmax(0, 1fr);
     gap: 30px;
   }
@@ -150,6 +150,14 @@ const { t } = useI18n(i18n)
     .mod {
       flex-direction: column;
       gap: 0;
+
+      &.wotstat\.spotting-points {
+        background: transparent;
+
+        .preview {
+          translate: 0 16px;
+        }
+      }
     }
 
     .preview {
