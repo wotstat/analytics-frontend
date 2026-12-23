@@ -328,7 +328,6 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
 
         &.pinned {
           top: $header-inset;
-          pointer-events: none;
         }
       }
 
