@@ -1,8 +1,4 @@
-import { INSTALL_URL } from '@/shared/external/externalUrl'
 import type { GameVendor } from '@/shared/game/domain/wot'
-import { useFetch } from '@vueuse/core'
-import { ref, watch } from 'vue'
-
 
 export type ModInfo = {
   tag: string
@@ -99,43 +95,27 @@ export const otherModsUnionMap = new Map<string, {
   support: 'mt-only' | 'wot-only' | undefined
 }>(otherModsUnion.map(mod => [mod.tag, mod]))
 
-export type Mod = {
-  id: string
-  filename: string
-  version: string
-  hash: string
-  url: string
-  date: string
+export const mainMods = [widgetsMod, analyticsMod, positionsMod]
+export const modTags = [...mainMods, ...otherModsUnion].map(mod => mod.tag)
+
+const settingsMods = ['izeberg.modssettingsapi', 'me.poliroid.modslistapi']
+export const installPresets = new Map([
+  ['analytics', [analyticsMod.tag]],
+  ['widgets', [widgetsMod.tag]],
+  ['widgets-analytics', [widgetsMod.tag, analyticsMod.tag]],
+  ['positions', [positionsMod.tag, ...settingsMods]],
+  ['settings', settingsMods],
+])
+
+export function modSlug(tag: string) {
+  return tag.slice(tag.lastIndexOf('.') + 1)
 }
 
-export const latestMods = useFetch(`${INSTALL_URL}/api/mods-latest`, {
-  updateDataOnError: true
-}).json<Record<string, { mtmod: Mod, wotmod: Mod }>>()
-
-
-export const latestModsMap = ref(new Map<string, { mtmod?: Mod, wotmod?: Mod }>())
-export const lestaLatestMods = ref(new Map<string, Mod>())
-export const wotLatestMods = ref(new Map<string, Mod>())
+export function modTagFromSlug(slug: string | string[] | undefined) {
+  return modTags.find(tag => modSlug(tag) === slug)
+}
 
 export function supportsGame(tag: string, vendor: GameVendor) {
   const support = otherModsUnionMap.get(tag)?.support
   return !support || support === `${vendor}-only`
 }
-
-export function getModFile(tag: string, vendor: GameVendor) {
-  if (!supportsGame(tag, vendor)) return
-  return latestModsMap.value.get(tag)?.[vendor === 'mt' ? 'mtmod' : 'wotmod']
-}
-
-watch(latestMods.data, data => {
-  if (!data) {
-    latestModsMap.value.clear()
-    lestaLatestMods.value.clear()
-    wotLatestMods.value.clear()
-    return
-  }
-
-  latestModsMap.value = new Map(Object.entries(data))
-  lestaLatestMods.value = new Map(Object.entries(data).map(([key, value]) => [key, value.mtmod]))
-  wotLatestMods.value = new Map(Object.entries(data).map(([key, value]) => [key, value.wotmod]))
-})

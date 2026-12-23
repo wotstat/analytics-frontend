@@ -1,0 +1,174 @@
+<template>
+  <MetaCard :label :footer :footer-right="kind === 'overview' ? '' : undefined">
+    <template #content>
+      <div class="installer" :class="{ overview: kind === 'overview', wide: tags[0] === 'wotstat.lootbox-open-multiplier' }">
+        <div class="info">
+          <h1 :class="{ long: title.length > 18 }">{{ title }}</h1>
+          <p>{{ subtitle }}</p>
+        </div>
+
+        <div class="mods" :class="{ single: tags.length === 1 }">
+          <div v-for="tag in tags" :key="tag" class="mod">
+            <div class="preview">
+              <img v-for="(image, index) in modPreviews[tag]"
+                :key="image"
+                :src="image"
+                :style="{ zIndex: -index }"
+                alt="">
+            </div>
+            <span v-if="tags.length > 1">{{ t(`name:${tag}`) }}</span>
+            <div v-if="kind === 'preset'" class="selection">
+              <Checkmark class="check" />
+              <span v-if="tags.length === 1">Выбрано</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </MetaCard>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from '@/shared/i18n/useI18n'
+import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
+import Checkmark from '../assets/checkmark-bold.svg'
+import i18n from '../mods/i18n.json'
+import { modPreviews } from '../mods/previews'
+
+defineProps<{
+  title: string
+  subtitle: string
+  label: string
+  footer: string
+  tags: string[]
+  kind: 'overview' | 'mod' | 'preset'
+}>()
+
+const { t } = useI18n(i18n)
+</script>
+
+<style scoped lang="scss">
+.installer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 48px;
+
+  &.wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  &.overview {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+
+    .mods {
+      align-self: start;
+      gap: 12px;
+      mask-image: linear-gradient(#000 55%, transparent);
+
+      .mod {
+        gap: 24px;
+        font-size: 28px;
+      }
+
+      .preview {
+        width: 128px;
+        height: 80px;
+      }
+    }
+  }
+}
+
+.info {
+  h1 {
+    margin: 0;
+    font-size: 80px;
+    line-height: 1.03;
+    text-wrap: balance;
+
+    &.long {
+      font-size: 58px;
+    }
+  }
+
+  p {
+    margin: 24px 0 0;
+    color: var(--meta-card-muted);
+    font-size: 28px;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+}
+
+.mods {
+  display: grid;
+  gap: 16px;
+
+  .mod {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 7%);
+    font-size: 30px;
+    font-weight: 700;
+  }
+
+  .selection {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin: 0 14px 0 auto;
+    color: #43ef83;
+
+    .check {
+      width: 32px;
+    }
+  }
+
+  .preview {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 154px;
+    height: 96px;
+    border-radius: inherit;
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &.single {
+    .mod {
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .preview {
+      width: 100%;
+      height: auto;
+
+      img:first-child {
+        position: relative;
+        display: block;
+        height: auto;
+      }
+    }
+
+    .selection {
+      margin: 0;
+      padding: 14px 0;
+      gap: 8px;
+      font-size: 24px;
+    }
+  }
+}
+</style>

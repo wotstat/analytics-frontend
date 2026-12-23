@@ -95,7 +95,7 @@
     </div>
 
     <div class="main-mods">
-      <ModCard :image="[WidgetsMainScreen, WidgetsBackScreen]"
+      <ModCard :image="modPreviews[widgetsMod.tag]"
         :model-value="enabledMods.get('wotstat.widgets') ?? false"
         :latest-version="version('wotstat.widgets') ?? undefined"
         :installed-version="installedVersion(widgetsMod.tag)"
@@ -114,7 +114,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>Модификация позволяет добавлять веб-виджеты прямо в игру.</p>
+          <p>{{ t('description:wotstat.widgets') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.widgets')"> v{{ version('wotstat.widgets') }}</div>
             <Download class="download" @click.stop="e => onClickDownload(e, 'wotstat.widgets')" />
@@ -122,7 +122,7 @@
         </template>
       </ModCard>
 
-      <ModCard :image="[AnalyticsMain, AnalyticsBack1, AnalyticsBack2]"
+      <ModCard :image="modPreviews[analyticsMod.tag]"
         :model-value="enabledMods.get('wotstat.analytics') ?? false"
         :latest-version="version('wotstat.analytics') ?? undefined"
         :installed-version="installedVersion(analyticsMod.tag)"
@@ -141,7 +141,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>Собирает аналитические данные и отправляет их в базу данных WotStat.</p>
+          <p>{{ t('description:wotstat.analytics') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.analytics')">v{{ version('wotstat.analytics') }}</div>
             <Download class="download" @click.stop="e => onClickDownload(e, 'wotstat.analytics')" />
@@ -149,7 +149,7 @@
         </template>
       </ModCard>
 
-      <ModCard :image="[EyeMarkerMain, EyeMarkerBack]"
+      <ModCard :image="modPreviews[positionsMod.tag]"
         :model-value="enabledMods.get('wotstat.positions') ?? false"
         :latest-version="version('wotstat.positions') ?? undefined"
         :installed-version="installedVersion(positionsMod.tag)"
@@ -169,7 +169,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>Отображает эффективные позиции для каждого танка на каждой карте.</p>
+          <p>{{ t('description:wotstat.positions') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.positions')">v{{ version('wotstat.positions') }}</div>
             <div class="badge yellow">Необходима лицензия</div>
@@ -407,26 +407,17 @@ import ArrowRight from './assets/arrow-right.svg'
 import CheckmarkCircle from './assets/checkmark-circle.svg'
 import XIcon from '@/assets/icons/x.svg'
 
-import WidgetsMainScreen from './assets/mods/widgets-layer-main.webp'
-import WidgetsBackScreen from './assets/mods/widgets-layer-back.webp'
-
-import EyeMarkerMain from './assets/mods/eye-marker-install-main.webp'
-import EyeMarkerBack from './assets/mods/eye-marker-install-back.webp'
-
-import AnalyticsMain from './assets/mods/analytics-main.webp'
-import AnalyticsBack1 from './assets/mods/analytics-back-1.webp'
-import AnalyticsBack2 from './assets/mods/analytics-back-2.webp'
-
-
+import { modPreviews } from './mods/previews'
 import ModCard from './components/modCard/ModCard.vue'
 import InstallBackground from './components/InstallBackground.vue'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import { computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
 import { markdownComponent, type MarkdownModule } from '@/shared/ui/markdown'
 import {
-  analyticsMod, getModFile, latestMods, lestaMods, type Mod, type ModInfo,
+  analyticsMod, installPresets, lestaMods, mainMods, type ModInfo, modSlug, modTagFromSlug, modTags,
   otherModsUnion, otherModsUnionMap, positionsMod, supportsGame, wgMods, widgetsMod,
 } from './mods/mods'
+import { getModFile, latestMods, type Mod } from './mods/latestMods'
 import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { useLocalStorage } from '@vueuse/core'
@@ -457,9 +448,7 @@ const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
 
 const { t } = useI18n(i18n)
 
-const mainMods = [widgetsMod, analyticsMod, positionsMod]
-const modsNames = [...otherModsUnion, ...mainMods].map(m => m.tag)
-const { isBrowserSupported, requestGameFolderAccess, gameInfo, installMod, close, checkedMods } = useInstaller(modsNames)
+const { isBrowserSupported, requestGameFolderAccess, gameInfo, installMod, close, checkedMods } = useInstaller(modTags)
 
 watch(gameInfo, info => {
   if (!info) return preferredGameVendor.value = 'unknown'
@@ -563,7 +552,7 @@ const modDetails = new Map(Object.entries(mdDescriptions).map(([path, md]) => [
 const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
 const route = useRoute()
 const router = useRouter()
-const popupModTag = computed(() => modsNames.find(tag => modSlug(tag) === route.params.mod))
+const popupModTag = computed(() => modTagFromSlug(route.params.mod))
 const popupMod = computed(() => {
   const tag = popupModTag.value
   const mainMod = mainMods.find(mod => mod.tag === tag)
@@ -586,10 +575,6 @@ function getModDetails(tag?: string) {
   return modDetails.get(`./mods/details/ru/${tag}.md`)
 }
 
-function modSlug(tag: string) {
-  return tag.slice(tag.lastIndexOf('.') + 1)
-}
-
 function installLocation(mod = '') {
   return { name: 'install', params: { mod }, query: route.query, hash: route.hash }
 }
@@ -606,7 +591,7 @@ function closeModDetails() {
 }
 
 const selectedMods = computed(() => [...enabledMods.value]
-  .filter(([tag, enabled]) => enabled && modsNames.includes(tag))
+  .filter(([tag, enabled]) => enabled && modTags.includes(tag))
   .map(([tag]) => tag)
 )
 
@@ -616,7 +601,7 @@ const targetInstallMods = computed(() =>
 )
 
 function filterModsForGame(mods: string[], vendor: GameVendor | 'unknown') {
-  return mods.filter(tag => modsNames.includes(tag) && (vendor === 'unknown' || supportsGame(tag, vendor)))
+  return mods.filter(tag => modTags.includes(tag) && (vendor === 'unknown' || supportsGame(tag, vendor)))
 }
 
 function dependenciesForMods(mods: string[], vendor: GameVendor | 'unknown') {
@@ -755,9 +740,11 @@ const anyPopupShown = computed(() =>
 )
 
 
-const analyticsModCard = useTemplateRef<InstanceType<typeof ModCard>>('analyticsModCard')
-const widgetsModCard = useTemplateRef<InstanceType<typeof ModCard>>('widgetsModCard')
-const positionsModCard = useTemplateRef<InstanceType<typeof ModCard>>('positionsModCard')
+const mainModCards = new Map([
+  [analyticsMod.tag, useTemplateRef<InstanceType<typeof ModCard>>('analyticsModCard')],
+  [widgetsMod.tag, useTemplateRef<InstanceType<typeof ModCard>>('widgetsModCard')],
+  [positionsMod.tag, useTemplateRef<InstanceType<typeof ModCard>>('positionsModCard')],
+])
 
 function enableOnly(tags: string[]) {
   enabledMods.value.clear()
@@ -766,57 +753,32 @@ function enableOnly(tags: string[]) {
 
 onMounted(() => {
   const { preset } = route.query
+  if (typeof preset !== 'string') return
+  const tags = installPresets.get(preset)
+  if (!tags) return
 
-  if (!preset) return
-
-
-  switch (preset) {
-    case 'analytics':
-      showFocusEffect(analyticsModCard.value?.$el as HTMLElement)
-      enableOnly(['wotstat.analytics'])
-      break
-
-    case 'widgets':
-      showFocusEffect(widgetsModCard.value?.$el as HTMLElement)
-      enableOnly(['wotstat.widgets'])
-      break
-
-    case 'widgets-analytics':
-      showFocusEffect(analyticsModCard.value?.$el as HTMLElement)
-      showFocusEffect(widgetsModCard.value?.$el as HTMLElement)
-      enableOnly(['wotstat.widgets', 'wotstat.analytics'])
-      break
-
-    case 'positions':
-      showFocusEffect(positionsModCard.value?.$el as HTMLElement)
-      enableOnly(['wotstat.positions', 'izeberg.modssettingsapi', 'me.poliroid.modslistapi'])
-      break
-
-    case 'settings':
-
-      function focusAnim() {
-        const element = document.querySelector('.mod-izeberg-modssettingsapi')
-        if (!element) return
-
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        enableOnly(['izeberg.modssettingsapi', 'me.poliroid.modslistapi'])
-        setTimeout(() => showFocusEffect(element as HTMLElement), 300)
-      }
-
-      if (displayedModsList.value.length > 0) {
-        focusAnim()
-      } else {
-        const unwatch = watch(() => displayedModsList.value, (mods) => {
-          if (mods.length == 0) return
-          unwatch()
-          nextTick(() => focusAnim())
-        })
-      }
-      break
-
-    default:
-      break
+  if (preset !== 'settings') {
+    for (const tag of tags) {
+      const card = mainModCards.get(tag)?.value
+      if (card) showFocusEffect(card.$el)
+    }
+    return enableOnly(tags)
   }
+
+  const focusSettings = () => {
+    const element = document.querySelector<HTMLElement>('.mod-izeberg-modssettingsapi')
+    if (!element) return
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    enableOnly(tags)
+    setTimeout(() => showFocusEffect(element), 300)
+  }
+
+  if (displayedModsList.value.length > 0) return focusSettings()
+  const unwatch = watch(displayedModsList, mods => {
+    if (!mods.length) return
+    unwatch()
+    nextTick(focusSettings)
+  })
 })
 
 </script>

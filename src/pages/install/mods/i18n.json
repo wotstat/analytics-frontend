@@ -5,7 +5,7 @@
     "name:wotstat.positions": "Позиции",
     "name:wotstat.lootbox-open-multiplier": "Множитель лутбоксов",
     "name:wotstat.data-provider": "Data Provider",
-    "name:wotstat.vegetation": "Колижены растительности",
+    "name:wotstat.vegetation": "Коллизии растительности",
     "name:wotstat.spotting-points": "Габаритные и обзорные точки",
     "name:wotstat.map-viewer": "Локальный просмотр карт",
     "name:me.poliroid.modslistapi": "Меню модов",
@@ -22,13 +22,16 @@
     "author:me.poliroid.modslistapi": "@Poliroid",
     "author:izeberg.modssettingsapi": "@Izeberg",
     "author:net.openwg.gameface": "@OpenWG",
+    "description:wotstat.widgets": "Добавляет веб-виджеты в игру и передаёт данные для виджетов в OBS.",
+    "description:wotstat.analytics": "Отправляет в WotStat данные о боях и выстрелах для вашей статистики.",
+    "description:wotstat.positions": "Показывает удачные позиции для вашего танка и направления стрельбы.",
     "description:wotstat.lootbox-open-multiplier": "Позволяет открывать до 250 лутбоксов за раз.",
     "description:wotstat.data-provider": "Передаёт информацию об игре в OBS без мода на виджеты.",
     "description:wotstat.vegetation": "Показывает коллизии кустов и деревьев, которые влияют на маскировку.",
     "description:wotstat.spotting-points": "Показывает габаритные и обзорные точки техники в ангаре.",
-    "description:wotstat.map-viewer": "Позволяет просматривать оффлайн все игровые карты в любых режимах.",
-    "description:me.poliroid.modslistapi": "Меню с установленными модами.",
+    "description:wotstat.map-viewer": "Позволяет изучать карты со свободной камерой прямо из ангара.",
+    "description:me.poliroid.modslistapi": "Собирает установленные моды в одном меню в ангаре.",
     "description:izeberg.modssettingsapi": "Позволяет настраивать моды прямо в игре.",
-    "description:net.openwg.gameface": "Поддержка GameFace модов."
+    "description:net.openwg.gameface": "Добавляет поддержку модов, которые меняют интерфейс игры на GameFace."
   }
 }

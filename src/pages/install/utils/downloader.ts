@@ -1,5 +1,5 @@
 import { INSTALL_URL } from '@/shared/external/externalUrl'
-import { getModFile } from '../mods/mods'
+import { getModFile } from '../mods/latestMods'
 import { ref } from 'vue'
 import type { GameVendor } from '@/shared/game/domain/wot'
 
