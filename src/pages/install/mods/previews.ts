@@ -6,6 +6,7 @@ import analyticsMain from '../assets/mods/analytics-main.webp'
 import analyticsBack1 from '../assets/mods/analytics-back-1.webp'
 import analyticsBack2 from '../assets/mods/analytics-back-2.webp'
 
+import kamchatka from './details/ru/assets/positions/kamchatka.webp'
 import lootbox from './details/ru/assets/lootbox-open-multiplier/lootbox-ui.png'
 import dataProvider from './details/ru/assets/data-provider/data-provider.png'
 import vegetation from './details/ru/assets/vegetation/collisions.webp'
@@ -17,6 +18,7 @@ import modsList from './details/ru/assets/modslistapi/ui_preview_lobby.png'
 import gameface from './details/ru/assets/gameface/gameface.jpg'
 
 export const modBackgrounds: Partial<Record<string, string>> = {
+  'wotstat.positions': kamchatka,
   'wotstat.map-viewer': himmelsdorf,
 }
 
