@@ -1,5 +1,10 @@
 <template>
   <MetaCard :label :footer :footer-right="kind === 'overview' ? '' : undefined">
+    <template v-if="background" #background>
+      <AuroraMistBackground />
+      <img class="backdrop" :src="background" alt="">
+    </template>
+
     <template #content>
       <div class="installer" :class="{ overview: kind === 'overview' }">
         <div class="info">
@@ -7,7 +12,7 @@
           <p>{{ subtitle }}</p>
         </div>
 
-        <div class="mods" :class="{ single: tags.length === 1 }">
+        <div v-if="!background" class="mods" :class="{ single: tags.length === 1 }">
           <div v-for="tag in tags" :key="tag" class="mod" :class="tag">
             <div class="preview">
               <img v-for="(image, index) in modPreviews[tag]"
@@ -29,13 +34,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from '@/shared/i18n/useI18n'
 import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
+import AuroraMistBackground from '@/shared/ui/meta/components/backgrounds/AuroraMistBackground.vue'
 import Checkmark from '../assets/checkmark-bold.svg'
 import i18n from '../mods/i18n.json'
-import { modPreviews } from '../mods/previews'
+import { modBackgrounds, modPreviews } from '../mods/previews'
 
-defineProps<{
+const props = defineProps<{
   title: string
   subtitle: string
   label: string
@@ -45,9 +52,22 @@ defineProps<{
 }>()
 
 const { t } = useI18n(i18n)
+const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.tags[0]] : undefined)
 </script>
 
 <style scoped lang="scss">
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image:
+    linear-gradient(106deg, transparent 10%, #0001 38%, #0003 46%, #000 66%),
+    linear-gradient(to top, #0001, #0009 15%, #000 30%);
+  mask-composite: intersect;
+}
+
 .installer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -153,19 +173,17 @@ const { t } = useI18n(i18n)
 
       &.wotstat\.vegetation,
       &.wotstat\.spotting-points {
+        min-width: 0;
         background: transparent;
       }
 
-      &.wotstat\.vegetation {
-        min-width: 0;
-
-        .preview {
-          width: 575px;
-        }
+      &.wotstat\.vegetation .preview {
+        width: 575px;
       }
 
       &.wotstat\.spotting-points .preview {
-        translate: 0 16px;
+        width: 624px;
+        translate: -12px 24px;
       }
     }
 

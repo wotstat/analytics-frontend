@@ -11,9 +11,14 @@ import dataProvider from './details/ru/assets/data-provider/data-provider.png'
 import vegetation from './details/ru/assets/vegetation/collisions.webp'
 import spottingPoints from './details/ru/assets/spotting-points/maus.webp'
 import mapViewer from './details/ru/assets/map-viewer/map-viewer.jpg'
+import himmelsdorf from './details/ru/assets/map-viewer/himmelsdorf.webp'
 import settings from './details/ru/assets/modssettingsapi/preview_window.jpg'
 import modsList from './details/ru/assets/modslistapi/ui_preview_lobby.png'
 import gameface from './details/ru/assets/gameface/gameface.jpg'
+
+export const modBackgrounds: Partial<Record<string, string>> = {
+  'wotstat.map-viewer': himmelsdorf,
+}
 
 export const modPreviews: Record<string, string[]> = {
   'wotstat.widgets': [widgetsMainScreen, widgetsBackScreen],
