@@ -2,7 +2,8 @@
   <MetaCard :label :footer :footer-right="kind === 'overview' ? '' : undefined">
     <template v-if="background" #background>
       <AuroraMistBackground />
-      <img class="backdrop" :src="background" alt="">
+      <img class="backdrop" :src="background.backdrop" alt="">
+      <img v-for="image in background.overlays" :key="image" class="foreground" :src="image" alt="">
     </template>
 
     <template #content>
@@ -56,12 +57,16 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
 </script>
 
 <style scoped lang="scss">
-.backdrop {
+.backdrop,
+.foreground {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.backdrop {
   mask-image:
     linear-gradient(106deg, transparent 10%, #0001 38%, #0003 46%, #000 66%),
     linear-gradient(to top, #0001, #0009 15%, #000 30%);
@@ -119,7 +124,7 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
     color: var(--meta-card-muted);
     font-size: 28px;
     line-height: 1.35;
-    text-wrap: balance;
+    text-wrap: pretty;
   }
 }
 
