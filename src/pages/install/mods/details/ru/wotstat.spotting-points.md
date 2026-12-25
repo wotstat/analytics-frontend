@@ -7,6 +7,15 @@ title: Габаритные и обзорные точки
 ::: carousel
 ![Маркеры и подписи габаритных и обзорных точек на Maus](./assets/spotting-points/spotting-points.jpg){width=1440 height=855}
 ![Верхняя обзорная точка и направляющие на M-V-Y с качающейся башней](./assets/spotting-points/m-v-y.webp){loading=lazy}
+![Объёмные габаритные и обзорные точки на ИС-7](./assets/spotting-points/shot-12.webp){loading=lazy}
+![Те же точки на ИС-7 с включёнными направляющими](./assets/spotting-points/shot-14.webp){loading=lazy}
+![Габариты корпуса и направляющие верхней точки на Maus](./assets/spotting-points/shot-16.webp){loading=lazy}
+![Положение орудийных точек при повороте башни Maus](./assets/spotting-points/shot-20.webp){loading=lazy}
+![Габаритные и обзорные точки на Pz.Kpfw. VII](./assets/spotting-points/shot-22.webp){loading=lazy}
+![Орудийная обзорная точка на двуствольном Condor](./assets/spotting-points/shot-23.webp){loading=lazy}
+![Верхняя и бортовые точки на Type 5 Heavy](./assets/spotting-points/shot-24.webp){loading=lazy}
+![Расположение точек на ПТ-САУ UE 57](./assets/spotting-points/shot-25.webp){loading=lazy}
+![Подписи точек на FV4005 при взгляде спереди](./assets/spotting-points/shot-28.webp){loading=lazy}
 :::
 
 **Кружки** обозначают габаритные точки. Если из-за укрытия видна хотя бы одна из них, противник может обнаружить ваш танк.

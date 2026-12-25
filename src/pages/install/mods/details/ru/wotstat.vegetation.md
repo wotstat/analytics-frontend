@@ -10,6 +10,14 @@ title: Коллизии растительности
 ![Коллизия кроны поваленного дерева](./assets/vegetation/demo-4.webp){loading=lazy}
 ![Расположение кустов и деревьев на карте с высоты](./assets/vegetation/demo-3.webp){loading=lazy}
 ![Просветы между кустами вдоль берега](./assets/vegetation/demo-5.webp){loading=lazy}
+![Параметры подсветки растительности на новогоднем Редшире](./assets/vegetation/shot-39.webp){loading=lazy}
+![Коллизии дерева и подсолнухов у забора на Прохоровке](./assets/vegetation/shot-47.webp){loading=lazy}
+![Полоса кустов у края карты на Прохоровке](./assets/vegetation/shot-48.webp){loading=lazy}
+![Границы маскирующего куста у бетонной стены в Минске](./assets/vegetation/shot-49.webp){loading=lazy}
+![Коллизии отдельных подсолнухов в огороде на Мурованке](./assets/vegetation/shot-51.webp){loading=lazy}
+![Форма коллизий деревьев на Мурованке](./assets/vegetation/shot-52.webp){loading=lazy}
+![Расположение маскирующей растительности на всей карте сверху](./assets/vegetation/shot-53.webp){loading=lazy}
+![Маскирующие и немаскирующие кусты у воды на Малиновке](./assets/vegetation/shot-54.webp){loading=lazy}
 :::
 
 Зелёные коллизии дают **50%** маскировки, жёлтые — **25%**. Красным отмечена растительность, которая не скрывает танк.

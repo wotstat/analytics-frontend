@@ -7,6 +7,15 @@ title: Локальный просмотр карт
 ::: carousel
 ![Локальный просмотр карт со свободной камерой](./assets/map-viewer/map-viewer.jpg){width=1440 height=810}
 ![Падение дирижабля над Химмельсдорфом и панель управления событием](./assets/map-viewer/dynamic-events.webp){loading=lazy}
+![Замок Химмельсдорфа с высоты](./assets/map-viewer/shot-31.webp){loading=lazy}
+![Вид на замок с площади Химмельсдорфа](./assets/map-viewer/shot-32.webp){loading=lazy}
+![Светящиеся снеговики на новогодней Малиновке](./assets/map-viewer/shot-34.webp){loading=lazy}
+![Полёт над новогодним Редширом рядом с дирижаблем](./assets/map-viewer/shot-35.webp){loading=lazy}
+![Воздушный шар и дирижабль без игрового интерфейса](./assets/map-viewer/shot-38.webp){loading=lazy}
+![Зимняя деревня под северным сиянием](./assets/map-viewer/shot-41.webp){loading=lazy}
+![Стол с чертежами внутри здания](./assets/map-viewer/shot-44.webp){loading=lazy}
+![Вид с воды на причал и город](./assets/map-viewer/shot-45.webp){loading=lazy}
+![Грузовик у склада крупным планом](./assets/map-viewer/shot-46.webp){loading=lazy}
 :::
 
 ## Как открыть карту
@@ -20,6 +29,10 @@ title: Локальный просмотр карт
 :::
 
 Чтобы завершить просмотр, нажмите `Esc` и выберите **Выйти в ангар**
+
+::: center
+![Выход из просмотра карты в ангар через меню](./assets/map-viewer/shot-40.webp){loading=lazy style="max-width: 560px; aspect-ratio: 16 / 9"}
+:::
 
 ## Управление камерой
 
