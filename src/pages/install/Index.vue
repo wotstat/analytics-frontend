@@ -1515,6 +1515,7 @@ onMounted(() => {
     gap: 1em;
 
     @media screen and (max-width: 768px) {
+      position: static;
       flex-direction: column;
     }
 
