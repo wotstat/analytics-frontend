@@ -2,7 +2,7 @@
   <figure
     ref="carousel"
     class="carousel"
-    :style="{ height: inlineHeight }"
+    :style="{ height: inlineHeight, '--slide-spring': slideSpring }"
     @pointerdown="suppressClick = false"
     @dragstart.prevent="suppressClick = true"
     @click.capture="suppressClick && $event.detail && $event.stopPropagation()">
@@ -49,7 +49,9 @@
         <button type="button" class="arrow previous" @click="step(-1)">
           <DropdownArrow horizontal angle="large" />
         </button>
-        <span class="counter">{{ active + 1 }} / {{ slides.length }}</span>
+        <span class="counter" :data-total="slides.length">
+          <span>{{ active + 1 }} / {{ slides.length }}</span>
+        </span>
         <button type="button" class="arrow" @click="step(1)">
           <DropdownArrow horizontal angle="large" />
         </button>
@@ -61,7 +63,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { animate, type AnimationPlaybackControls } from 'motion'
+import { animate, spring, springValue, wrap } from 'motion'
 import FullscreenOpenIcon from '@/assets/icons/fullscreenOpen.svg'
 import CloseButton from '@/shared/ui/modalWindow/buttons/closeButton/CloseButton.vue'
 import { releaseNoScroll, requestNoScroll } from '@/shared/ui/noScroll/noScroll'
@@ -86,9 +88,12 @@ const drag = shallowRef<{
   left: number
   samples: DragSample[]
 }>()
-const settling = shallowRef<AnimationPlaybackControls>()
+const springOptions = { stiffness: 625, damping: 50, restDelta: 0.0001, restSpeed: 0.01 }
+const slideSpring = spring({ ...springOptions, keyframes: [0, 1] }).toString()
+const arrowPosition = springValue<number>(1, springOptions)
+let arrowTarget = 1
+const settling = shallowRef<{ stop: () => void }>()
 const suppressClick = ref(false)
-let queuedStep: -1 | 1 | undefined
 const velocityWindowMs = 120
 const minFlickDistance = 32
 const flickSpeed = 650 // пикселей в секунду
@@ -119,6 +124,11 @@ watch([slides, expanded, trackWidth], () => {
   if (slides.value.length > 1) select(active.value)
 }, { flush: 'post' })
 
+// clientWidth округляет ширину, и к концу ленты ошибка накапливается до нескольких пикселей.
+function slideWidth(el: HTMLElement) {
+  return trackWidth.value || el.clientWidth
+}
+
 function startDrag(event: PointerEvent) {
   const el = track.value
   stopSettling()
@@ -126,7 +136,6 @@ function startDrag(event: PointerEvent) {
 
   event.preventDefault()
   el.setPointerCapture(event.pointerId)
-  queuedStep = undefined
   drag.value = {
     pointerId: event.pointerId,
     x: event.clientX,
@@ -142,7 +151,7 @@ function moveDrag(event: PointerEvent) {
   const start = drag.value
   if (!el || !start || start.pointerId !== event.pointerId) return
 
-  const width = el.clientWidth
+  const width = slideWidth(el)
   const dx = start.x - event.clientX
   if (!suppressClick.value) {
     if (Math.hypot(dx, start.y - event.clientY) < 5) return
@@ -198,8 +207,8 @@ function finishDrag(event: PointerEvent) {
   // При быстром взмахе захват может пропасть раньше pointerup.
   // Координаты lostpointercapture ненадёжны, но скорость картинки уже известна.
   const velocity = releaseVelocity(start.samples, event.timeStamp)
-  const left = snapTarget(start.center, el.scrollLeft, el.clientWidth, velocity)
-  if (el.scrollLeft === left) return syncSlide()
+  const left = snapTarget(start.center, el.scrollLeft, slideWidth(el), velocity)
+  if (Math.abs(el.scrollLeft - left) < 1) return syncSlide()
 
   // Критическое демпфирование доводит кадр до цели без отскока.
   const frequency = 12 + Math.min(18, Math.abs(velocity) / 120)
@@ -209,12 +218,15 @@ function finishDrag(event: PointerEvent) {
     velocity: Math.max(-maxSpeed, Math.min(velocity, maxSpeed)),
     stiffness: frequency ** 2,
     damping: 2 * frequency,
+    restDelta: 0.1,
     onUpdate: value => el.scrollLeft = value,
-    onComplete: () => {
-      settling.value = undefined
-      syncSlide()
-    }
+    onComplete: finishSettling
   })
+}
+
+function finishSettling() {
+  settling.value = undefined
+  syncSlide()
 }
 
 function stopSettling() {
@@ -225,30 +237,22 @@ function stopSettling() {
 onScopeDispose(stopSettling)
 
 function slideIndex(column: number) {
-  const count = slides.value.length
-  return (column - 1 + count) % count
+  return wrap(0, slides.value.length, column - 1)
 }
 
 function syncSlide() {
   const el = track.value
   if (!el?.clientWidth || slides.value.length < 2 || el.clientWidth !== Math.round(trackWidth.value)) return
 
-  const column = Math.round(el.scrollLeft / el.clientWidth)
+  const width = slideWidth(el)
+  const column = Math.round(el.scrollLeft / width)
   active.value = slideIndex(column)
-  if (column === active.value + 1) {
-    queuedStep = undefined
-    return
-  }
+  if (column === active.value + 1) return
 
   // Когда копия целиком в кадре, возвращаемся к её оригиналу без видимого сдвига.
   if (drag.value || settling.value) return
-  if (el.scrollLeft >= 1 && el.scrollWidth - el.clientWidth - el.scrollLeft >= 1) return
-  el.scrollLeft = (active.value + 1) * el.clientWidth
-
-  if (queuedStep !== undefined) {
-    step(queuedStep)
-    queuedStep = undefined
-  }
+  if (Math.abs(el.scrollLeft - column * width) >= 1) return
+  el.scrollLeft = (active.value + 1) * width
 }
 
 function select(index: number) {
@@ -256,29 +260,40 @@ function select(index: number) {
   if (!el) return
 
   stopSettling()
-  queuedStep = undefined
   active.value = index
-  el.scrollTo({ left: (index + 1) * el.clientWidth, behavior: 'instant' })
+  el.scrollTo({ left: (index + 1) * slideWidth(el), behavior: 'instant' })
 
   // При прерывании плавной прокрутки браузер может применить её последний сдвиг.
   requestAnimationFrame(() => {
-    const left = (index + 1) * el.clientWidth
-    if (active.value === index && el.scrollLeft !== left) el.scrollLeft = left
+    const left = (index + 1) * slideWidth(el)
+    if (active.value === index && Math.abs(el.scrollLeft - left) >= 1) el.scrollLeft = left
   })
 }
 
+arrowPosition.on('change', position => {
+  const el = track.value
+  if (!el || settling.value !== arrowPosition) return
+
+  // На границе ленты сохраняем дробное смещение между соседними кадрами.
+  el.scrollLeft = (slideIndex(position) + 1) * slideWidth(el)
+})
+arrowPosition.on('animationComplete', finishSettling)
+
 function step(direction: -1 | 1) {
   const el = track.value
-  if (!el || drag.value || slides.value.length < 2) return
+  if (!el?.clientWidth || drag.value || slides.value.length < 2) return
 
-  // При быстром повторном клике продолжаем листать от оригинала, а не от копии.
-  if (Math.round(el.scrollLeft / el.clientWidth) !== active.value + 1) {
-    queuedStep = direction
-    return
+  if (settling.value !== arrowPosition) {
+    stopSettling()
+    const position = el.scrollLeft / slideWidth(el)
+    arrowPosition.jump(position)
+    arrowTarget = Math.round(position)
+    settling.value = arrowPosition
   }
 
-  stopSettling()
-  el.scrollTo({ left: (active.value + 1 + direction) * el.clientWidth, behavior: 'smooth' })
+  // Повторные клики меняют цель одной пружины, сохраняя скорость движения.
+  arrowTarget += direction
+  arrowPosition.set(arrowTarget)
 }
 
 watch([active, previewWidth], ([index]) => {
@@ -333,6 +348,8 @@ watch([active, previewWidth], ([index]) => {
 }
 
 .track {
+  // Крайняя копия и оригинал должны попадать на одну и ту же границу пикселя.
+  width: round(down, 100%, 1px);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
@@ -393,7 +410,7 @@ watch([active, previewWidth], ([index]) => {
       border-radius: 6px;
       overflow: hidden;
       opacity: 0.55;
-      transition: opacity 0.15s ease-out;
+      transition: opacity var(--slide-spring);
 
       &:hover,
       &.active {
@@ -416,8 +433,20 @@ watch([active, previewWidth], ([index]) => {
   }
 
   .counter {
+    display: grid;
+    place-items: center;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+
+    &::before,
+    span {
+      grid-area: 1 / 1;
+    }
+
+    &::before {
+      content: '00 / ' attr(data-total);
+      visibility: hidden;
+    }
   }
 
   .arrow {
