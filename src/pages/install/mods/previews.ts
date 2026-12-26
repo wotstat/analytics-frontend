@@ -38,6 +38,7 @@ export const modBackgrounds: Partial<Record<string, ModBackground>> = {
   'wotstat.analytics': { backdrop: analyticsBackground, overlays: [analyticsBarrel, analyticsReticle] },
   'wotstat.positions': { backdrop: kamchatka },
   'wotstat.map-viewer': { backdrop: himmelsdorf },
+  'net.openwg.gameface': { backdrop: gamefaceCard },
 }
 
 type CompactModPreview = {

@@ -2,7 +2,7 @@
   <MetaCard :label :footer :footer-right="kind === 'overview' ? '' : undefined">
     <template v-if="background" #background>
       <AuroraMistBackground />
-      <img class="backdrop" :src="background.backdrop" alt="">
+      <img class="backdrop" :class="tags[0]" :src="background.backdrop" alt="">
       <img v-for="image in background.overlays" :key="image" class="foreground" :src="image" alt="">
     </template>
 
@@ -71,6 +71,12 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
     linear-gradient(106deg, transparent 10%, #0001 38%, #0003 46%, #000 66%),
     linear-gradient(to top, #0001, #0009 15%, #000 30%);
   mask-composite: intersect;
+
+  &.net\.openwg\.gameface {
+    left: auto;
+    width: 66%;
+    mask-image: radial-gradient(ellipse 44% 42% at 61% 50%, black 38%, transparent);
+  }
 }
 
 .installer {
