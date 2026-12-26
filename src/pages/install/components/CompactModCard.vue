@@ -103,13 +103,15 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
     }
 
     &.screenshot,
-    &.landscape {
+    &.landscape,
+    &.icon {
       max-width: calc(var(--preview-width) + 8%);
       object-fit: cover;
       mask-image: linear-gradient(to right, transparent, #0002 22%, #0008 43%, #000e 65%, black 85%);
     }
 
-    &.screenshot {
+    &.screenshot,
+    &.icon {
       width: 100%;
     }
 
@@ -201,7 +203,7 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
     padding-left: 12px;
     gap: 9px;
 
-    &:has(.illustration) {
+    &:has(.illustration, .icon) {
       --preview-width: clamp(32%, 100% - 196px, 38%);
     }
   }

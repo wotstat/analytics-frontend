@@ -15,6 +15,7 @@ import eyeMarkerBack from '../assets/mods/positions/back.webp'
 import mapViewerCard from '../assets/mods/cards/map-viewer.webp'
 import spottingPointsCard from '../assets/mods/cards/spotting-points.webp'
 import vegetationCard from '../assets/mods/cards/vegetation.webp'
+import gamefaceCard from '../assets/mods/cards/gameface.svg?url'
 
 import kamchatka from './details/ru/assets/positions/kamchatka.webp'
 import lootbox from './details/ru/assets/lootbox-open-multiplier/lootbox-ui.png'
@@ -41,13 +42,14 @@ export const modBackgrounds: Partial<Record<string, ModBackground>> = {
 
 type CompactModPreview = {
   src: string
-  type: 'landscape' | 'illustration'
+  type: 'landscape' | 'illustration' | 'icon'
 }
 
 export const compactModPreviews: Partial<Record<string, CompactModPreview>> = {
   'wotstat.map-viewer': { src: mapViewerCard, type: 'landscape' },
   'wotstat.spotting-points': { src: spottingPointsCard, type: 'illustration' },
   'wotstat.vegetation': { src: vegetationCard, type: 'illustration' },
+  'net.openwg.gameface': { src: gamefaceCard, type: 'icon' },
 }
 
 export const modPreviews: Record<string, string[]> = {
