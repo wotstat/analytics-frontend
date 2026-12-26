@@ -1,7 +1,7 @@
 import { defineMetaDefinition } from '@/meta/utils'
 import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from '../mods/i18n.json'
-import { installPresets, mainMods, modSlug, modTagFromSlug, modTags, positionsMod, supportsGame } from '../mods/mods'
+import { installPresets, mainMods, modSlug, modTagFromSlug, modTags, supportsGame } from '../mods/mods'
 import InstallMetaCard from './InstallMetaCard.vue'
 
 const { t } = useI18n(i18n)
@@ -10,11 +10,7 @@ const installUrl = 'https://wotstat.info/install'
 const games = 'Мир танков · World of Tanks'
 const list = new Intl.ListFormat('ru')
 const modName = (tag: string) => t(`name:${tag}`)
-
-function modDescription(tag: string) {
-  const description = t(`description:${tag}`)
-  return tag === positionsMod.tag ? `${description} Нужна лицензия.` : description
-}
+const modDescription = (tag: string) => t(`description:${tag}`)
 
 const mainTags = mainMods.map(mod => mod.tag)
 const mainNames = mainTags.map(modName).join(', ')

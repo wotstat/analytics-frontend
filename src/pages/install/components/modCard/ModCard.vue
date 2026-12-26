@@ -130,6 +130,7 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
   --install-mod-fill-radius: 0%;
 
   flex: 1;
+  display: grid;
   padding: 0;
   position: relative;
   z-index: 5;
@@ -162,7 +163,6 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
   .content-container {
     display: flex;
     flex-direction: column;
-    padding-bottom: 10px;
 
     .image {
       background-color: rgba(0, 0, 0, 0.08);
@@ -198,7 +198,10 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
     }
 
     .info {
-      padding: 1em;
+      flex: 1;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 1em 1em calc(1em + 10px);
 
       .header {
         display: flex;
@@ -362,7 +365,6 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
     .content-container {
       flex-direction: row;
-      padding-bottom: 0px;
 
       .image {
         border-top-right-radius: 0px;

@@ -114,7 +114,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>{{ t('description:wotstat.widgets') }}</p>
+          <p>{{ t('short:wotstat.widgets') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.widgets')"> v{{ version('wotstat.widgets') }}</div>
             <Download class="download" @click.stop="e => onClickDownload(e, 'wotstat.widgets')" />
@@ -141,7 +141,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>{{ t('description:wotstat.analytics') }}</p>
+          <p>{{ t('short:wotstat.analytics') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.analytics')">v{{ version('wotstat.analytics') }}</div>
             <Download class="download" @click.stop="e => onClickDownload(e, 'wotstat.analytics')" />
@@ -169,7 +169,7 @@
               <Github class="github" />
             </a>
           </div>
-          <p>{{ t('description:wotstat.positions') }}</p>
+          <p>{{ t('short:wotstat.positions') }}</p>
           <div class="badges">
             <div class="badge blue" v-if="version('wotstat.positions')">v{{ version('wotstat.positions') }}</div>
             <div class="badge yellow">Необходима лицензия</div>
@@ -289,7 +289,7 @@
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
-                }}</a>
+                  }}</a>
               </td>
               <td>
                 <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
@@ -834,9 +834,8 @@ onMounted(() => {
     margin-top: 0.5em;
     margin-bottom: -0.5em;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.5em;
-    flex-wrap: wrap;
 
     .badge {
       padding: 0.35em 0.5em;
@@ -846,7 +845,10 @@ onMounted(() => {
       line-height: 1.2;
       text-box-edge: cap alphabetic;
       text-box-trim: trim-both;
-      white-space: nowrap;
+
+      @container mod-container (max-width: 270px) {
+        font-size: 0.75em;
+      }
 
       &.blue {
         background-color: #2081f1;
@@ -856,6 +858,7 @@ onMounted(() => {
       &.yellow {
         background-color: #9a00c9;
         color: white;
+        text-align: center;
       }
 
       &.green {
@@ -865,6 +868,7 @@ onMounted(() => {
     }
 
     .download {
+      flex: none;
       width: 20px;
       height: 20px;
       display: block;
