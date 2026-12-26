@@ -209,9 +209,9 @@
           @click.stop />
       </DefineModCheckbox>
 
-      <div v-for="group in displayedModGroups" :key="group.title" class="mod-group">
-        <div class="card-group" :class="{ 'active-view': !showModsTable }">
-          <h5>{{ group.title }}</h5>
+      <div class="mod-view" :class="{ 'active-view': !showModsTable }">
+        <div v-for="group in displayedModGroups" :key="group.title" class="mod-group">
+          <h5 class="group-title">{{ group.title }}</h5>
           <div class="grid">
             <CompactModCard v-for="mod in group.mods"
               :key="mod.tag"
@@ -226,8 +226,10 @@
             </CompactModCard>
           </div>
         </div>
+      </div>
 
-        <table :class="{ 'active-view': showModsTable }">
+      <div class="mod-view" :class="{ 'active-view': showModsTable }">
+        <table v-for="group in displayedModGroups" :key="group.title" class="mod-group">
           <colgroup>
             <col class="selection">
             <col>
@@ -491,7 +493,7 @@ const serviceModTags = [
   'izeberg.modssettingsapi',
   'me.poliroid.modslistapi',
   'net.openwg.gameface',
-  'wotstat.data-provider',
+  // 'wotstat.data-provider',
 ]
 
 const displayedModGroups = computed(() => [
@@ -1141,36 +1143,37 @@ onMounted(() => {
   }
 
   .other-mods {
-    .mod-group {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    // Общая высота нужна только для сохранения прокрутки внизу страницы.
+    // Внутри каждого вида группы занимают свою естественную высоту.
+    .mod-view {
+      grid-area: 2 / 1;
+      align-self: start;
       margin-top: 1rem;
 
+      &:not(.active-view) {
+        visibility: hidden;
+        max-height: 100vh;
+        overflow: clip;
+      }
+    }
+
+    .mod-group {
       &+.mod-group {
         margin-top: 1.5rem;
       }
 
-      // Оба вида занимают одну ячейку, чтобы при переключении не сдвигались заголовки и прокрутка.
-      >* {
-        grid-area: 1 / 1;
-
-        &:not(.active-view) {
-          visibility: hidden;
-        }
-      }
-    }
-
-    .card-group {
-      display: flex;
-      flex-direction: column;
-
-      h5 {
-        margin: 0 0 12px;
+      .group-title {
+        margin: 0;
+        padding: 0 0 12px;
         font-size: 14px;
+        line-height: 1.5;
+        font-weight: bold;
       }
 
       .grid {
-        flex: 1;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
         gap: 12px;
@@ -1205,16 +1208,9 @@ onMounted(() => {
         }
       }
 
-      thead {
-        th {
-          height: 1.5em;
-          padding: 0 0.5em 12px;
-          text-align: left;
-        }
-
-        .group-title {
-          padding-left: 0;
-        }
+      thead th {
+        padding: 0 0.5em 12px;
+        text-align: left;
       }
 
       tbody {

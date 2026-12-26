@@ -122,6 +122,7 @@ const elementMousePositionStyleThrottled = useNextAnimationFrameThrottle(element
 
 $content-border: 2px;
 $image-border-radius: calc(15px - $content-border);
+$card-transition: $fill-transition, background-color 0.2s ease-out;
 $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
 .mod {
@@ -137,6 +138,7 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
   container: mod-container / inline-size;
 
   @include selection-fill(50% 100%);
+  transition: $card-transition;
   transform: perspective(400px) rotateX(var(--x-rotation)) rotateY(var(--y-rotation));
   box-shadow: var(--install-card-outline),
     calc(var(--x-offset) * -2) calc(var(--y-offset) * -2) 10px 0 rgb(0 0 0 / var(--shadow-opacity));
@@ -145,11 +147,14 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
     --install-mod-fill-radius: 100%;
   }
 
+  &:hover {
+    background-color: rgb(255 255 255 / 2%);
+  }
+
   &.simple {
-    transition: $fill-transition, box-shadow 0.2s ease-out, background-color 0.2s ease-out;
+    transition: $card-transition, box-shadow 0.2s ease-out;
 
     &:hover {
-      background-color: rgb(157 187 170 / 8%);
       box-shadow: var(--install-card-outline), 0 0 10px #0004;
     }
   }

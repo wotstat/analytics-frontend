@@ -56,6 +56,8 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
 
 .compact-mod {
   --preview-width: 40%;
+  --install-card-surface: linear-gradient(125deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 2.5%));
+  --install-card-outline-color: rgb(255 255 255 / 9%);
   --install-mod-fill-radius: 0%;
 
   @include selection-fill(26px 26px);
@@ -81,7 +83,7 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
   }
 
   &:hover::before {
-    background-color: rgb(255 255 255 / 5%);
+    background-color: rgb(255 255 255 / 2.5%);
   }
 
   &:has(.is-checked) {
