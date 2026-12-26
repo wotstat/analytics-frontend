@@ -22,6 +22,7 @@
           ref="track"
           class="track"
           :class="{ dragging: drag, settling }"
+          :style="{ columnGap: `${slideGap}px` }"
           @pointerdown="startDrag"
           @pointermove="moveDrag"
           @pointerup="finishDrag"
@@ -75,6 +76,7 @@ const inlineHeight = ref<string>()
 const expanded = computed(() => inlineHeight.value !== undefined)
 const track = useTemplateRef('track')
 const { width: trackWidth } = useElementSize(track)
+const slideGap = 8
 const previews = useTemplateRef('previews')
 const { width: previewWidth } = useElementSize(previews)
 const slides = shallowRef<HTMLImageElement[]>([])
@@ -125,8 +127,8 @@ watch([slides, expanded, trackWidth], () => {
 }, { flush: 'post' })
 
 // clientWidth округляет ширину, и к концу ленты ошибка накапливается до нескольких пикселей.
-function slideWidth(el: HTMLElement) {
-  return trackWidth.value || el.clientWidth
+function slideStep(el: HTMLElement) {
+  return (trackWidth.value || el.clientWidth) + slideGap
 }
 
 function startDrag(event: PointerEvent) {
@@ -151,20 +153,20 @@ function moveDrag(event: PointerEvent) {
   const start = drag.value
   if (!el || !start || start.pointerId !== event.pointerId) return
 
-  const width = slideWidth(el)
+  const stride = slideStep(el)
   const dx = start.x - event.clientX
   if (!suppressClick.value) {
     if (Math.hypot(dx, start.y - event.clientY) < 5) return
     suppressClick.value = true
 
     // У крайних копий переносим точку захвата к оригиналу с тем же смещением.
-    const column = Math.round(el.scrollLeft / width)
-    start.center = (slideIndex(column) + 1) * width
-    start.left = start.center + el.scrollLeft - column * width
+    const column = Math.round(el.scrollLeft / stride)
+    start.center = (slideIndex(column) + 1) * stride
+    start.left = start.center + el.scrollLeft - column * stride
     start.samples[0].left = start.left
   }
 
-  el.scrollLeft = Math.max(start.center - width, Math.min(start.left + dx, start.center + width))
+  el.scrollLeft = Math.max(start.center - stride, Math.min(start.left + dx, start.center + stride))
   if (start.samples.at(-1)?.left === el.scrollLeft) return
 
   start.samples.push({ left: el.scrollLeft, time: event.timeStamp })
@@ -184,7 +186,7 @@ function releaseVelocity(samples: DragSample[], time: number) {
   return velocity * Math.max(0, 1 - pause / velocityWindowMs)
 }
 
-function snapTarget(center: number, left: number, width: number, velocity: number) {
+function snapTarget(center: number, left: number, stride: number, velocity: number) {
   const offset = left - center
   if (Math.abs(offset) < minFlickDistance) return center
 
@@ -192,8 +194,8 @@ function snapTarget(center: number, left: number, width: number, velocity: numbe
   // Считаем его в долях кадра, чтобы взмах работал одинаково на любой ширине.
   const direction = Math.sign(offset)
   const momentum = 0.5 * (velocity / flickSpeed) ** 2 * Math.sign(velocity)
-  const projected = Math.abs(offset) / width + direction * momentum
-  return projected >= 0.5 ? center + direction * width : center
+  const projected = Math.abs(offset) / stride + direction * momentum
+  return projected >= 0.5 ? center + direction * stride : center
 }
 
 function finishDrag(event: PointerEvent) {
@@ -207,7 +209,7 @@ function finishDrag(event: PointerEvent) {
   // При быстром взмахе захват может пропасть раньше pointerup.
   // Координаты lostpointercapture ненадёжны, но скорость картинки уже известна.
   const velocity = releaseVelocity(start.samples, event.timeStamp)
-  const left = snapTarget(start.center, el.scrollLeft, slideWidth(el), velocity)
+  const left = snapTarget(start.center, el.scrollLeft, slideStep(el), velocity)
   if (Math.abs(el.scrollLeft - left) < 1) return syncSlide()
 
   // Критическое демпфирование доводит кадр до цели без отскока.
@@ -244,15 +246,15 @@ function syncSlide() {
   const el = track.value
   if (!el?.clientWidth || slides.value.length < 2 || el.clientWidth !== Math.round(trackWidth.value)) return
 
-  const width = slideWidth(el)
-  const column = Math.round(el.scrollLeft / width)
+  const stride = slideStep(el)
+  const column = Math.round(el.scrollLeft / stride)
   active.value = slideIndex(column)
   if (column === active.value + 1) return
 
   // Когда копия целиком в кадре, возвращаемся к её оригиналу без видимого сдвига.
   if (drag.value || settling.value) return
-  if (Math.abs(el.scrollLeft - column * width) >= 1) return
-  el.scrollLeft = (active.value + 1) * width
+  if (Math.abs(el.scrollLeft - column * stride) >= 1) return
+  el.scrollLeft = (active.value + 1) * stride
 }
 
 function select(index: number) {
@@ -261,11 +263,11 @@ function select(index: number) {
 
   stopSettling()
   active.value = index
-  el.scrollTo({ left: (index + 1) * slideWidth(el), behavior: 'instant' })
+  el.scrollTo({ left: (index + 1) * slideStep(el), behavior: 'instant' })
 
   // При прерывании плавной прокрутки браузер может применить её последний сдвиг.
   requestAnimationFrame(() => {
-    const left = (index + 1) * slideWidth(el)
+    const left = (index + 1) * slideStep(el)
     if (active.value === index && Math.abs(el.scrollLeft - left) >= 1) el.scrollLeft = left
   })
 }
@@ -275,7 +277,7 @@ arrowPosition.on('change', position => {
   if (!el || settling.value !== arrowPosition) return
 
   // На границе ленты сохраняем дробное смещение между соседними кадрами.
-  el.scrollLeft = (slideIndex(position) + 1) * slideWidth(el)
+  el.scrollLeft = (slideIndex(position) + 1) * slideStep(el)
 })
 arrowPosition.on('animationComplete', finishSettling)
 
@@ -285,7 +287,7 @@ function step(direction: -1 | 1) {
 
   if (settling.value !== arrowPosition) {
     stopSettling()
-    const position = el.scrollLeft / slideWidth(el)
+    const position = el.scrollLeft / slideStep(el)
     arrowPosition.jump(position)
     arrowTarget = Math.round(position)
     settling.value = arrowPosition
@@ -359,7 +361,6 @@ watch([active, previewWidth], ([index]) => {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   border-radius: 0.5em;
-  background-color: rgb(0 0 0 / 15%);
 
   &.dragging {
     cursor: grabbing;
