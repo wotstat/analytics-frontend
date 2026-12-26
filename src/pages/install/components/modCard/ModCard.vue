@@ -4,7 +4,10 @@
 
     <div class="content-container">
       <div class="image">
-        <img :src="image" v-for="(image, i) in images" :class="`layer-${i}`" />
+        <img v-for="(image, i) in images"
+          :src="image"
+          :class="`layer-${i}`"
+          draggable="false" />
       </div>
 
       <div class="info">
@@ -22,12 +25,7 @@
       </div>
 
       <div class="top-badges">
-        <div class="badge blue"
-          v-if="installedVersion && latestVersion && dotSeparatedCompare(installedVersion, latestVersion) == -1">
-          Обновление {{ installedVersion }}
-          <ArrowRight class="arrow-right" /> {{ latestVersion }}
-        </div>
-        <div class="badge green" v-else-if="installedVersion">Установлен</div>
+        <ModStatusBadge :installed-version :latest-version />
         <button type="button" class="details" @click.stop="emit('details')">?</button>
       </div>
     </div>
@@ -46,12 +44,11 @@
 import { computed, useSlots, useTemplateRef } from 'vue'
 import Github from '../../assets/github.svg'
 import CheckMark from '../../assets/checkmark-bold.svg'
-import ArrowRight from '../../assets/arrow-right.svg'
+import ModStatusBadge from './ModStatusBadge.vue'
 import { useMouseInElement } from '@vueuse/core'
 import { useCardRotation } from './useCardRotation'
 import { useNextAnimationFrameThrottle } from './useNextAnimationFrameThrottle'
 import { show3dEffect, showGlowEffect } from '../cardIntaractionControl'
-import { dotSeparatedCompare } from '../../utils/installer'
 
 const card = useTemplateRef<HTMLElement>('card')
 const emit = defineEmits<{ details: [] }>()
@@ -121,16 +118,10 @@ const elementMousePositionStyleThrottled = useNextAnimationFrameThrottle(element
 
 
 <style lang="scss" scoped>
-@property --install-mod-fill-radius {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
+@use './selection' as *;
 
 $content-border: 2px;
 $image-border-radius: calc(15px - $content-border);
-$selection-transition: 300ms ease-out;
-$fill-transition: --install-mod-fill-radius $selection-transition;
 $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
 .mod {
@@ -145,13 +136,7 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
   user-select: none;
   container: mod-container / inline-size;
 
-  background:
-    var(--install-card-surface),
-    radial-gradient(circle farthest-corner at 50% 100%,
-      rgb(101 153 117 / 7%) var(--install-mod-fill-radius),
-      rgb(101 153 117 / 13%) calc(var(--install-mod-fill-radius) * 1.12),
-      transparent calc(var(--install-mod-fill-radius) * 1.35));
-  transition: $fill-transition;
+  @include selection-fill(50% 100%);
   transform: perspective(400px) rotateX(var(--x-rotation)) rotateY(var(--y-rotation));
   box-shadow: var(--install-card-outline),
     calc(var(--x-offset) * -2) calc(var(--y-offset) * -2) 10px 0 rgb(0 0 0 / var(--shadow-opacity));
@@ -260,34 +245,8 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
       }
     }
 
-    .badge {
-      background-color: rgb(27, 114, 255);
-      color: #fff;
-      padding: 0.35em 0.5em;
-      font-size: 0.8em;
-      line-height: 1.2;
-      text-box-edge: cap alphabetic;
-      text-box-trim: trim-both;
-      border-radius: 50px;
+    .status-badge {
       margin-right: 0.5em;
-      box-shadow: 0 0 15px rgba(0, 0, 0, 0.8);
-      font-weight: bold;
-      white-space: nowrap;
-
-      svg {
-        height: 12px;
-        fill: currentColor;
-        display: inline-block;
-        margin-bottom: -0.14em;
-      }
-
-      &.blue {
-        background-color: rgb(27, 114, 255);
-      }
-
-      &.green {
-        background-color: rgb(18, 178, 69);
-      }
     }
   }
 

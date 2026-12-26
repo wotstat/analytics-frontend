@@ -115,6 +115,7 @@ async function updateChecked(event: Event) {
     position: absolute;
     top: 2px;
     left: 5px;
+    translate: 0.5px;
     width: 4px;
     height: 8px;
     border: solid var(--checkbox-checkmark-color, #fff);

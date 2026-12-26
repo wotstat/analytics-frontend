@@ -12,6 +12,10 @@ import analyticsReticle from '../assets/mods/analytics/reticle.webp'
 import eyeMarkerMain from '../assets/mods/positions/main.webp'
 import eyeMarkerBack from '../assets/mods/positions/back.webp'
 
+import mapViewerCard from '../assets/mods/cards/map-viewer.webp'
+import spottingPointsCard from '../assets/mods/cards/spotting-points.webp'
+import vegetationCard from '../assets/mods/cards/vegetation.webp'
+
 import kamchatka from './details/ru/assets/positions/kamchatka.webp'
 import lootbox from './details/ru/assets/lootbox-open-multiplier/lootbox-ui.png'
 import dataProvider from './details/ru/assets/data-provider/data-provider.png'
@@ -33,6 +37,17 @@ export const modBackgrounds: Partial<Record<string, ModBackground>> = {
   'wotstat.analytics': { backdrop: analyticsBackground, overlays: [analyticsBarrel, analyticsReticle] },
   'wotstat.positions': { backdrop: kamchatka },
   'wotstat.map-viewer': { backdrop: himmelsdorf },
+}
+
+type CompactModPreview = {
+  src: string
+  type: 'landscape' | 'illustration'
+}
+
+export const compactModPreviews: Partial<Record<string, CompactModPreview>> = {
+  'wotstat.map-viewer': { src: mapViewerCard, type: 'landscape' },
+  'wotstat.spotting-points': { src: spottingPointsCard, type: 'illustration' },
+  'wotstat.vegetation': { src: vegetationCard, type: 'illustration' },
 }
 
 export const modPreviews: Record<string, string[]> = {

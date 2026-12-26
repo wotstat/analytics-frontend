@@ -186,22 +186,48 @@
         <h4 class="flex-1">Другие моды</h4>
         <div class="switcher">
           <button
-            class="detail header-button"
-            :class="{ active: displayType === 'detail' }"
-            @click="displayType = 'detail'">
-            <SidebarIcon />
+            class="cards header-button"
+            :class="{ active: !showModsTable }"
+            @click="showModsTable = false">
+            <GridIcon />
           </button>
           <button
             class="table header-button"
-            :class="{ active: displayType === 'table' }"
-            @click="displayType = 'table'">
+            :class="{ active: showModsTable }"
+            @click="showModsTable = true">
             <ListIcon />
           </button>
         </div>
       </div>
 
-      <template v-if="displayType === 'table'">
-        <table v-for="group in displayedModGroups" :key="group.title">
+      <DefineModCheckbox v-slot="{ tag }">
+        <Checkbox
+          v-bind="modCheckboxColors"
+          :class="{ 'is-dependency': dependencies.has(tag) }"
+          :model-value="enabledMods.get(tag) || dependencies.has(tag)"
+          @update:model-value="toggleMod(tag)"
+          @click.stop />
+      </DefineModCheckbox>
+
+      <div v-for="group in displayedModGroups" :key="group.title" class="mod-group">
+        <div class="card-group" :class="{ 'active-view': !showModsTable }">
+          <h5>{{ group.title }}</h5>
+          <div class="grid">
+            <CompactModCard v-for="mod in group.mods"
+              :key="mod.tag"
+              :class="`mod-${mod.tag.replace('.', '-')}`"
+              :mod
+              :installed-version="installedVersion(mod.tag)"
+              :has-details="!!getModDetails(mod.tag)"
+              @click="toggleMod(mod.tag)"
+              @details="openModDetails(mod.tag)"
+              @download="onClickDownload">
+              <ModCheckbox :tag="mod.tag" />
+            </CompactModCard>
+          </div>
+        </div>
+
+        <table :class="{ 'active-view': showModsTable }">
           <colgroup>
             <col class="selection">
             <col>
@@ -226,12 +252,7 @@
               :class="`mod-${mod.tag.replace('.', '-')}`"
               @click="toggleMod(mod.tag)">
               <td>
-                <Checkbox
-                  v-bind="modCheckboxColors"
-                  :class="{ 'is-dependency': dependencies.has(mod.tag) }"
-                  :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                  @update:model-value="toggleMod(mod.tag)"
-                  @click.stop />
+                <ModCheckbox :tag="mod.tag" />
               </td>
               <td>
                 <p class="name">
@@ -239,15 +260,15 @@
                     {{ t(`name:${mod.tag}`) }}
                   </button>
                   <template v-else>{{ t(`name:${mod.tag}`) }}</template>
-                  <span v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)" class="badge update">
+                  <span v-if="preferredGameVendor !== 'unknown' && canUpdate(mod.tag)" class="badge update">
                     Обновление
                     <span class="versions">
-                      {{ checkedMods.get(mod.tag) }}
+                      {{ installedVersion(mod.tag) }}
                       <ArrowRight class="arrow-right" />
                       {{ mod.version }}
                     </span>
                   </span>
-                  <span v-else-if="checkedMods.get(mod.tag)" class="badge installed">Установлен</span>
+                  <span v-else-if="installedVersion(mod.tag)" class="badge installed">Установлен</span>
                   <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
                     preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
                     preferredGameVendor == 'mt' && mod.support == 'wot-only')">
@@ -266,7 +287,7 @@
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
-                  }}</a>
+                }}</a>
               </td>
               <td>
                 <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
@@ -274,56 +295,6 @@
             </tr>
           </tbody>
         </table>
-      </template>
-
-      <div v-else class="detailed">
-        <div class="info">
-          <div class="list">
-            <div class="group" v-for="group in displayedModGroups" :key="group.title">
-              <h5 class="group-heading">{{ group.title }}</h5>
-              <template v-for="mod in group.mods" :key="mod.tag">
-                <div
-                  class="element"
-                  :class="{ selected: selectedModInDetail?.tag === mod.tag, [`mod-${mod.tag.replace('.', '-')}`]: true }"
-                  @click="selectedModTag = mod.tag">
-                  <Checkbox
-                    v-bind="modCheckboxColors"
-                    :class="{ 'is-dependency': dependencies.has(mod.tag) }"
-                    :model-value="enabledMods.get(mod.tag) || dependencies.has(mod.tag)"
-                    @update:model-value="toggleMod(mod.tag)"
-                    @click.stop />
-                  {{ t(`name:${mod.tag}`) }}
-                  <div v-if="preferredGameVendor != 'unknown' && canUpdate(mod.tag)"
-                    class="badge can-update"
-                    v-tooltip:modStatus.top-float="`Доступно обновление ${checkedMods.get(mod.tag)} → ${mod.version}`">
-                    <ArrowRight />
-                  </div>
-                  <div v-else-if="checkedMods.get(mod.tag)"
-                    class="badge installed"
-                    v-tooltip:modStatus.top-float="`Установлена версия ${checkedMods.get(mod.tag)}`">
-                    <CheckmarkCircle />
-                  </div>
-                </div>
-                <div class="separator"></div>
-              </template>
-            </div>
-          </div>
-        </div>
-        <div class="detail">
-          <h1 v-if="detailDescription?.title">{{ detailDescription.title }}</h1>
-          <div class="markdown nice-scrollbar" :key="selectedModInDetail?.tag">
-            <component :is="detailDescription.component" v-if="detailDescription" />
-            <div v-else>
-              {{ selectedModInDetail }}
-            </div>
-          </div>
-          <ModDetailsFooter
-            v-if="selectedModInDetail"
-            :mod="selectedModInDetail"
-            :installed-version="checkedMods.get(selectedModInDetail.tag)"
-            :can-update="canUpdate(selectedModInDetail.tag)"
-            @download="onClickDownload" />
-        </div>
       </div>
     </div>
 
@@ -398,16 +369,16 @@ import MTLogo from './assets/mt-logo.svg'
 import WOTLogo from './assets/wot-logo.svg'
 import MTName from './assets/mt-name.svg'
 import WOTName from './assets/wot-name.svg'
+import GridIcon from './assets/grid.svg'
 import ListIcon from './assets/list.svg'
-import SidebarIcon from './assets/sidebar.svg'
 import Github from './assets/github.svg'
 import OpenExternal from './assets/open-external.svg'
 import Download from './assets/download.svg?component'
 import ArrowRight from './assets/arrow-right.svg'
-import CheckmarkCircle from './assets/checkmark-circle.svg'
 import XIcon from '@/assets/icons/x.svg'
 
 import { modPreviews } from './mods/previews'
+import CompactModCard from './components/CompactModCard.vue'
 import ModCard from './components/modCard/ModCard.vue'
 import InstallBackground from './components/InstallBackground.vue'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
@@ -420,7 +391,7 @@ import {
 import { getModFile, latestMods, type Mod } from './mods/latestMods'
 import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
-import { useLocalStorage } from '@vueuse/core'
+import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModDetailsFooter from './components/ModDetailsFooter.vue'
@@ -438,12 +409,12 @@ import { GameVendor } from '@/shared/game/domain/wot'
 setFeatureVisit('mod-installer')
 useBackground(InstallBackground, { placement: 'page' })
 
+const [DefineModCheckbox, ModCheckbox] = createReusableTemplate<{ tag: string }>()
 const modCheckboxColors = { accentColor: '#34ff59', checkmarkColor: '#102b19' }
 
-const displayType = useLocalStorage<'detail' | 'table'>('install:otherModsDisplayType', 'table')
+const showModsTable = useLocalStorage('install:showModsTable', false)
 const preferredGameVendor = ref<GameVendor | 'unknown'>('unknown')
 const enabledMods = useLocalStorage('install:enabledMods', new Map<string, boolean>())
-const selectedModTag = ref<string>()
 const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
 
 const { t } = useI18n(i18n)
@@ -540,16 +511,11 @@ const displayedModGroups = computed(() => [
   },
 ].filter(group => group.mods.length > 0))
 
-const selectedModInDetail = computed(() =>
-  displayedModsList.value.find(mod => mod.tag === selectedModTag.value) ?? displayedModGroups.value[0]?.mods[0] ?? null
-)
-
 const mdDescriptions = import.meta.glob<MarkdownModule>('./mods/details/ru/*.md', { eager: true })
 const modDetails = new Map(Object.entries(mdDescriptions).map(([path, md]) => [
   path, { title: md.attributes.title, component: markdownComponent(md) }
 ]))
 
-const detailDescription = computed(() => getModDetails(selectedModInDetail.value?.tag))
 const route = useRoute()
 const router = useRouter()
 const popupModTag = computed(() => modTagFromSlug(route.params.mod))
@@ -766,7 +732,7 @@ onMounted(() => {
   }
 
   const focusSettings = () => {
-    const element = document.querySelector<HTMLElement>('.mod-izeberg-modssettingsapi')
+    const element = document.querySelector<HTMLElement>('.active-view .mod-izeberg-modssettingsapi')
     if (!element) return
     element.scrollIntoView({ behavior: 'smooth', block: 'center' })
     enableOnly(tags)
@@ -785,6 +751,12 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
+@property --install-mod-fill-radius {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 .main-mods .header h5 button,
 .other-mods .name button {
   font: inherit;
@@ -1169,16 +1141,47 @@ onMounted(() => {
   }
 
   .other-mods {
+    .mod-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 1rem;
+
+      &+.mod-group {
+        margin-top: 1.5rem;
+      }
+
+      // Оба вида занимают одну ячейку, чтобы при переключении не сдвигались заголовки и прокрутка.
+      >* {
+        grid-area: 1 / 1;
+
+        &:not(.active-view) {
+          visibility: hidden;
+        }
+      }
+    }
+
+    .card-group {
+      display: flex;
+      flex-direction: column;
+
+      h5 {
+        margin: 0 0 12px;
+        font-size: 14px;
+      }
+
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+        gap: 12px;
+      }
+    }
+
     table {
       width: 100%;
-      margin-top: 0.75rem;
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 14px;
-
-      &+table {
-        margin-top: 2.5rem;
-      }
 
       col {
         &.selection {
@@ -1204,7 +1207,8 @@ onMounted(() => {
 
       thead {
         th {
-          padding: 0.5em;
+          height: 1.5em;
+          padding: 0 0.5em 12px;
           text-align: left;
         }
 
@@ -1354,137 +1358,6 @@ onMounted(() => {
       button {
         &.active {
           background: rgba(255, 255, 255, 0.1);
-        }
-      }
-    }
-
-    .detailed {
-      display: flex;
-      gap: 1em;
-      margin-top: 1em;
-
-      .info {
-        width: 30%;
-        min-width: 200px;
-
-        .list {
-          display: flex;
-          flex-direction: column;
-          position: sticky;
-          top: calc(var(--header-height) + 20px);
-
-          .group+.group {
-            margin-top: 0.75em;
-          }
-
-          .group-heading {
-            margin: 0;
-            padding: 0.5em 1rem;
-            color: #b8b8b8;
-            font-size: 0.875rem;
-            font-weight: 600;
-          }
-
-          .element {
-            border-radius: 10px;
-            padding: 0.7em 1em;
-            cursor: pointer;
-            user-select: none;
-            display: flex;
-            align-items: center;
-
-            .checkbox {
-              margin-left: -0.2em;
-              margin-right: 0.7em;
-            }
-
-            .badge {
-              margin-left: auto;
-              padding: 0.2em 0.5em;
-              border-radius: 5px;
-              font-size: 0.8em;
-              color: white;
-
-              svg {
-                display: block;
-                width: 15px;
-                height: 15px;
-              }
-
-              &.can-update {
-                background-color: rgb(27, 114, 255);
-                fill: currentColor;
-              }
-
-              &.installed {
-                background-color: rgb(18, 178, 69);
-              }
-            }
-
-            &:hover {
-              background-color: rgba(255, 255, 255, 0.025);
-            }
-
-            &.selected {
-              background-color: rgba(255, 255, 255, 0.05);
-            }
-
-            &.selected,
-            &:hover {
-              &+.separator {
-                background-color: transparent;
-              }
-            }
-          }
-
-          .separator {
-            background-color: #ffffff18;
-            height: 1px;
-            margin: 0;
-            margin-bottom: -1px;
-
-            &:last-child {
-              display: none;
-            }
-
-            &:has(+.element:hover),
-            &:has(+.element.selected) {
-              background-color: transparent;
-            }
-
-          }
-        }
-      }
-
-      .detail {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-width: 0;
-        height: 800px;
-
-        h1 {
-          flex: none;
-          margin: 0 0 0.5em;
-          font-size: 1.4em;
-        }
-
-        .markdown {
-          min-height: 0;
-          overflow-y: auto;
-          scrollbar-gutter: stable;
-          padding-right: 5px;
-
-          :deep(blockquote) {
-            background-color: rgba(255, 255, 255, 0.04);
-          }
-        }
-
-        .footer-info {
-          flex: none;
-          border-top: 1px solid #353535;
-          margin-top: 1em;
-          padding-top: 1em;
         }
       }
     }

@@ -1,0 +1,12 @@
+$selection-transition: 300ms ease-out;
+$fill-transition: --install-mod-fill-radius $selection-transition;
+
+@mixin selection-fill($origin) {
+  background:
+    var(--install-card-surface),
+    radial-gradient(circle farthest-corner at $origin,
+      rgb(101 153 117 / 7%) var(--install-mod-fill-radius),
+      rgb(101 153 117 / 13%) calc(var(--install-mod-fill-radius) * 1.12),
+      transparent calc(var(--install-mod-fill-radius) * 1.35));
+  transition: $fill-transition;
+}
