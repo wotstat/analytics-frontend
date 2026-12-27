@@ -66,9 +66,14 @@
       </div>
     </div>
 
-    <PopupWindow v-if="selectedShot" @close="closeShotInfo" :title="'Информация о выстреле'">
-      <ShotInfo :shotID="selectedShot" />
-    </PopupWindow>
+    <ModalWindow
+      :display="!!selectedShot"
+      title="Информация о выстреле"
+      title-size="large"
+      class="shot-info-popup"
+      @close="closeShotInfo">
+      <ShotInfo v-if="selectedShot" :shotID="selectedShot" />
+    </ModalWindow>
   </div>
 </template>
 
@@ -80,7 +85,7 @@ import { SHORT_CACHE, queryComputedFirst } from '@/db'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useElementVisibility, useMouseInElement } from '@vueuse/core'
 import { useQueryStatParams, getQueryStatParamsCache, whereClause } from '@/shared/legacyStatQuery/useQueryStatParams'
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ShotInfo from './shotInfo/Index.vue'
 import { useShotQueryStorage } from './useShotQueryStorage'
 import { queryStorageSync } from '@/shared/uiKit/queryStorage/useQueryStorage'
@@ -145,6 +150,19 @@ function closeShotInfo() {
 
 <style lang="scss" scoped>
 @use '/src/styles/mixins.scss' as *;
+
+:global(.shot-info-popup.modal-window > .modal) {
+  height: auto;
+  width: 982px;
+
+  @include large {
+    width: 1152px;
+  }
+
+  @include x-large {
+    width: 1332px;
+  }
+}
 
 .shots {
   .card.circle {

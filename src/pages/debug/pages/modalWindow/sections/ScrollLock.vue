@@ -68,11 +68,9 @@
     </p>
 
     <p class="debug-note">
-      Класс вешается на <span class="debug-value">document.documentElement</span> (тег
-      <span class="debug-value">&lt;html&gt;</span>), а не на <span class="debug-value">&lt;body&gt;</span> — в
-      отличие от старого <span class="debug-value">PopupWindow.vue</span> (см. секцию в конце страницы). Счётчик
-      общий на всю страницу: пока где-то ещё открыто хотя бы одно окно на <span class="debug-value">useNoScroll</span>,
-      класс не снимется — проверь это в секции «Два окна подряд и вложенность».
+      Счётчик <span class="debug-value">useNoScroll</span> общий для всей страницы.
+      Класс <span class="debug-value">html.no-scroll</span> снимается после закрытия последнего окна.
+      Проверь это в секции «Два окна подряд и вложенность».
     </p>
   </DebugSection>
 </template>

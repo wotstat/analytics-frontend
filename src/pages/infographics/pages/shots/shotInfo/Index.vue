@@ -618,27 +618,8 @@ const shouldBeVerticalResult = useMediaQuery('(min-width: 768px)')
 }
 
 
-.container {
-  overflow-y: auto;
-  margin-top: 20px;
-  margin-right: -20px;
-  padding-right: 20px;
-
-  @include medium {
-    width: 950px;
-  }
-
-  @include large {
-    width: 1120px;
-  }
-
-  @include x-large {
-    width: 1300px;
-  }
-
-  >.flex {
-    gap: 30px;
-  }
+.container > .flex {
+  gap: 30px;
 }
 
 .shot-circle {

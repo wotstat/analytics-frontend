@@ -1,19 +1,22 @@
 <template>
 
   <slot :show-error="showError" :status="slotStatus"></slot>
-  <PopupWindow :title="'Ошибка запроса'" v-if="showErrorPopup" @close="showErrorPopup = false">
+  <ModalWindow
+    :display="showErrorPopup"
+    title="Ошибка запроса"
+    title-size="large"
+    class="query-error-popup"
+    @close="showErrorPopup = false">
     <p>Ошибка запроса данных</p>
-    <template v-if="status && isErrorStatus(status)">
-      <p class="error-text">{{ status.reason }}</p>
-    </template>
-  </PopupWindow>
+    <p v-if="status && isErrorStatus(status)" class="error-text">{{ status.reason }}</p>
+  </ModalWindow>
 
 </template>
 
 <script lang="ts" setup>
-import { Status, loading, error, success, isErrorStatus } from '@/db'
+import { Status, loading, success, isErrorStatus } from '@/db'
 import { computed, ref } from 'vue'
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 
 const showErrorPopup = ref(false)
 
@@ -46,7 +49,16 @@ function showError() {
   cursor: pointer;
 }
 
+:global(.query-error-popup.modal-window > .modal) {
+  height: auto;
+
+  @media (min-width: 701px) {
+    width: 540px;
+  }
+}
+
 .error-text {
-  max-width: 800px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
 }
 </style>

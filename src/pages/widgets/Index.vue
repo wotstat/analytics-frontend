@@ -51,7 +51,12 @@
       opacity: isCollectionLoading ? 0 : 1
     }" @load="onCollectionLoad" v-if="showCollection"></iframe>
 
-    <PopupWindow :title="selectedTitle" v-if="selectedRoute" @close="onClosePreview">
+    <ModalWindow
+      :display="!!selectedRoute"
+      :title="selectedTitle"
+      title-size="large"
+      class="widget-preview-popup"
+      @close="onClosePreview">
       <div class="loader" v-if="isPreviewLoading">
         <div class="top-text">
           <p class="skeleton"></p>
@@ -75,20 +80,25 @@
         </div>
         <div class="url-line skeleton"></div>
       </div>
-      <iframe :src="`${WIDGETS_URL}/iframe/preview${selectedRoute}`" frameborder="0" class="preview"
-        :style="{ opacity: isPreviewLoading ? 0 : 1 }" allow="clipboard-write" ref="preview"
+      <iframe
+        ref="preview"
+        class="preview"
+        :src="`${WIDGETS_URL}/iframe/preview${selectedRoute}`"
+        :style="{ opacity: isPreviewLoading ? 0 : 1 }"
+        frameborder="0"
+        allow="clipboard-write"
         @load="onPreviewLoad"></iframe>
-    </PopupWindow>
+    </ModalWindow>
   </div>
 </template>
 
 
 <script setup lang="ts">
 import According from './components/According.vue'
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import { useIframeContentBounding } from './components/useIframeContentBounding'
 import { useIframeMessages } from './components/useIframeMessages'
-import { computed, onDeactivated, onMounted, ref, watch, useTemplateRef } from 'vue'
+import { computed, onDeactivated, ref, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { markdownComponent } from '@/shared/ui/markdown'
@@ -208,7 +218,6 @@ function onPreviewLoad() {
 
 
 <style lang="scss" scoped>
-@use "/src/styles/mixins.scss" as *;
 @use '/src/styles/textColors.scss' as *;
 
 
@@ -344,28 +353,32 @@ h4 {
   }
 }
 
+:global(.widget-preview-popup.modal-window > .modal) {
+  width: 1032px;
+  height: 978px;
+}
+
+:global(.widget-preview-popup.modal-window > .modal > main) {
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+:global(.widget-preview-popup.modal-window > .modal > main > .body) {
+  position: relative;
+}
+
 .preview {
-  max-width: 100%;
-  width: 1000px;
-  height: 900px;
-
+  display: block;
+  width: 100%;
+  height: 100%;
   transition: opacity 0.2s;
-
-  @include less-small {
-    height: 100%;
-  }
 }
 
 .loader {
   position: absolute;
   inset: 0;
-  margin-top: 64.2px;
-  height: 900px;
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  padding-top: 0;
-
+  overflow: hidden;
   gap: 20px;
 
   .skeleton {

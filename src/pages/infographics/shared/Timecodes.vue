@@ -1,5 +1,5 @@
 <template>
-  <div class="popup-container without-shadow" v-if="params.player">
+  <div class="timecodes without-shadow" v-if="params.player">
     <p>
       Вычисляет таймкоды для записи стрима. <a href="https://www.youtube.com/watch?v=zoDMW87S_kc" target="_blank"
         rel="noopener noreferrer">Видео туториал</a> как пользоваться.
@@ -73,7 +73,7 @@
       <button class="legacy-style" @click="copy">Скопировать</button>
     </div>
   </div>
-  <div class="popup-container" v-else>
+  <div class="timecodes" v-else>
     <b>Необходимо в фильтрах указать ник игрока (шестерёнка рядом с заголовком)</b>
   </div>
 </template>
@@ -245,9 +245,7 @@ watch(result, () => {
 @use '/src/styles/textColors.scss';
 @use '/src/styles/variables.scss' as *;
 
-.popup-container {
-  max-width: 700px;
-
+.timecodes {
   a {
     cursor: pointer;
   }
@@ -315,7 +313,7 @@ watch(result, () => {
   }
 
   .format {
-    // height: 40px;
+    min-width: 0;
     padding: 10px;
     font-size: 16px;
     border: none;

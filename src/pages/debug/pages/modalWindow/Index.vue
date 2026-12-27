@@ -7,7 +7,6 @@
     <ContentVariants />
     <NestedWindows />
     <NarrowScreen />
-    <LegacyPopupWindow />
   </DebugPage>
 </template>
 
@@ -21,5 +20,4 @@ import CloseMethods from './sections/CloseMethods.vue'
 import ContentVariants from './sections/ContentVariants.vue'
 import NestedWindows from './sections/NestedWindows.vue'
 import NarrowScreen from './sections/NarrowScreen.vue'
-import LegacyPopupWindow from './sections/LegacyPopupWindow.vue'
 </script>

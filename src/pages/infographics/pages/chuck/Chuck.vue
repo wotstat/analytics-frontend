@@ -79,15 +79,20 @@
       <b>Необходимо в фильтрах указать ник игрока (шестерёнка рядом с заголовком)</b>
     </div>
 
-    <PopupWindow title="Таймкоды для стрима" v-if="showTimecodes" @close="showTimecodes = false">
+    <ModalWindow
+      :display="showTimecodes"
+      title="Таймкоды для стрима"
+      title-size="large"
+      class="timecodes-popup"
+      @close="showTimecodes = false">
       <Timecodes />
-    </PopupWindow>
+    </ModalWindow>
   </div>
 </template>
 
 <script lang="ts" setup>
 import FullScreenCard from '@/pages/infographics/pages/chuck/FullScreenCard.vue'
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
+import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ServerStatusWrapper from '@/pages/infographics/shared/ServerStatusWrapper.vue'
 import ChuckTable from '@/pages/infographics/shared/widgets/ChuckTable.vue'
 import { useQueryStatParams, whereClause } from '@/shared/legacyStatQuery/useQueryStatParams'
@@ -326,5 +331,10 @@ td {
   :deep(th) {
     width: 60px;
   }
+}
+
+:global(.timecodes-popup.modal-window > .modal) {
+  width: 732px;
+  height: auto;
 }
 </style>
