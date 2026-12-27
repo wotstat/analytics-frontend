@@ -4,6 +4,15 @@ title: Виджеты
 
 Мод позволяет добавлять веб-виджеты прямо в игру. Те же виджеты можно использовать в OBS.
 
+::: carousel
+![Рейтинг в Натиске, выстрелы на круге сведения и эффективность в бою](./assets/widgets/progress.webp){width=1280 height=720}
+![Очки и ХП по правилам Чака, статистика коробок и Bongo Cat](./assets/widgets/chuck.webp){loading=lazy}
+![Оборудование и полевая модернизация для Т-100 ЛТ](./assets/widgets/equipment.webp){loading=lazy}
+![Прогресс личных боевых задач и условия текущей задачи](./assets/widgets/missions.webp){loading=lazy}
+![Сравнение эффективности игроков взвода](./assets/widgets/squad.webp){loading=lazy}
+![Счётчик фарма за сессию и последний бой](./assets/widgets/farm.webp){loading=lazy}
+:::
+
 ## Как добавить виджет в игру
 
 1. Выберите виджет в [каталоге](/widgets){target=_blank} и скопируйте ссылку на него.
