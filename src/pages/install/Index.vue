@@ -356,9 +356,14 @@
         :back="() => choosingInstallFolder = false" />
     </div>
 
-    <PopupWindow v-if="pageInstallError" title="Установка модов" @close="pageInstallError = ''">
+    <ModalWindow
+      :display="!!pageInstallError"
+      title="Установка модов"
+      title-size="large"
+      class="install-error-popup"
+      @close="pageInstallError = ''">
       <p>{{ pageInstallError }}</p>
-    </PopupWindow>
+    </ModalWindow>
 
     <ModalWindow
       :display="modDetailsOpen"
@@ -447,7 +452,6 @@ import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModDetailsFooter from './components/ModDetailsFooter.vue'
 import { INSTALL_URL, POSITIONS_URL } from '@/shared/external/externalUrl'
@@ -1897,6 +1901,11 @@ button {
     gap: 8px;
     margin-left: auto;
   }
+}
+
+:global(.install-error-popup.modal-window > .modal) {
+  height: auto;
+  width: 540px;
 }
 
 .mod-details-popup {

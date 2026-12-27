@@ -19,32 +19,27 @@ ${vendor == 'mt' ? 'ТОЛЬКО МИР ТАНКОВ (LESTA)' : 'ТОЛЬКО WO
 После распаковки, у вас в папке mods/${modsPath} должны появиться файлы с расширением .${vendor == 'mt' ? 'mtmod' : 'wotmod'}:
 ${mods.map(mod => `- ${mod.filename}`).join('\n')}
   `
-  try {
-    const files: AsyncZippable = {
-      'ИНСТРУКЦИЯ.txt': strToU8(instructionText),
-      'mods/': [new Uint8Array(), { attrs: 0x10 }], // каталог
-      [`mods/${modsPath}/`]: [new Uint8Array(), { attrs: 0x10 }], // каталог
-    }
-
-    for (const mod of mods) {
-      files[`mods/${modsPath}/${mod.filename}`] = new Uint8Array(await mod.blob.arrayBuffer())
-    }
-
-    const archive = await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
-      zip(files, { level: 0 }, (error, data) => {
-        if (error) return reject(error)
-        resolve(data)
-      })
-    })
-    const content = new Blob([archive], { type: 'application/zip' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(content)
-    a.download = `wotstat-mods-${vendor}.zip`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-  } catch (error) {
-    console.error('Error downloading mods:', error)
-    alert('Failed to download mods. Please try again later.')
+  const files: AsyncZippable = {
+    'ИНСТРУКЦИЯ.txt': strToU8(instructionText),
+    'mods/': [new Uint8Array(), { attrs: 0x10 }], // каталог
+    [`mods/${modsPath}/`]: [new Uint8Array(), { attrs: 0x10 }], // каталог
   }
+
+  for (const mod of mods) {
+    files[`mods/${modsPath}/${mod.filename}`] = new Uint8Array(await mod.blob.arrayBuffer())
+  }
+
+  const archive = await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+    zip(files, { level: 0 }, (error, data) => {
+      if (error) return reject(error)
+      resolve(data)
+    })
+  })
+  const content = new Blob([archive], { type: 'application/zip' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(content)
+  a.download = `wotstat-mods-${vendor}.zip`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
 }

@@ -1,157 +1,102 @@
 <template>
-  <PopupWindow @close="onClose" v-if="visible">
-    <div class="main">
-
-      <img :src="MedalSrc" class="fetch-only">
-
-      <div class="content downloading" v-if="status.type === 'downloading'">
-        <h1>Загружаю модификации</h1>
-        <div class="progress">
-          <div class="bar" :style="{ width: `${((1 + status.index) / status.total) * 100}%` }"></div>
-          <p>{{ (status.index + 1) }}/{{ status.total }}</p>
-        </div>
-        <p class="mod-name">{{ status.mod.split('/').pop() }}</p>
-      </div>
-
-      <div class="content done" v-else-if="status.type === 'done'">
-        <h1>Готово!</h1>
-        <p>Распакуйте архив в папку с игрой</p>
-        <img :src="MedalSrc" class="medal">
-      </div>
-
-      <div class="content error" v-else>
-        <h1>Ошибка</h1>
-        <p>Не удалось загрузить модификации</p>
-        <p v-if="status.type === 'error'">{{ status.error }}</p>
-      </div>
+  <ModProgressWindow
+    ref="progressWindow"
+    :visible
+    :report-title="error ? 'Не удалось скачать архив' : ''"
+    :finished
+    :progress
+    @close="onClose"
+    @after-close="emit('close')">
+    <img :src="MedalSrc" class="fetch-only">
+    <p v-if="error">{{ error }}</p>
+    <div v-else-if="finished" class="done">
+      <h1>Готово!</h1>
+      <p>Распакуйте архив в папку с игрой</p>
+      <img :src="MedalSrc" class="medal">
     </div>
-  </PopupWindow>
+  </ModProgressWindow>
 </template>
 
-
 <script setup lang="ts">
-import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
+import { onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import type { GameVendor } from '@/shared/game/domain/wot'
+import MedalSrc from '../../assets/medal.webp'
 import { download } from '../../utils/downloader'
-import { ref, watch } from 'vue'
+import ModProgressWindow from '../ModProgressWindow.vue'
 import { exportArchive } from './exportArchive'
 
-import MedalSrc from '../../assets/medal.webp'
-import { GameVendor } from '@/shared/game/domain/wot'
-
-const visible = ref(false)
-
 const props = defineProps<{
-  mods: string[],
+  mods: string[]
   vendor: GameVendor
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
-
-
+const emit = defineEmits<{ close: [] }>()
+const progressWindow = useTemplateRef<InstanceType<typeof ModProgressWindow>>('progressWindow')
+const visible = ref(false)
+const finished = ref(false)
+const error = ref('')
+const progress = ref<{ index: number, total: number, mod: string }>()
 const { status, abortController } = download(props.mods, props.vendor)
-setTimeout(() => {
-  if (status.value.type === 'downloading') visible.value = true
-}, 100)
+const showTimer = setTimeout(() => visible.value = true, 100)
 
+watch(status, async state => {
+  if (state.type === 'downloading') {
+    progress.value = state
+    return
+  }
+  if (state.type !== 'done' && state.type !== 'error') return
+
+  clearTimeout(showTimer)
+  visible.value = true
+  if (state.type === 'error') {
+    console.warn('Не удалось загрузить модификации', state.error)
+    error.value = 'Не удалось загрузить модификации. Проверьте подключение и попробуйте ещё раз.'
+  } else {
+    try {
+      await exportArchive(state.mods, props.vendor)
+      await progressWindow.value?.waitForProgress()
+    } catch (cause) {
+      console.warn('Не удалось создать архив', cause)
+      error.value = 'Не удалось создать архив. Попробуйте ещё раз.'
+    }
+  }
+
+  progress.value = undefined
+  finished.value = true
+}, { immediate: true })
 
 function onClose() {
-
-  if (status.value.type === 'downloading') {
-    abortController.abort()
-  }
-
-  emit('close')
+  if (!finished.value && status.value.type === 'done') return
+  if (!finished.value) abortController.abort()
+  visible.value = false
 }
 
-watch(status, (v, old) => {
-  if (v.type == old.type) return
-
-  if (v.type == 'done') {
-    exportArchive(v.mods, props.vendor)
-      .then(() => {
-        if (!visible.value) emit('close')
-      })
-  }
+onUnmounted(() => {
+  clearTimeout(showTimer)
+  abortController.abort()
 })
-
 </script>
 
-
 <style lang="scss" scoped>
-.main {
-  width: 500px;
-  height: 150px;
-}
-
-h1 {
-  font-size: 2.5rem;
-  margin: 0;
-}
-
-.content {
+.done {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 100%;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  height: 100%;
-}
-
-.downloading {
-
+  box-sizing: border-box;
+  padding: 0 min(80px, 18vw);
 
   h1 {
-    font-size: 1.5rem;
+    font-size: 2.5rem;
+    margin: 0 0 20px;
   }
-
-  .progress {
-    background: #4a4a4a;
-    border-radius: 4px;
-    overflow: hidden;
-    flex: 1;
-    width: 100%;
-    position: relative;
-    max-height: 25px;
-
-
-    .bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      background: linear-gradient(0deg, #ff3c00, #ff651d);
-
-      transition: width 0.3s ease-in-out;
-    }
-
-    p {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: white;
-      font-size: 1rem;
-      font-weight: bold;
-    }
-  }
-
-  .mod-name {
-    font-size: 1em;
-    color: #a3a3a3;
-    margin-top: -15px;
-    text-align: center;
-  }
-}
-
-.done {
 
   .medal {
     position: absolute;
-    width: 110px;
-    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(100px, 18vw);
     user-select: none;
     pointer-events: none;
   }
