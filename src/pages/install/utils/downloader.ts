@@ -40,6 +40,12 @@ async function downloadFile(url: string, signal: AbortSignal) {
   }
 }
 
+export async function downloadMod(tag: string, vendor: GameVendor, signal: AbortSignal): Promise<DownloadedMod> {
+  const file = getDownload(tag, vendor)
+  if (!file) throw new Error('В каталоге нет файла для выбранной игры.')
+  return { ...file, blob: await downloadFile(file.url, signal) }
+}
+
 export function download(
   tags: string[],
   vendor: GameVendor,

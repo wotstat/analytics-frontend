@@ -9,11 +9,11 @@
       <div class="flex">
         <div class="flex-1">
           <h3>Предоставьте доступ к папке с игрой</h3>
-          <p>Необходимо выбрать папку в которую установленна игра</p>
+          <p>Выберите папку, в которую установлена игра</p>
         </div>
 
         <div class="select">
-          <button @click="selectFolder" class="primary">Выбрать</button>
+          <button @click="selectFolder" class="primary" :disabled="!isInitialized || checkingFolder">Выбрать</button>
         </div>
       </div>
     </div>
@@ -302,32 +302,63 @@
 
     <div class="large-space"></div>
 
-    <div class="install-footer">
-      <div class="info">
-        <h4>Информация о модах</h4>
-        <p v-if="latestMods.isFetching.value">Загрузка...</p>
-        <p v-else-if="!latestMods.error.value">
-          <span v-if="targetInstallMods.length > 0">
-            Выбрано модов <span class="badge"> {{ targetInstallMods.length }}</span>.
-          </span>
-          <span v-else>Не выбрано ни одного мода.</span>
+    <DefineInstallControls v-slot="{ visible, busy, buttonLabel, action, back }">
+      <div v-if="isBrowserSupported" class="footer-info folder-step">
+        <div class="info">
+          <strong>Выберите папку с игрой</strong>
+          <p>В ней должен быть файл Tanki.exe или WorldOfTanks.exe.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" :disabled="checkingFolder" @click="back">Назад</button>
+        </div>
+      </div>
+      <button v-if="visible"
+        class="primary"
+        :disabled="!isInitialized || checkingFolder || busy"
+        @click="action">
+        <Transition name="label">
+          <span :key="buttonLabel">{{ buttonLabel }}</span>
+        </Transition>
+      </button>
+    </DefineInstallControls>
 
-          <span v-if="gameInfo == null && isBrowserSupported">
-            Для установки необходимо <a @click="selectFolder">выбрать</a> папку с игрой.
-          </span>
-        </p>
-        <p v-else>
-          Ошибка при загрузке списка модов. Попробуйте обновить страницу или попробовать позже.
-        </p>
+    <div class="install-footer footer-steps" :class="{ choosing: choosingInstallFolder }">
+      <div class="footer-info selection">
+        <div class="info">
+          <h4>Информация о модах</h4>
+          <p v-if="latestMods.isFetching.value">Загрузка...</p>
+          <p v-else-if="!latestMods.error.value">
+            <span v-if="targetInstallMods.length > 0">
+              Выбрано модов <span class="badge"> {{ targetInstallMods.length }}</span>.
+            </span>
+            <span v-else>Не выбрано ни одного мода.</span>
+
+            <span v-if="gameInfo == null && isBrowserSupported">
+              Для установки необходимо <a @click="selectFolder">выбрать</a> папку с игрой.
+            </span>
+          </p>
+          <p v-else>
+            Ошибка при загрузке списка модов. Попробуйте обновить страницу или попробовать позже.
+          </p>
+        </div>
+        <div class="actions">
+          <button
+            class="secondary"
+            :disabled="targetInstallMods.length === 0 || latestMods.isFetching.value"
+            @click="downloadArchive">Скачать архив</button>
+        </div>
       </div>
-      <div class="buttons">
-        <button @click="downloadArchive" class="secondary"
-          :disabled="targetInstallMods.length === 0 || latestMods.isFetching.value">Скачать
-          архив</button>
-        <button @click="install" class="primary"
-          :disabled="gameInfo == null || targetInstallMods.length === 0 || latestMods.isFetching.value">Установить</button>
-      </div>
+      <InstallControls
+        :visible="true"
+        :busy="targetInstallMods.length === 0 || latestMods.isFetching.value || installPopupShown"
+        :button-label="choosingInstallFolder ? folderButtonLabel : 'Установить'"
+        :action="install"
+        :back="() => choosingInstallFolder = false" />
     </div>
+
+    <PopupWindow v-if="pageInstallError" title="Установка модов" @close="pageInstallError = ''">
+      <p>{{ pageInstallError }}</p>
+    </PopupWindow>
 
     <ModalWindow
       :display="modDetailsOpen"
@@ -339,11 +370,31 @@
         <component :is="popupDescription.component" />
       </div>
       <template v-if="popupMod" #footer-content>
-        <ModDetailsFooter
-          :mod="popupMod"
-          :installed-version="installedVersion(popupMod.tag)"
-          :can-update="canUpdate(popupMod.tag)"
-          @download="onClickDownload" />
+        <div
+          class="footer-steps"
+          :class="{ choosing: showFolderStep, installing: installingSingle }">
+          <ModDetailsFooter
+            :mod="popupMod"
+            :installed-version="installedVersion(popupMod.tag)"
+            :installed="popupInstalled"
+            :install-result="installResult"
+            :can-update="popupCanUpdate"
+            @download="onClickDownload" />
+          <InstallControls
+            :visible="isBrowserSupported && canInstallFromDetails"
+            :busy="installingSingle"
+            :button-label="installButtonLabel"
+            :action="installFromDetails"
+            :back="cancelFolder" />
+          <p v-if="incompatible" class="install-error">Мод недоступен для выбранной игры.</p>
+          <p v-else-if="installError" class="install-error">
+            {{ installError.message }}
+            <template v-if="installError.blocked">
+              Попробуйте другой браузер или
+              <a @click.stop="onClickDownload($event, popupMod.tag)">скачайте вручную</a>.
+            </template>
+          </p>
+        </div>
       </template>
     </ModalWindow>
 
@@ -367,6 +418,7 @@
 
 <script setup lang="ts">
 import { dotSeparatedCompare, gameVendor, useInstaller } from './utils/installer'
+import { downloadMod } from './utils/downloader'
 import MTLogo from './assets/mt-logo.svg'
 import WOTLogo from './assets/wot-logo.svg'
 import MTName from './assets/mt-name.svg'
@@ -384,7 +436,7 @@ import CompactModCard from './components/CompactModCard.vue'
 import ModCard from './components/modCard/ModCard.vue'
 import InstallBackground from './components/InstallBackground.vue'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
-import { computed, nextTick, onMounted, ref, watch, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, useTemplateRef } from 'vue'
 import { markdownComponent, type MarkdownModule } from '@/shared/ui/markdown'
 import {
   analyticsMod, installPresets, lestaMods, mainMods, type ModInfo, modSlug, modTagFromSlug, modTags,
@@ -395,6 +447,7 @@ import { useI18n } from '@/shared/i18n/useI18n'
 import i18n from './mods/i18n.json'
 import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import Checkbox from '@/shared/ui/checkbox/Checkbox.vue'
+import PopupWindow from '@/shared/ui/components/PopupWindow.vue'
 import ModalWindow from '@/shared/ui/modalWindow/ModalWindow.vue'
 import ModDetailsFooter from './components/ModDetailsFooter.vue'
 import { INSTALL_URL, POSITIONS_URL } from '@/shared/external/externalUrl'
@@ -411,22 +464,33 @@ import { GameVendor } from '@/shared/game/domain/wot'
 setFeatureVisit('mod-installer')
 useBackground(InstallBackground, { placement: 'page' })
 
+const [DefineInstallControls, InstallControls] = createReusableTemplate<{
+  visible: boolean
+  busy: boolean
+  buttonLabel: string
+  action: () => void
+  back: () => void
+}>()
 const [DefineModCheckbox, ModCheckbox] = createReusableTemplate<{ tag: string }>()
 const modCheckboxColors = { accentColor: '#34ff59', checkmarkColor: '#102b19' }
 
 const showModsTable = useLocalStorage('install:showModsTable', false)
 const preferredGameVendor = ref<GameVendor | 'unknown'>('unknown')
 const enabledMods = useLocalStorage('install:enabledMods', new Map<string, boolean>())
+const pageInstallError = ref('')
+const choosingInstallFolder = ref(false)
 const selectFolderErrorRootHandle = ref<null | FileSystemDirectoryHandle>(null)
 
 const { t } = useI18n(i18n)
 
-const { isBrowserSupported, requestGameFolderAccess, gameInfo, installMod, close, checkedMods } = useInstaller(modTags)
+const {
+  isBrowserSupported, isInitialized, checkingFolder, requestGameFolderAccess, gameInfo, installMod, close, checkedMods
+} = useInstaller(modTags)
 
 watch(gameInfo, info => {
   if (!info) return preferredGameVendor.value = 'unknown'
   preferredGameVendor.value = gameVendor(info.realm)
-
+  choosingInstallFolder.value = false
 }, { immediate: true })
 
 const displayedModsList = computed<{
@@ -524,7 +588,16 @@ const popupModTag = computed(() => modTagFromSlug(route.params.mod))
 const popupMod = computed(() => {
   const tag = popupModTag.value
   const mainMod = mainMods.find(mod => mod.tag === tag)
-  if (!mainMod) return displayedModsList.value.find(mod => mod.tag === tag)
+  if (!tag) return
+  if (!mainMod) {
+    const displayed = displayedModsList.value.find(mod => mod.tag === tag)
+    if (displayed) return displayed
+
+    const mod = otherModsUnionMap.get(tag)
+    const file = getModFile(tag, 'mt') ?? getModFile(tag, 'wot')
+    if (mod && file) return { ...mod, tag, version: file.version, date: file.date }
+    return
+  }
 
   const file = preferredModFile(mainMod.tag)
   if (!file) return
@@ -613,8 +686,12 @@ function version(tag: string) {
   return preferredModFile(tag)?.version
 }
 
+function modFileTag(tag: string) {
+  return tag === 'wotstat.analytics' ? 'mod.wotStat' : tag
+}
+
 function installedVersion(tag: string) {
-  return checkedMods.value.get(tag === 'wotstat.analytics' ? 'mod.wotStat' : tag)
+  return checkedMods.value.get(modFileTag(tag))
 }
 
 function canUpdate(tag: string) {
@@ -625,14 +702,126 @@ function canUpdate(tag: string) {
   return dotSeparatedCompare(installed, latestVersion) === -1
 }
 
-async function selectFolder() {
-  await requestGameFolderAccess(handle => {
-    selectFolderErrorRootHandle.value = handle
-  })
+const choosingFolder = ref(false)
+const installingSingle = ref(false)
+const installResult = ref<'installed' | 'updated'>()
+const installError = ref<{ message: string, blocked?: boolean }>()
+const incompatible = computed(() => !!gameInfo.value && !!popupModTag.value && !preferredModFile(popupModTag.value))
+const popupInstalled = computed(() => {
+  const tag = popupModTag.value
+  return !!tag && (!!installedVersion(tag) || !!gameInfo.value?.modsSet.has(modFileTag(tag)))
+})
+
+const popupCanUpdate = computed(() => !!popupModTag.value && canUpdate(popupModTag.value))
+const canInstallFromDetails = computed(() => !incompatible.value && (!popupInstalled.value || popupCanUpdate.value))
+const showFolderStep = computed(() => choosingFolder.value && !gameInfo.value)
+const folderButtonLabel = computed(() => checkingFolder.value ? 'Проверяем…' : 'Выбрать папку')
+const installButtonLabel = computed(() => {
+  if (showFolderStep.value) return folderButtonLabel.value
+  if (popupCanUpdate.value) return installingSingle.value ? 'Обновление…' : 'Обновить'
+  return installingSingle.value ? 'Установка…' : 'Установить'
+})
+
+let singleDownload: AbortController | undefined
+function cancelFolder() {
+  choosingFolder.value = false
+  installError.value = undefined
 }
+
+watch(popupModTag, () => {
+  installResult.value = undefined
+  cancelFolder()
+  singleDownload?.abort()
+})
+onUnmounted(() => singleDownload?.abort())
+
+async function selectFolder() {
+  try {
+    return await requestGameFolderAccess(handle => {
+      selectFolderErrorRootHandle.value = handle
+    })
+  } catch (error) {
+    console.warn('Не удалось открыть папку игры', error)
+    pageInstallError.value = 'Не удалось открыть папку игры. Разрешите браузеру читать и изменять файлы в этой папке.'
+    return false
+  }
+}
+
+async function installFromDetails() {
+  const tag = popupModTag.value
+  if (!tag || installingSingle.value || checkingFolder.value || !canInstallFromDetails.value) return
+  installError.value = undefined
+  if (!gameInfo.value && !choosingFolder.value) {
+    choosingFolder.value = true
+    return
+  }
+
+  const updating = popupCanUpdate.value
+  const controller = new AbortController()
+  let savingFile = false
+  singleDownload = controller
+  installingSingle.value = true
+  try {
+    if (!gameInfo.value) {
+      const selected = await requestGameFolderAccess(handle => {
+        if (controller.signal.aborted) return
+        const message = handle.name.toLowerCase() === 'mods'
+          ? 'Игра не найдена. Выберите корневую папку игры, а не папку mods.'
+          : 'Выберите корневую папку игры.'
+        installError.value = { message }
+      })
+      if (!selected) return
+    }
+
+    const game = gameInfo.value
+    if (!game || controller.signal.aborted || !canInstallFromDetails.value || updating !== popupCanUpdate.value) return
+
+    const mod = await downloadMod(tag, gameVendor(game.realm), controller.signal)
+    if (controller.signal.aborted || game !== gameInfo.value || !canInstallFromDetails.value) return
+
+    savingFile = true
+    await installMod(mod)
+    if (!controller.signal.aborted && game === gameInfo.value)
+      installResult.value = updating ? 'updated' : 'installed'
+  } catch (error) {
+    if (controller.signal.aborted) return
+    const message = updating ? 'Не удалось обновить мод.' : 'Не удалось установить мод.'
+    console.warn(message, tag, error)
+    const cause = error instanceof AggregateError ? error.errors[0] : error
+    const blocked = savingFile && cause instanceof DOMException &&
+      ['AbortError', 'SecurityError', 'NotAllowedError'].includes(cause.name)
+    installError.value = {
+      blocked,
+      message: blocked ? message : `${message} Проверьте подключение и доступ к папке игры.`
+    }
+  } finally {
+    installingSingle.value = false
+    singleDownload = undefined
+  }
+}
+
+watch(targetInstallMods, mods => {
+  if (!mods.length) choosingInstallFolder.value = false
+})
 
 const installPopupShown = ref(false)
 async function install() {
+  if (!isBrowserSupported.value) {
+    pageInstallError.value = 'Браузер не поддерживает установку. Попробуйте другой браузер или скачайте архив.'
+    return
+  }
+  if (!gameInfo.value) {
+    if (!choosingInstallFolder.value) {
+      choosingInstallFolder.value = true
+      return
+    }
+    if (!await selectFolder()) return
+  }
+
+  if (!targetInstallMods.value.length) {
+    pageInstallError.value = 'Выбранные моды недоступны для этой игры.'
+    return
+  }
   installPopupShown.value = true
 }
 
@@ -650,11 +839,10 @@ function onClickDownload(event: MouseEvent, tag: string) {
     a.click()
   }
 
+  if (!mtmod || !wotmod) return beginDownload(mtmod ?? wotmod)
+
   if (preferredGameVendor.value !== 'unknown')
     return beginDownload(preferredGameVendor.value === 'mt' ? mtmod : wotmod)
-
-  if (!mtmod || !wotmod)
-    return beginDownload(mtmod ?? wotmod)
 
   simpleContextMenu({
     position: (event.currentTarget as HTMLElement).getBoundingClientRect(),
@@ -704,7 +892,7 @@ function downloadArchive(event: MouseEvent) {
 }
 
 const anyPopupShown = computed(() =>
-  modDetailsOpen.value || archiveDownload.value !== null || installPopupShown.value || selectFolderErrorRootHandle.value !== null
+  modDetailsOpen.value || !!pageInstallError.value || archiveDownload.value !== null || installPopupShown.value || selectFolderErrorRootHandle.value !== null
 )
 
 
@@ -1384,28 +1572,82 @@ onMounted(() => {
     z-index: 100;
     border-radius: 15px;
     box-shadow: inset 0 0 0 1px rgb(166 185 198 / 12%), 0 4px 20px #0004;
-    display: flex;
-    gap: 1em;
+    --action-width: 144px;
+    --button-height: 44px;
 
-    @media screen and (max-width: 768px) {
-      position: static;
-      flex-direction: column;
+    .selection {
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      gap: 1em;
     }
 
+    .folder-step {
+      margin: -1em;
+      padding: 1em;
+      border-radius: inherit;
+      background: inherit;
+      box-shadow: inset 0 0 0 1px rgb(166 185 198 / 12%);
+
+      strong, p {
+        color: white;
+        font-size: 16px;
+      }
+    }
+
+    .secondary {
+      width: 138px;
+      max-width: 100%;
+    }
+
+    @media (max-width: 768px) {
+      position: static;
+
+      .footer-info {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .footer-info .info {
+        flex: none;
+      }
+
+      .actions {
+        align-self: flex-end;
+        max-width: calc(100% - var(--action-width) - 10px);
+      }
+
+      .primary {
+        align-self: end;
+      }
+    }
+
+    @media (max-width: 420px) {
+      --action-width: 128px;
+
+      button {
+        padding: 0 6px;
+        white-space: normal;
+      }
+    }
 
     .info {
       flex: 1;
+      align-self: flex-start;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       gap: 0.5em;
 
-      h4 {
+      h4, strong {
         margin: 0;
         line-height: 1;
+        text-box: normal;
       }
 
       p {
+        margin: 0;
         line-height: 1.2;
 
         .badge {
@@ -1429,12 +1671,6 @@ onMounted(() => {
           }
         }
       }
-    }
-
-    .buttons {
-      display: flex;
-      gap: 1em;
-      align-items: flex-end;
     }
   }
 }
@@ -1461,16 +1697,6 @@ onMounted(() => {
     background-color: rgb(255 255 255 / 5%);
     background-clip: padding-box;
     border-color: rgb(255 255 255 / 12%);
-  }
-}
-
-.mod-details-popup {
-  .markdown> :deep(p:first-child) {
-    margin-top: 0;
-  }
-
-  .footer-info {
-    padding: 10px 15px 15px;
   }
 }
 
@@ -1562,6 +1788,154 @@ button {
     &[disabled] {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+  }
+}
+
+.footer-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  // Кнопка остаётся на месте, пока панель выбора перекрывает информацию о моде.
+  .footer-info {
+    grid-area: 1 / 1;
+  }
+
+  &:has(> .primary) :deep(.actions) {
+    margin-right: calc(var(--action-width) + 10px);
+  }
+
+  .folder-step {
+    z-index: 1;
+    background: #212121;
+    transition: opacity 0.16s ease, visibility 0s;
+  }
+
+  &:not(.choosing) .folder-step {
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition-delay: 0s, 0.16s;
+  }
+
+  &.choosing .footer-info:not(.folder-step) {
+    pointer-events: none;
+  }
+
+  .primary {
+    grid-area: 1 / 1;
+    place-self: center end;
+    width: var(--action-width);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+
+    @media (max-width: 550px) {
+      align-self: end;
+    }
+
+    span {
+      grid-area: 1 / 1;
+    }
+
+    .label-enter-active, .label-leave-active {
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .label-enter-from {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+
+    .label-leave-to {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
+
+  button {
+    box-sizing: border-box;
+    height: var(--button-height);
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+}
+
+.folder-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  > div:first-child {
+    flex: 1 1 230px;
+  }
+
+  @media (max-width: 550px) {
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+
+    > div:first-child {
+      flex: none;
+    }
+  }
+
+  strong {
+    display: block;
+    text-box: trim-both cap alphabetic;
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #bdbdbd;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+}
+
+.mod-details-popup {
+  .markdown> :deep(p:first-child) {
+    margin-top: 0;
+  }
+
+  .footer-steps {
+    --action-width: 136px;
+    --button-height: 34px;
+    padding: 10px 15px;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+
+    &.choosing,
+    &.installing,
+    &:has(.install-error) {
+      background-color: rgb(0 0 0 / 12%);
+      box-shadow: 0 -1px rgb(255 255 255 / 16%);
+    }
+  }
+
+  .footer-steps.choosing .install-error {
+    font-size: 13px;
+  }
+
+  .install-error {
+    font-size: 16px;
+    color: #ff6259;
+    margin: 0;
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+
+      &:hover {
+        color: white;
+      }
     }
   }
 }

@@ -13,16 +13,22 @@
         </span>
       </span>
 
-      <span v-if="!canUpdate && installedVersion" class="already-installed">Установлен</span>
+      <span v-if="installed && !installResult && !canUpdate" class="already-installed">Установлен</span>
       <span v-if="mod.support" class="bold">{{ mod.support === 'mt-only' ? 'Только Lesta' : 'Только WG' }}</span>
     </p>
 
-    <Download class="download" @click.stop="emit('download', $event, mod.tag)" />
+    <div class="actions">
+      <Download class="download" @click.stop="emit('download', $event, mod.tag)" />
+      <span v-if="installed && installResult" class="install-success">
+        <Checkmark /> {{ installResult === 'updated' ? 'Обновлён' : 'Установлен' }}
+      </span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from '@/shared/i18n/useI18n'
+import Checkmark from '../assets/checkmark-bold.svg'
 import ArrowRight from '../assets/arrow-right.svg'
 import Download from '../assets/download.svg?component'
 import i18n from '../mods/i18n.json'
@@ -34,6 +40,8 @@ defineProps<{
     date: string
     support: 'mt-only' | 'wot-only' | undefined
   }
+  installed: boolean
+  installResult?: 'installed' | 'updated'
   installedVersion?: string
   canUpdate: boolean
 }>()
@@ -77,6 +85,25 @@ const { t } = useI18n(i18n)
         background-color: var(--font-color);
       }
     }
+  }
+
+  @media (max-width: 550px) {
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 8px;
+
+    p {
+      flex: none;
+    }
+  }
+
+  .actions {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    gap: 10px;
   }
 
   .download {
@@ -125,6 +152,19 @@ const { t } = useI18n(i18n)
 
   .already-installed {
     background-color: rgb(18, 178, 69);
+  }
+
+  .install-success {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #54df83;
+    font-size: 0.9em;
+
+    svg {
+      width: 1.2em;
+      height: 1.2em;
+    }
   }
 }
 </style>

@@ -1,7 +1,7 @@
 import { GameVendor } from '@/shared/game/domain/wot'
 import { useEventListener } from '@vueuse/core'
 import { get, set, del } from 'idb-keyval'
-import { ref, shallowRef, triggerRef, watch } from 'vue'
+import { ref, shallowRef, triggerRef } from 'vue'
 import type { DownloadedMod } from './downloader'
 
 const DIRECTORY_KEY = 'MOD_INSTALLER_DIRECTORY_HANDLE'
@@ -270,12 +270,10 @@ async function requestDirectory() {
   if (!browserSupport()) return null
 
   try {
-    const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
-    await set(DIRECTORY_KEY, handle)
-    return handle
+    return await window.showDirectoryPicker({ mode: 'readwrite' })
   } catch (error) {
-    console.warn('Error requesting directory:', error)
-    return null
+    if (error instanceof DOMException && error.name === 'AbortError') return null
+    throw error
   }
 }
 
@@ -299,125 +297,80 @@ export function useInstaller(detailedCheckMods: string[]) {
 
   const checkedMods = shallowRef(new Map<string, string>())
 
-  let lastGetInfoTime = 0
-  async function getGameInfoCached(directoryHandle: FileSystemDirectoryHandle) {
-    if (!gameInfo.value || Date.now() - lastGetInfoTime > 1000) {
-      gameInfo.value = await getGameInfo(directoryHandle)
-      lastGetInfoTime = Date.now()
+  const checkingFolder = ref(false)
+  let modsHandleCache: FileSystemDirectoryHandle | undefined
+
+  async function openGame(handle: FileSystemDirectoryHandle) {
+    const info = await getGameInfo(handle)
+    if (!info) return false
+
+    let mods = handle
+    for (const element of info.modsPath.split('/')) {
+      mods = await mods.getDirectoryHandle(element, { create: true })
     }
-    return gameInfo.value
+
+    const versions = await checkModsVersion(mods, detailedCheckMods)
+    rootHandle.value = handle
+    modsHandleCache = mods
+    checkedMods.value = versions
+    gameInfo.value = info
+    return true
   }
 
   async function init() {
-    if (isInitialized.value) return
-
     isBrowserSupported.value = browserSupport()
-    const storedHandle = await get<FileSystemDirectoryHandle>(DIRECTORY_KEY)
-
-    if (storedHandle) {
-      const permission = await directoryPermission(storedHandle)
-      if (permission === 'granted') rootHandle.value = storedHandle
-      else del(DIRECTORY_KEY)
+    try {
+      if (!isBrowserSupported.value) return
+      const storedHandle = await get<FileSystemDirectoryHandle>(DIRECTORY_KEY)
+      if (!storedHandle) return
+      if (await directoryPermission(storedHandle) === 'granted' && await openGame(storedHandle)) return
+      await del(DIRECTORY_KEY)
+    } catch (error) {
+      console.warn('Не удалось открыть сохранённую папку игры', error)
+    } finally {
+      isInitialized.value = true
     }
-
-    if (rootHandle.value) {
-      await getGameInfoCached(rootHandle.value)
-    }
-
-    isInitialized.value = true
   }
 
   init()
 
+  async function requestGameFolderAccess(onInvalidFolder?: (handle: FileSystemDirectoryHandle) => void) {
+    if (!isInitialized.value || checkingFolder.value) return false
+    checkingFolder.value = true
+    try {
+      const handle = await requestDirectory()
+      if (!handle) return false
 
-  async function requestGameFolderAccess(onGameInfoOnFound?: (handle: FileSystemDirectoryHandle) => void) {
-    if (!browserSupport()) return
+      let permission = await directoryPermission(handle)
+      if (permission === 'prompt') permission = await handle.requestPermission({ mode: 'readwrite' })
+      if (permission !== 'granted') throw new DOMException('Нет доступа к папке игры.', 'NotAllowedError')
 
-    const handle = await requestDirectory()
-    if (!handle) return
+      if (!await openGame(handle)) {
+        onInvalidFolder?.(handle)
+        return false
+      }
 
-    const permissions = await handle.queryPermission({ mode: 'readwrite' })
-    if (permissions === 'prompt') {
-      const result = await handle.requestPermission({ mode: 'readwrite' })
-      if (result !== 'granted') return
+      await set(DIRECTORY_KEY, handle).catch(error => console.warn('Не удалось сохранить папку игры', error))
+      return true
+    } finally {
+      checkingFolder.value = false
     }
-
-    gameInfo.value = await getGameInfo(handle)
-
-    if (!gameInfo.value) {
-      console.warn('Game info not found or invalid in the selected directory')
-      onGameInfoOnFound?.(handle)
-    }
-
-    rootHandle.value = handle
-  }
-
-  async function reworked(message: string = 'Reworked') {
-    gameInfo.value = null
-    rootHandle.value = null
-    del(DIRECTORY_KEY)
   }
 
   async function fastVerifyAccess() {
     if (!rootHandle.value) return
-    rootHandle.value.values().next().then().catch(() => reworked())
+    const handle = rootHandle.value
+    handle.values().next().catch(() => {
+      if (rootHandle.value === handle) close()
+    })
   }
-
-  async function verifyGameInfo() {
-    try {
-      if (!rootHandle.value) throw new Error('Root handle is not set')
-      const permission = await rootHandle.value.queryPermission({ mode: 'readwrite' })
-
-      if (permission == 'granted') {
-        const newGameInfo = await (getGameInfoCached(rootHandle.value))
-        if (!newGameInfo) throw new Error('Game info not found or invalid')
-        return newGameInfo
-      }
-
-      throw new Error('Permission not granted')
-
-    } catch (error) {
-      console.log('Error verifying game info:', error)
-      reworked(error instanceof Error ? error.message : 'Unknown error')
-    }
-  }
-
-  async function getModsHandle() {
-    await verifyGameInfo()
-    if (!gameInfo.value || !rootHandle.value) return
-
-    const modsPath = gameInfo.value.modsPath
-
-    let handle = rootHandle.value
-    for (const element of modsPath.split('/')) {
-      handle = await handle.getDirectoryHandle(element, { create: true })
-    }
-    return handle
-  }
-
-  let modsHandleCache: FileSystemDirectoryHandle | undefined = undefined
-  async function getModsHandleCached() {
-    if (!modsHandleCache) modsHandleCache = await getModsHandle()
-    return modsHandleCache
-  }
-
-
-  watch(gameInfo, async (info, old) => {
-    if (!info) return
-    if (old) return
-
-    const modsHandle = await getModsHandleCached()
-    if (!modsHandle) return
-
-    checkedMods.value = await checkModsVersion(modsHandle, detailedCheckMods)
-  })
-
 
   async function installMod(mod: DownloadedMod) {
-    const modsHandle = await getModsHandleCached()
+    const modsHandle = modsHandleCache
     if (!modsHandle) throw new Error('Нет доступа к папке модов.')
 
     await writeAndVerifyMod(modsHandle, mod)
+    if (modsHandle !== modsHandleCache) return
 
     const parsed = parseModName(mod.filename)
     if (!parsed) return
@@ -435,7 +388,7 @@ export function useInstaller(detailedCheckMods: string[]) {
   function close() {
     gameInfo.value = null
     rootHandle.value = null
-    checkedMods.value.clear()
+    checkedMods.value = new Map()
     modsHandleCache = undefined
     del(DIRECTORY_KEY)
   }
@@ -444,6 +397,7 @@ export function useInstaller(detailedCheckMods: string[]) {
 
   return {
     isInitialized,
+    checkingFolder,
     isBrowserSupported,
     gameInfo,
     checkedMods,
