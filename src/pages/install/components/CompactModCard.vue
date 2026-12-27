@@ -74,6 +74,11 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
   cursor: pointer;
   user-select: none;
 
+  @supports (corner-shape: squircle) {
+    corner-shape: squircle;
+    border-radius: 22px;
+  }
+
   &::before {
     content: '';
     position: absolute;

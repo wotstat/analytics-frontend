@@ -121,17 +121,19 @@ const elementMousePositionStyleThrottled = useNextAnimationFrameThrottle(element
 @use './selection' as *;
 
 $content-border: 2px;
-$image-border-radius: calc(15px - $content-border);
+$image-border-radius: calc(var(--card-radius) - $content-border);
 $card-transition: $fill-transition, background-color 0.2s ease-out;
 $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
 
 .mod {
+  --card-radius: 15px;
   --install-card-outline: inset 0 0 0 #{$content-border} var(--install-card-outline-color);
   --install-mod-fill-radius: 0%;
 
   flex: 1;
   display: grid;
   padding: 0;
+  border-radius: var(--card-radius);
   position: relative;
   z-index: 5;
   cursor: pointer;
@@ -143,6 +145,15 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
   transform: perspective(400px) rotateX(var(--x-rotation)) rotateY(var(--y-rotation));
   box-shadow: var(--install-card-outline),
     calc(var(--x-offset) * -2) calc(var(--y-offset) * -2) 10px 0 rgb(0 0 0 / var(--shadow-opacity));
+
+  @supports (corner-shape: squircle) {
+    --card-radius: 28px;
+    corner-shape: squircle;
+
+    .content-container .image {
+      corner-shape: squircle;
+    }
+  }
 
   &:has(.checkbox-container.checked) {
     --install-mod-fill-radius: 100%;
@@ -350,6 +361,7 @@ $button-transition: filter 0.2s ease-out, border-color 0.2s ease-out;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
+    corner-shape: inherit;
     padding: $content-border;
     pointer-events: none;
     background: radial-gradient(circle 82px at var(--element-x) var(--element-y), rgb(207 227 215 / 32%), transparent);
