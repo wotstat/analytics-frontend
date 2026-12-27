@@ -187,8 +187,9 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
     --scrollbar-space: calc(var(--scrollbar-inset) + var(--scrollbar-width));
     --content-end: calc(#{$modal-padding} - var(--scrollbar-space));
     --content-bottom: #{$modal-padding};
+    --modal-radius: #{calc($inner-radius + $border-width)};
 
-    border-radius: calc($inner-radius + $border-width);
+    border-radius: var(--modal-radius);
     box-sizing: border-box;
     overflow: hidden;
 
@@ -205,6 +206,15 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
     margin: auto;
     display: flex;
     flex-direction: column;
+
+    @supports (corner-shape: squircle) {
+      --modal-radius: 48px;
+      corner-shape: squircle;
+
+      &.large:not(.multiline) {
+        --modal-radius: 56px;
+      }
+    }
 
     .compact-title {
       margin: 0;
@@ -299,13 +309,14 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
         background: inherit;
         padding: $inset;
         border-radius: inherit;
+        corner-shape: inherit;
         background-clip: content-box;
         clip-path: inset(0 calc(var(--scrollbar-space) + $border-width) calc(100% - var(--pinned-height) - $border-width) 0);
       }
     }
 
     &.large>main {
-      $scroll-radius: calc($inner-radius - $header-inset);
+      $scroll-radius: calc(var(--modal-radius) - $border-width - $header-inset);
       $scroll-title-height: calc(var(--title-line-height) - $header-inset);
       $content-start: $modal-padding - $header-inset;
 
@@ -315,6 +326,7 @@ $header-row-height: calc(var(--header-content-height, 0px) + $border-width);
       grid-template-rows: auto $header-row-height;
       align-content: start;
       margin: $header-inset var(--scrollbar-inset) 0 $header-inset;
+      corner-shape: inherit;
       border-radius: $scroll-radius $scroll-radius 0 0;
       padding-inline: 0;
 

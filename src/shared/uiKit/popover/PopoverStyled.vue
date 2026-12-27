@@ -224,6 +224,16 @@ $animation-offset: var(--animation-transition-offset, 3px);
     overscroll-behavior: contain;
     border-radius: 9px;
   }
+
+  @supports (corner-shape: squircle) {
+    corner-shape: squircle;
+    border-radius: 18px;
+
+    .popover-content {
+      corner-shape: inherit;
+      border-radius: 17px;
+    }
+  }
 }
 
 .v-prepare {
