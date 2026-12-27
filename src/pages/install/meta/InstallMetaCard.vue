@@ -3,7 +3,12 @@
     <template v-if="background" #background>
       <AuroraMistBackground />
       <img class="backdrop" :class="tags[0]" :src="background.backdrop" alt="">
-      <img v-for="image in background.overlays" :key="image" class="foreground" :src="image" alt="">
+      <img v-for="(image, layer) in background.overlays"
+        :key="layer"
+        class="foreground"
+        :class="layer"
+        :src="image"
+        alt="">
     </template>
 
     <template #content>
@@ -76,6 +81,23 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
     left: auto;
     width: 66%;
     mask-image: radial-gradient(ellipse 44% 42% at 61% 50%, black 38%, transparent);
+  }
+}
+
+.backdrop.wotstat\.analytics,
+.foreground {
+  object-position: top;
+}
+
+.foreground {
+  &.barrel {
+    mask-image: linear-gradient(to right, black 63%, transparent 70%);
+  }
+
+  &.projectile {
+    mask-image:
+      linear-gradient(to top, transparent 71px, black 95px),
+      linear-gradient(to right, transparent 26%, black 34%);
   }
 }
 

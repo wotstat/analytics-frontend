@@ -34,7 +34,7 @@
     "short:izeberg.modssettingsapi": "Настройка модов прямо в игре",
     "short:net.openwg.gameface": "Поддержка модов интерфейса",
     "description:wotstat.widgets": "Позволяет добавлять в игру веб-виджеты.",
-    "description:wotstat.analytics": "Отправляет в WotStat данные о боях и выстрелах для сбора общей статистики.",
+    "description:wotstat.analytics": "Собирает аналитические данные о боях и выстрелах и отправляет их в базу данных WotStat.",
     "description:wotstat.positions": "Показывает эффективные позиции для каждого танка на каждой карте в игре.",
     "description:wotstat.lootbox-open-multiplier": "Позволяет открывать до 250 контейнеров за раз.",
     "description:wotstat.data-provider": "Передаёт информацию об игре в OBS без мода на виджеты.",

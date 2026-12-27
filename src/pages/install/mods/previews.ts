@@ -7,7 +7,7 @@ import analyticsBack1 from '../assets/mods/analytics/back-1.webp'
 import analyticsBack2 from '../assets/mods/analytics/back-2.webp'
 import analyticsBackground from '../assets/mods/analytics/background.webp'
 import analyticsBarrel from '../assets/mods/analytics/barrel.webp'
-import analyticsReticle from '../assets/mods/analytics/reticle.webp'
+import analyticsProjectile from '../assets/mods/analytics/projectile.webp'
 
 import eyeMarkerMain from '../assets/mods/positions/main.webp'
 import eyeMarkerBack from '../assets/mods/positions/back.webp'
@@ -30,12 +30,15 @@ import gameface from './details/ru/assets/gameface/gameface.jpg'
 
 type ModBackground = {
   backdrop: string
-  overlays?: string[]
+  overlays?: Record<string, string>
 }
 
 export const modBackgrounds: Partial<Record<string, ModBackground>> = {
   'wotstat.widgets': { backdrop: widgetsBackground },
-  'wotstat.analytics': { backdrop: analyticsBackground, overlays: [analyticsBarrel, analyticsReticle] },
+  'wotstat.analytics': {
+    backdrop: analyticsBackground,
+    overlays: { barrel: analyticsBarrel, projectile: analyticsProjectile },
+  },
   'wotstat.positions': { backdrop: kamchatka },
   'wotstat.map-viewer': { backdrop: himmelsdorf },
   'net.openwg.gameface': { backdrop: gamefaceCard },
