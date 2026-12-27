@@ -21,8 +21,9 @@
         <div
           ref="track"
           class="track"
-          :class="{ dragging: drag, settling }"
-          :style="{ columnGap: `${slideGap}px` }"
+          :class="{ dragging: drag, settling, fitted: !expanded && slideRatio }"
+          :style="{ columnGap: `${slideGap}px`, '--slide-ratio': slideRatio }"
+          @load.capture="updateSlideRatio"
           @pointerdown="startDrag"
           @pointermove="moveDrag"
           @pointerup="finishDrag"
@@ -80,6 +81,7 @@ const slideGap = 8
 const previews = useTemplateRef('previews')
 const { width: previewWidth } = useElementSize(previews)
 const slides = shallowRef<HTMLImageElement[]>([])
+const slideRatio = ref<number>()
 const active = ref(0)
 type DragSample = { left: number, time: number }
 const drag = shallowRef<{
@@ -101,8 +103,19 @@ const minFlickDistance = 32
 const flickSpeed = 650 // пикселей в секунду
 
 onMounted(() => {
-  if (track.value) slides.value = Array.from(track.value.querySelectorAll('img'))
+  if (!track.value) return
+  slides.value = Array.from(track.value.querySelectorAll('img'))
+  updateSlideRatio()
 })
+
+function updateSlideRatio() {
+  const ratios = slides.value.filter(img => img.naturalHeight).map(img => img.naturalWidth / img.naturalHeight)
+  if (!ratios.length) return
+
+  // При близких пропорциях убираем поля по высоте, подрезая края максимум на 1%.
+  const widest = Math.max(...ratios)
+  slideRatio.value = widest <= Math.min(...ratios) * 1.01 ? widest : undefined
+}
 
 function toggleViewer() {
   if (!viewer.value || !carousel.value) return
@@ -361,6 +374,13 @@ watch([active, previewWidth], ([index]) => {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   border-radius: 0.5em;
+
+  &.fitted {
+    aspect-ratio: var(--slide-ratio);
+    grid-template-rows: 100%;
+    max-height: min(60dvh, 480px);
+    overflow-y: hidden;
+  }
 
   &.dragging {
     cursor: grabbing;
