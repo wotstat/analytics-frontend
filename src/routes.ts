@@ -29,6 +29,7 @@ declare module 'vue-router' {
     hideTankList?: boolean
     resetScroll?: boolean | 'on-enter'
     sitemap?: boolean
+    sitemapChildren?: string[]
   }
 }
 
@@ -123,7 +124,27 @@ const routes = [
   },
   { path: '/bb25', redirect: '/services/bb25' },
   { path: '/services/fixed-match-detector', component: asyncPage(() => import('./pages/services/legacy/fixedMatchDetect/Index.vue')), meta: { sitemap: false } },
-  { path: '/install/:mod?', name: 'install', component: Install, meta: { resetScroll: 'on-enter' } },
+  {
+    path: '/install/:mod?',
+    name: 'install',
+    component: Install,
+    meta: {
+      resetScroll: 'on-enter',
+      sitemapChildren: [
+        'widgets',
+        'analytics',
+        'positions',
+        'lootbox-open-multiplier',
+        'data-provider',
+        'vegetation',
+        'spotting-points',
+        'map-viewer',
+        'modssettingsapi',
+        'modslistapi',
+        'gameface',
+      ],
+    },
+  },
 
   { path: '/widgets/:widget*', component: asyncPage(() => import('./pages/widgets/Index.vue')) },
 
