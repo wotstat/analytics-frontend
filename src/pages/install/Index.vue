@@ -1529,6 +1529,11 @@ onMounted(() => {
           max-width: max-content;
         }
 
+        .badge,
+        .new-badge {
+          translate: 0 1px;
+        }
+
         .badge {
           padding: 0.4em 0.5em;
           background-color: #4a90e2;
