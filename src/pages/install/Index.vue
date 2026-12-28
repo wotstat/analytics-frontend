@@ -223,6 +223,9 @@
               @details="openModDetails(mod.tag)"
               @download="onClickDownload">
               <ModCheckbox :tag="mod.tag" />
+              <template v-if="mod.tag === 'wotstat.vegetation'" #heading>
+                <VegetationRulesTooltip :vendor="preferredGameVendor" />
+              </template>
             </CompactModCard>
           </div>
         </div>
@@ -262,6 +265,7 @@
                     {{ t(`name:${mod.tag}`) }}
                   </button>
                   <template v-else>{{ t(`name:${mod.tag}`) }}</template>
+                  <VegetationRulesTooltip v-if="mod.tag === 'wotstat.vegetation'" :vendor="preferredGameVendor" />
                   <span v-if="preferredGameVendor !== 'unknown' && canUpdate(mod.tag)" class="badge update">
                     Обновление
                     <span class="versions">
@@ -438,6 +442,7 @@ import XIcon from '@/assets/icons/x.svg'
 
 import { modPreviews } from './mods/previews'
 import CompactModCard from './components/CompactModCard.vue'
+import VegetationRulesTooltip from './components/VegetationRulesTooltip.vue'
 import ModCard from './components/modCard/ModCard.vue'
 import InstallBackground from './components/InstallBackground.vue'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
@@ -551,9 +556,9 @@ const wotstatModTags = [
   'wotstat.analytics',
   'wotstat.widgets',
   'wotstat.positions',
+  // 'wotstat.vegetation',
   // 'wotstat.map-viewer',
   // 'wotstat.spotting-points',
-  // 'wotstat.vegetation',
   'wotstat.lootbox-open-multiplier',
 ]
 
@@ -1494,6 +1499,11 @@ onMounted(() => {
         font-size: 16px;
         font-weight: bold;
 
+        button:has(+ .rules-trigger) {
+          flex: 1 1 min-content;
+          max-width: max-content;
+        }
+
         .badge {
           padding: 0.4em 0.5em;
           background-color: #4a90e2;
@@ -1593,7 +1603,8 @@ onMounted(() => {
       background: inherit;
       box-shadow: inset 0 0 0 1px rgb(166 185 198 / 12%);
 
-      strong, p {
+      strong,
+      p {
         color: white;
         font-size: 16px;
       }
@@ -1644,7 +1655,8 @@ onMounted(() => {
       flex-direction: column;
       gap: 0.5em;
 
-      h4, strong {
+      h4,
+      strong {
         margin: 0;
         line-height: 1;
         text-box: normal;
@@ -1842,7 +1854,8 @@ button {
       grid-area: 1 / 1;
     }
 
-    .label-enter-active, .label-leave-active {
+    .label-enter-active,
+    .label-leave-active {
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
 
@@ -1871,7 +1884,7 @@ button {
   align-items: center;
   gap: 8px 12px;
 
-  > div:first-child {
+  >div:first-child {
     flex: 1 1 230px;
   }
 
@@ -1880,7 +1893,7 @@ button {
     justify-content: space-between;
     align-items: stretch;
 
-    > div:first-child {
+    >div:first-child {
       flex: none;
     }
   }

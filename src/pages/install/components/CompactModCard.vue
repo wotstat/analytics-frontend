@@ -10,6 +10,7 @@
       <div class="heading">
         <button v-if="hasDetails" type="button" @click.stop="emit('details')">{{ t(`name:${mod.tag}`) }}</button>
         <span v-else>{{ t(`name:${mod.tag}`) }}</span>
+        <slot name="heading" />
         <div v-if="installedVersion || mod.support" class="status">
           <ModStatusBadge :installed-version :latest-version="mod.version" :support="mod.support" />
         </div>
@@ -154,7 +155,6 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
   .actions {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 5px 10px;
   }
 
@@ -179,6 +179,7 @@ const preview = computed(() => compactModPreviews[props.mod.tag])
   }
 
   .actions {
+    flex-wrap: wrap;
     margin-top: auto;
     padding-top: 5px;
     font-size: 13px;
