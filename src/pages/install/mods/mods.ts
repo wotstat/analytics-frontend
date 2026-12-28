@@ -23,9 +23,9 @@ export const widgetsMod: ModInfo = {
 
 const sharedWotStatMods: ModInfo[] = [
   { tag: 'wotstat.data-provider', source: { url: 'https://github.com/wotstat/wotstat-data-provider', name: 'GitHub' } },
-  { tag: 'wotstat.vegetation', source: { url: 'https://github.com/wotstat/wotstat-vegetation', name: 'GitHub' } },
+  { tag: 'wotstat.vegetation', source: { url: 'https://github.com/wotstat/wotstat-vegetation', name: 'GitHub' }, required: ['wotstat.map-viewer'] },
   { tag: 'wotstat.spotting-points', source: { url: 'https://github.com/wotstat/wotstat-spotting-points', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
-  { tag: 'wotstat.map-viewer', source: { url: 'https://github.com/wotstat/wotstat-map-viewer', name: 'GitHub' } },
+  { tag: 'wotstat.map-viewer', source: { url: 'https://github.com/wotstat/wotstat-map-viewer', name: 'GitHub' }, required: ['me.poliroid.modslistapi'] },
 ]
 
 export const lestaMods: ModInfo[] = [
