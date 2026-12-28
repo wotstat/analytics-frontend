@@ -24,7 +24,15 @@ const overview = {
   props: {
     title: 'Установка модов',
     subtitle: overviewSubtitle,
-    tags: [...mainTags, 'wotstat.lootbox-open-multiplier', 'izeberg.modssettingsapi', 'me.poliroid.modslistapi'],
+    tags: [
+      ...mainTags,
+      'wotstat.vegetation',
+      'wotstat.map-viewer',
+      'wotstat.spotting-points',
+      'wotstat.lootbox-open-multiplier',
+      'izeberg.modssettingsapi',
+      'me.poliroid.modslistapi',
+    ],
     label: 'Веб-установщик',
     footer: games,
     kind: 'overview',

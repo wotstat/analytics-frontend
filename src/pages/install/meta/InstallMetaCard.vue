@@ -21,13 +21,13 @@
         <div v-if="!background" class="mods" :class="{ single: tags.length === 1 }">
           <div v-for="tag in tags" :key="tag" class="mod" :class="tag">
             <div class="preview">
-              <img v-for="(image, index) in modPreviews[tag]"
+              <img v-for="(image, index) in previewImages(tag)"
                 :key="image"
                 :src="image"
                 :style="{ zIndex: -index }"
                 alt="">
             </div>
-            <span v-if="tags.length > 1">{{ t(`name:${tag}`) }}</span>
+            <span v-if="tags.length > 1">{{ modName(tag) }}</span>
             <div v-if="kind === 'preset'" class="selection">
               <Checkmark class="check" />
               <span v-if="tags.length === 1">Выбрано</span>
@@ -46,7 +46,7 @@ import MetaCard from '@/shared/ui/meta/components/MetaCard.vue'
 import AuroraMistBackground from '@/shared/ui/meta/components/backgrounds/AuroraMistBackground.vue'
 import Checkmark from '../assets/checkmark-bold.svg'
 import i18n from '../mods/i18n.json'
-import { modBackgrounds, modPreviews } from '../mods/previews'
+import { compactModPreviews, modBackgrounds, modPreviews } from '../mods/previews'
 
 const props = defineProps<{
   title: string
@@ -59,6 +59,22 @@ const props = defineProps<{
 
 const { t } = useI18n(i18n)
 const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.tags[0]] : undefined)
+
+const overviewNames: Record<string, string> = {
+  'wotstat.vegetation': 'Коллизии кустов',
+  'wotstat.map-viewer': 'Офлайн-карты',
+  'wotstat.spotting-points': 'Габаритные точки',
+}
+
+function modName(tag: string) {
+  if (props.kind === 'overview' && overviewNames[tag]) return overviewNames[tag]
+  return t(`name:${tag}`)
+}
+
+function previewImages(tag: string) {
+  const preview = props.kind === 'overview' ? compactModPreviews[tag] : undefined
+  return preview ? [preview.src] : modPreviews[tag]
+}
 </script>
 
 <style scoped lang="scss">
@@ -118,9 +134,14 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
     grid-template-rows: minmax(0, 1fr);
 
     .mods {
-      align-self: start;
-      gap: 12px;
-      mask-image: linear-gradient(#000 55%, transparent);
+      $row-gap: 6px;
+
+      // Продлеваем список до края карточки на высоту отступа, футера и нижнего поля (32 + 28 + 44).
+      align-self: stretch;
+      margin: -16px 0 -104px;
+      gap: $row-gap;
+      grid-auto-rows: calc((100% - 6 * $row-gap) / 6.5);
+      mask-image: linear-gradient(#000 55%, #000b 82%, #0004);
 
       .mod {
         gap: 24px;
@@ -128,8 +149,8 @@ const background = computed(() => props.kind === 'mod' ? modBackgrounds[props.ta
       }
 
       .preview {
-        width: 128px;
-        height: 80px;
+        width: 120px;
+        height: 100%;
       }
     }
   }
