@@ -4,7 +4,7 @@ import { Directive } from 'vue'
 
 
 const features = [
-  'mod-installer',
+  'map-mods',
   'mt-36-1',
   'onslaught',
   'services'

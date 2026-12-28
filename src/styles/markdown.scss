@@ -35,6 +35,10 @@
     margin: 0.5em 0;
   }
 
+  p + :is(ul, ol) {
+    margin-top: 0;
+  }
+
   img {
     border-radius: 0.5em;
     width: 100%;

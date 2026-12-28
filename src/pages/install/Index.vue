@@ -223,6 +223,7 @@
               @details="openModDetails(mod.tag)"
               @download="onClickDownload">
               <ModCheckbox :tag="mod.tag" />
+              <span v-if="newModTags.has(mod.tag) && !installedVersion(mod.tag)" class="new-badge">NEW</span>
               <template v-if="mod.tag === 'wotstat.vegetation'" #heading>
                 <VegetationRulesTooltip :vendor="preferredGameVendor" />
               </template>
@@ -275,6 +276,7 @@
                     </span>
                   </span>
                   <span v-else-if="installedVersion(mod.tag)" class="badge installed">Установлен</span>
+                  <span v-else-if="newModTags.has(mod.tag)" class="new-badge">NEW</span>
                   <span class="badge" v-if="mod.support && (preferredGameVendor == 'unknown' ||
                     preferredGameVendor == 'wot' && mod.support == 'mt-only' ||
                     preferredGameVendor == 'mt' && mod.support == 'wot-only')">
@@ -293,7 +295,7 @@
               <td class="version">{{ mod.version }}</td>
               <td>
                 <a :href="mod.source.url" target="_blank" rel="noopener noreferrer" @click.stop>{{ mod.source.name
-                  }}</a>
+                }}</a>
               </td>
               <td>
                 <Download class="download" @click.stop="e => onClickDownload(e, mod.tag)" />
@@ -470,7 +472,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 import { GameVendor } from '@/shared/game/domain/wot'
 
-setFeatureVisit('mod-installer')
+setFeatureVisit('map-mods')
 useBackground(InstallBackground, { placement: 'page' })
 
 const [DefineInstallControls, InstallControls] = createReusableTemplate<{
@@ -556,11 +558,17 @@ const wotstatModTags = [
   'wotstat.analytics',
   'wotstat.widgets',
   'wotstat.positions',
-  // 'wotstat.vegetation',
-  // 'wotstat.map-viewer',
-  // 'wotstat.spotting-points',
+  'wotstat.vegetation',
+  'wotstat.map-viewer',
+  'wotstat.spotting-points',
   'wotstat.lootbox-open-multiplier',
 ]
+
+const newModTags = new Set([
+  'wotstat.vegetation',
+  'wotstat.map-viewer',
+  'wotstat.spotting-points',
+])
 
 const serviceModTags = [
   'izeberg.modssettingsapi',
@@ -1347,6 +1355,16 @@ onMounted(() => {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 
+    .new-badge {
+      padding: 3px 6px;
+      border-radius: 20px;
+      background: #2f80ed;
+      color: white;
+      font-size: 11px;
+      font-weight: bold;
+      line-height: 1;
+    }
+
     // Общая высота нужна только для сохранения прокрутки внизу страницы.
     // Внутри каждого вида группы занимают свою естественную высоту.
     .mod-view {
@@ -1378,6 +1396,13 @@ onMounted(() => {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
         gap: 12px;
+
+        .new-badge {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          box-shadow: 0 1px 5px #0006;
+        }
       }
     }
 

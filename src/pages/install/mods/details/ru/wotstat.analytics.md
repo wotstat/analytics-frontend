@@ -2,8 +2,6 @@
 title: Аналитика
 ---
 
-Мод работает в фоне и отправляет игровые данные в WotStat. На сайте можно посмотреть [результаты своих боёв](/session/results){target=_blank}, разобрать [отдельные выстрелы](/session/shots){target=_blank} и сравнить танки, карты и версии игры по общей статистике.
-
 ::: carousel
 ![Распределение игроков Натиска по рангам](./assets/analytics/onslaught.webp){width=1800 height=960}
 ![Статистика танков в Натиске и распределение навыков на ТЭТ-100](./assets/analytics/onslaught-skills.webp){loading=lazy}
@@ -16,9 +14,13 @@ title: Аналитика
 ![Рецепты енота Матраса и шансы получить награды](./assets/analytics/recipes.webp){loading=lazy}
 :::
 
+Мод нужен для работы этого сайта. Он работает в фоне и отправляет игровые данные в базу данных WotStat.
+
+На сайте можно посмотреть [результаты своих боёв](/session/results){target=_blank}, разобрать [отдельные выстрелы](/session/shots){target=_blank} и сравнить танки, карты и версии игры по общей статистике.
+
 ## Как открыть персональную аналитику
 
-В ангаре выберите **WotStat Аналитика** в меню модов или перейдите по ссылке в **Центре уведомлений**. В появившемся окне нажмите **Открыть в браузере**.
+В **Меню модов** выберите **WotStat Аналитика** или перейдите по ссылке в **Центре уведомлений**.
 
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px">
   <img src="./assets/analytics/menu.webp" alt="Пункт «WotStat Аналитика» в меню модов" loading="lazy" style="max-width: 288px; aspect-ratio: 753 / 985">

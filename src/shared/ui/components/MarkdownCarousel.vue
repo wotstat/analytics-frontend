@@ -324,6 +324,10 @@ watch([active, previewWidth], ([index]) => {
 <style lang="scss" scoped>
 .carousel {
   margin: 1em 0;
+
+  &:first-child {
+    margin-top: 0;
+  }
 }
 
 .stage {
