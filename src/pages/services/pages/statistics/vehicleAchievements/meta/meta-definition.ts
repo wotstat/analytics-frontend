@@ -4,7 +4,7 @@ import { selectionLabels } from '../../vehicles/meta/utils/selectionLabels'
 import { summarize } from '../../shared/meta/utils/text'
 import { vehicleLabel, vehicleMetaTitle } from '../../vehicles/meta/utils/tags'
 import { achievementLabel } from '../utils/achievementSeries'
-import type { AchievementKind } from '../utils/achievements'
+import { achievementViewLabels, type AchievementKind } from '../utils/achievements'
 import AchievementTableMetaCard from './AchievementTableMetaCard.vue'
 import AchievementCompareMetaCard from './compare/AchievementCompareMetaCard.vue'
 import { readAchievementCompareParams, readAchievementTableParams } from './utils/params'
@@ -41,12 +41,13 @@ function tableDefinition(kind: AchievementKind) {
     cache,
     revisionKey,
     examples: [
-      { name: 'Планки · RU', url: `https://wotstat.info/services/${kind}` },
+      { name: 'Интервалы · RU', url: `https://wotstat.info/services/${kind}` },
+      { name: 'Таблица · RU', url: `https://wotstat.info/services/${kind}?view=table` },
       { name: 'EU · тяжёлые танки X уровня', url: `https://wotstat.info/session/${kind}?region=EU&level=10&type=HT` },
       { name: 'По приросту за неделю', url: `https://wotstat.info/services/${kind}?delta=week&delta-sort=1` },
     ],
     meta: (url: URL) => {
-      const { region, filters } = readAchievementTableParams(kind, url)
+      const { region, filters, view } = readAchievementTableParams(kind, url)
       const details = selectionLabels(filters)
       if (filters.search) details.push(`Поиск: «${filters.search.slice(0, 60)}»`)
 
@@ -54,7 +55,7 @@ function tableDefinition(kind: AchievementKind) {
       return {
         title: vehicleMetaTitle(heading, region, details.join(' · ')),
         description,
-        imageAlt: `Таблица планок: ${subject}`,
+        imageAlt: `${achievementViewLabels[view]} планок: ${subject}`,
       }
     },
   }

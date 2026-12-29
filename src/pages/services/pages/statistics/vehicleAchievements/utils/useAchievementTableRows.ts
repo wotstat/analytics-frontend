@@ -4,15 +4,28 @@ import { vehicleName } from '../../vehicles/shared/vehicleName'
 import type { VehicleSelection } from '../../vehicles/shared/vehicleGrouping'
 import { useVehicleSorting, type SortOrder } from '../../vehicles/table/utils/useVehicleSorting'
 import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
-import { achievementDelta, achievements, type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow } from './achievements'
+import {
+  achievementDelta, achievements,
+  type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow,
+} from './achievements'
 
-type Filters = VehicleSelection & { search: string, onlyActual: boolean, deltaPeriod: AchievementDeltaSelection, sortByDelta: boolean }
+type Filters = VehicleSelection & {
+  search: string
+  onlyActual: boolean
+  deltaPeriod: AchievementDeltaSelection
+  sortByDelta: boolean
+}
 
-export function useAchievementTableRows(kind: AchievementKind, vehicles: () => AchievementStatisticsRow[],
-  sort: Ref<SortOrder[]>, filters: () => Filters) {
+export function useAchievementTableRows(
+  kind: AchievementKind,
+  vehicles: () => AchievementStatisticsRow[],
+  sort: Ref<SortOrder[]>,
+  filters: () => Filters,
+) {
   const definition = achievements[kind]
   const slots = [...definition.slots].reverse()
   const settings = computed(filters)
+
   const sortByDelta = computed(() => settings.value.sortByDelta && settings.value.deltaPeriod !== 'none')
   const sorting = useVehicleSorting<AchievementStatisticsRow>(ref('tanks'), ref(slots), sort, (vehicle, slot) => {
     if (sortByDelta.value) return achievementDelta(vehicle, slot, settings.value.deltaPeriod)
@@ -23,6 +36,29 @@ export function useAchievementTableRows(kind: AchievementKind, vehicles: () => A
     if (!enabled || sort.value.some(({ key }) => slots.includes(key as Slot))) return
     sort.value = [{ key: definition.defaultSortSlot, ascending: false }]
   }, { immediate: true })
+
+  const activeMetric = computed(() => {
+    for (const { key } of sort.value) {
+      if (key !== 'name' && key !== 'tankType' && key !== 'tankLevel') return key
+    }
+    return definition.defaultSortSlot
+  })
+
+  // У отметок три знака. Дополнительную планку 100% выводим при сортировке по ней.
+  const intervalMetrics = computed(() => {
+    if (sort.value.some(order => order.key === 'marks_p100')) return slots
+    return slots.filter(metric => metric !== 'marks_p100')
+  })
+
+  function previousValue(row: AchievementStatisticsRow) {
+    const metric = activeMetric.value
+    const current = row[metric]
+    const delta = achievementDelta(row, metric, settings.value.deltaPeriod)
+    if (current == null || delta === null || delta === 0) return null
+
+    const previous = current - delta
+    return Number.isFinite(previous) ? previous : null
+  }
 
   const rows = computed(() => {
     const { search, levels, types, nations, onlyActual } = settings.value
@@ -37,5 +73,5 @@ export function useAchievementTableRows(kind: AchievementKind, vehicles: () => A
     }).sort(sorting.compare)
   })
 
-  return { rows, slots, sorting }
+  return { rows, slots, sorting, activeMetric, intervalMetrics, previousValue }
 }

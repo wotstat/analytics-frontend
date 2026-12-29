@@ -3,9 +3,13 @@
     <h2>{{ heading }}</h2>
     <div v-if="!message"
       class="viewport"
-      :class="{ fade: rows.length > 3, twitter: context.format === 'twitter' }">
-      <table :class="{ 'with-delta': showDelta }">
-        <thead>
+      :class="{
+        intervals,
+        fade: rows.length > 3,
+        twitter: context.format === 'twitter',
+      }">
+      <table :class="{ 'with-delta': !intervals && showDelta }">
+        <thead v-if="!intervals">
           <tr>
             <th><span v-fit-text>{{ columnTitle }}</span></th>
             <td v-for="metric in columns" :key="metric">
@@ -14,7 +18,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows.slice(0, 4)" :key="row.rowKey">
+          <tr v-for="row in previewRows" :key="row.rowKey">
             <th>
               <div class="vehicle">
                 <VehicleImage v-if="row.tankTag"
@@ -25,12 +29,26 @@
                 <span v-fit-text>{{ vehicleName(row) }}</span>
               </div>
             </th>
-            <td v-for="metric in columns" :key="metric">
-              {{ formatMetaSlotValue(metric, row[metric]) }}
-              <AchievementDelta v-if="showDelta"
-                class="change"
-                :value="achievementDelta(row, metric, deltaPeriod)" />
+            <td v-if="intervals"
+              class="track"
+              :style="{ width: scale.width + 'px' }">
+              <AchievementInterval
+                :row
+                :metrics="intervalMetrics"
+                :scale
+                :active-metric
+                :delta-period
+                :previous-value="previousValue(row)"
+                :marker-size="kind === 'marks' ? 82 : 72" />
             </td>
+            <template v-else>
+              <td v-for="metric in columns" :key="metric">
+                {{ formatMetaSlotValue(metric, row[metric]) }}
+                <AchievementDelta v-if="showDelta"
+                  class="change"
+                  :value="achievementDelta(row, metric, deltaPeriod)" />
+              </td>
+            </template>
           </tr>
         </tbody>
       </table>
@@ -51,16 +69,24 @@ import { useAchievementStatistics } from '../utils/useAchievementStatistics'
 import { useAchievementTableRows } from '../utils/useAchievementTableRows'
 import { achievementDelta, type AchievementKind } from '../utils/achievements'
 import { deltaOptions } from '../utils/achievementDeltaOptions'
+import { intervalScale } from '../utils/intervalScale'
 import AchievementDelta from '../AchievementDelta.vue'
+import AchievementInterval from '../intervals/AchievementInterval.vue'
 import AchievementMetaFrame from './utils/AchievementMetaFrame.vue'
 import AchievementIcon from './utils/AchievementIcon.vue'
 import { vFitText } from './utils/fitText'
 import { readAchievementTableParams } from './utils/params'
 
 const props = defineProps<{ context: RenderContext, kind: AchievementKind, heading: string }>()
-const { region, filters, sort } = readAchievementTableParams(props.kind, new URL(props.context.url))
+const { region, filters, sort, view } = readAchievementTableParams(props.kind, new URL(props.context.url))
 const { statistics } = useAchievementStatistics(props.kind, ref(region))
-const { rows, slots } = useAchievementTableRows(props.kind, () => statistics.value.data, ref(sort), () => filters)
+const {
+  rows, slots, activeMetric, intervalMetrics, previousValue,
+} = useAchievementTableRows(props.kind, () => statistics.value.data, ref(sort), () => filters)
+
+const intervals = view === 'intervals'
+const previewRows = computed(() => rows.value.slice(0, 4))
+const scale = computed(() => intervalScale(previewRows.value, intervalMetrics.value, 584, previousValue))
 
 const columns = slots.filter(slot => slot !== 'marks_p100')
 const { deltaPeriod } = filters
@@ -180,6 +206,42 @@ const message = computed(() => {
     }
 
     span { min-width: 0; }
+  }
+
+  .intervals {
+    --interval-accent: var(--accent);
+
+    top: 275px;
+    pointer-events: none;
+
+    table {
+      height: calc(100% - 43px);
+      border-bottom: 1.5px solid #ffffff22;
+    }
+
+    th { width: auto; }
+    .vehicle { margin-right: 16px; }
+
+    .track {
+      box-sizing: content-box;
+      height: 100px;
+      padding-inline: 38px;
+      background-image: linear-gradient(90deg, #ffffff0d 1.5px, transparent 1.5px);
+      background-size: calc(100% / 6) 100%;
+    }
+
+    &.twitter .track { height: 92px; }
+    .interval { margin: 0; }
+
+    :deep(.connector),
+    :deep(.trail) {
+      height: 3px;
+    }
+
+    :deep(.caret) {
+      width: 13px;
+      height: 13px;
+    }
   }
 
   .with-delta {

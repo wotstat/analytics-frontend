@@ -25,6 +25,7 @@
     :before-day="beforeDay"
     :compared-keys="comparison.comparedKeys.value"
     :comparison-count="comparison.sources.value.length"
+    v-model:view="view"
     v-model:search="search"
     v-model:local-filters="localFilters"
     v-model:sort="sort"
@@ -56,8 +57,9 @@ import { useAchievementStatistics } from '../utils/useAchievementStatistics'
 
 const props = defineProps<{ kind: AchievementKind }>()
 const {
-  region, search, sort, localFilters, filters, comparison, metrics, step, averageWindow, annotations,
-  deltaPeriod, sortByDelta,
+  region, localFilters, filters,
+  view, search, sort, deltaPeriod, sortByDelta,
+  comparison, metrics, step, averageWindow, annotations,
 } = useAchievementQueryStorage(props.kind)
 const { statistics, retry } = useAchievementStatistics(props.kind, region)
 const beforeDay = new Date().toISOString().slice(0, 10)

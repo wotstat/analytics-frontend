@@ -294,14 +294,17 @@ watch(() => props.rows.map(props.rowKey), keys => {
 }
 
 .composable-table-row {
-  transition: margin 0.15s ease;
+  --composable-table-expanded-gap: 6px;
+  --composable-table-row-transition: 0.15s ease;
+
+  transition: margin var(--composable-table-row-transition);
 
   &:nth-child(2n+1) {
     background: rgba(248, 252, 255, 0.025);
   }
 
   &.expanded {
-    margin: 6px 0;
+    margin: var(--composable-table-expanded-gap) 0;
     background: rgba(255, 255, 255, 0.035);
   }
 }

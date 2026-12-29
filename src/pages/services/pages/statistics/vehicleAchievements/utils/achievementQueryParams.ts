@@ -10,8 +10,9 @@ import { unrestrictedComparisonFilters, type SavedComparisonSource } from '../..
 import { deserializeComparison } from '../../vehicles/comparison/query/codec/codec'
 import { comparisonSettingsParams } from '../../vehicles/comparison/query/settings'
 import { comparisonAnnotationsParam } from '../../shared/comparison/annotations'
-import { achievementDeltaPeriods, achievements, type AchievementKind } from './achievements'
+import { achievementDeltaPeriods, achievements, achievementViews, type AchievementKind } from './achievements'
 
+const viewParam = oneOfParam(achievementViews, 'intervals', { key: 'achievements.view' })
 const deltaPeriodParam = oneOfParam(['none', ...achievementDeltaPeriods], 'none', { label: 'delta', key: 'achievements.delta' })
 const sortByDeltaParam = booleanParam(false, { label: 'delta-sort', key: 'achievements.delta-sort' })
 
@@ -57,6 +58,7 @@ export function createAchievementQueryParams(kind: AchievementKind, serialize?: 
 
   return defineParams({
     regions: regionQueryParam,
+    view: viewParam,
     search: vehicleListFilterParams.search,
     types: vehicleListFilterParams.types,
     nations: vehicleListFilterParams.nations,

@@ -25,7 +25,7 @@ export function readAchievementTableParams(kind: AchievementKind, url: URL) {
     sortByDelta: params.sortByDelta,
   }
 
-  return { region, filters, sort: params.sort }
+  return { region, filters, sort: params.sort, view: params.view }
 }
 
 export function readAchievementCompareParams(kind: AchievementKind, url: URL) {

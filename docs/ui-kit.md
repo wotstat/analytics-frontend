@@ -13,6 +13,7 @@
 | Плитка выбора | [SelectionTile](../src/shared/ui/selectionTile/SelectionTile.vue) | `/debug/selection-tile` |
 | Чекбокс с настраиваемым акцентом | [Checkbox](../src/shared/ui/checkbox/Checkbox.vue) | `/install`, Натиск |
 | Выбор одного варианта | [OptionsSelect](../src/shared/ui/optionsSelect/OptionsSelect.vue) | `/debug/options-select` |
+| Сегментированный переключатель | [SegmentedControl](../src/shared/uiKit/selection/SegmentedControl.vue) | `/services/marks`, `/services/mastery` |
 | Группа кнопок с одиночным или множественным выбором | [OptionButtons](../src/shared/uiKit/selection/OptionButtons.vue), [selectOptionWithModifiers](../src/shared/uiKit/selection/selectOptionWithModifiers.ts) | Фильтры сервисов, сезоны Натиска |
 | Выпадающий список и стрелки раскрытия | [dropdown/](../src/shared/uiKit/dropdown/) | `/debug/misc`, `/debug/dropdown-arrow` |
 | Текстовая подсказка | Глобальная `v-tooltip`, проектная директива [vTextTooltip](../src/shared/ui/tooltip/textTooltip.ts) | `/debug/tooltip` |

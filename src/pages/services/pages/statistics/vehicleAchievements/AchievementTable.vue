@@ -2,14 +2,28 @@
   <section
     ref="table"
     class="achievement-table"
-    :class="{ 'stacked-deltas': stackedDeltas, 'compact-toolbar': compactToolbar }">
+    :class="[kind, {
+      intervals,
+      'stacked-deltas': stackedDeltas,
+      'compact-toolbar': compactToolbar,
+      'compact-plot': compactPlot,
+    }]">
     <div class="toolbar">
-      <SearchLine v-model="search" class="search" placeholder="Найти танк" />
+      <SearchLine
+        v-model="search"
+        class="search"
+        placeholder="Найти танк" />
       <VehicleListFilters
         v-model="localFilters"
         grouping="tanks"
         :available-nations="availableNations"
         :show-thresholds="false" />
+      <SegmentedControl
+        v-model="view"
+        :options="achievementViews"
+        class="view">
+        <template #default="{ option }">{{ achievementViewLabels[option] }}</template>
+      </SegmentedControl>
       <div class="settings">
         <label v-if="deltaPeriod !== 'none'" class="delta-sort">
           <input v-model="sortByDelta" type="checkbox">
@@ -20,7 +34,7 @@
           :options="displayedDeltaOptions"
           :align="'right'"
           class="delta-period" />
-        <TableSettings />
+        <TableSettings :hide-appearance="intervals && !compactToolbar" />
       </div>
     </div>
 
@@ -52,8 +66,34 @@
       <template #header-name>
         <Icon icon="tank" class="heading-icon" />
       </template>
+      <template #header-intervals>
+        <div class="interval-heading">
+          <div class="interval-sort">
+            <ComposableTableHeading v-for="metric in slots"
+              :key="metric"
+              class="interval-option"
+              :class="{ selected: metric === activeMetric }"
+              :label="availableSlots[metric].label"
+              :position="sort.findIndex(order => order.key === metric) + 1"
+              :ascending="sort.find(order => order.key === metric)?.ascending"
+              sortable
+              @click.stop="onSort(metric, $event)">
+              <Icon :icon="availableSlots[metric].icon" />
+            </ComposableTableHeading>
+          </div>
+          <div ref="axis" class="axis">
+            <span v-for="tick in scale.ticks"
+              :key="tick"
+              :style="{ left: scale.position(tick) + 'px' }">
+              {{ spaceProcessor(tick) }}
+            </span>
+          </div>
+        </div>
+      </template>
       <template #header="{ column }">
-        <Icon v-if="column.metric" :icon="availableSlots[column.metric].icon" class="heading-icon" />
+        <Icon v-if="column.metric"
+          :icon="availableSlots[column.metric].icon"
+          class="heading-icon metric-icon" />
       </template>
 
       <template #cell-compare="{ row }">
@@ -62,15 +102,33 @@
           @click.stop="emit('compare', row, selectionFor(row))" />
       </template>
       <template #cell-expand="{ expanded }">
-        <DropdownArrow class="arrow" :expanded horizontal angle="large" />
+        <DropdownArrow
+          class="arrow"
+          :expanded
+          horizontal
+          angle="large" />
       </template>
-      <template #cell-tankLevel="{ row }">{{ row.tankLevel === null ? '—' : romanNumberProcessor(row.tankLevel)
-        }}</template>
+      <template #cell-tankLevel="{ row }">
+        {{ row.tankLevel === null ? '—' : romanNumberProcessor(row.tankLevel) }}
+      </template>
       <template #cell-tankType="{ row }">
-        <VehicleType :type="row.tankType && isVehicleType(row.tankType) ? row.tankType : 'any'" class="vehicle-type" />
+        <VehicleType :type="tankType(row.tankType)" class="vehicle-type" />
       </template>
       <template #cell-name="{ row }">
-        <VehicleNameCell :vehicle="row" :search :show-image="showImage" />
+        <VehicleNameCell
+          :vehicle="row"
+          :search
+          :show-image="showImage" />
+      </template>
+      <template #cell-intervals="{ row }">
+        <AchievementInterval
+          :row
+          :metrics="intervalMetrics"
+          :scale
+          :compact="compactPlot"
+          :active-metric
+          :delta-period
+          :previous-value="previousValue(row)" />
       </template>
       <template #cell="{ row, column, value }">
         <span v-if="showValueBars && column.metric && Number.isFinite(row[column.metric])"
@@ -110,7 +168,10 @@
         <TableState :status message="Загрузка планок техники…" />
       </template>
       <template #empty>
-        <TableState :status :message="emptyMessage" :retry="() => emit('retry')" />
+        <TableState
+          :status
+          :message="emptyMessage"
+          :retry="() => emit('retry')" />
       </template>
       <template #footer>
         <button v-if="status === success && displayedVehicles.length < filteredVehicles.length"
@@ -134,10 +195,13 @@ import { mtNations, wotNations, type Nation } from '@/shared/game/domain/vehicle
 import { regionToGame } from '@/shared/game/domain/wot'
 import SearchLine from '@/shared/game/components/selectors/components/searchLine/SearchLine.vue'
 import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
+import ComposableTableHeading from '@/shared/ui/composableTable/ComposableTableHeading.vue'
 import type { ComposableTableCellEvent, ComposableTableColumn, ComposableTableKey } from '@/shared/ui/composableTable/types'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
+import SegmentedControl from '@/shared/uiKit/selection/SegmentedControl.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
+import { spaceProcessor } from '@/shared/utils/processors/useSpaceProcessor'
 import type { VehicleFilters } from '../vehicles/filters/types'
 import type { VehicleStatisticsRow } from '../vehicles/shared/types'
 import { vehicleHistorySelection, type VehicleSelection } from '../vehicles/shared/vehicleGrouping'
@@ -160,9 +224,14 @@ import { comparisonRowKey } from '../vehicles/comparison/utils/comparisonRowKey'
 import type { HistoryStep, HistoryAverageWindow } from '../shared/history/period/historyStep'
 import AchievementHistory from './history/AchievementHistory.vue'
 import AchievementDelta from './AchievementDelta.vue'
+import AchievementInterval from './intervals/AchievementInterval.vue'
+import { intervalScale } from './utils/intervalScale'
 import { useAchievementTableRows } from './utils/useAchievementTableRows'
 import { deltaOptions } from './utils/achievementDeltaOptions'
-import { achievementDelta, achievements, type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow } from './utils/achievements'
+import {
+  achievementDelta, achievements, achievementViewLabels, achievementViews,
+  type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow, type AchievementView,
+} from './utils/achievements'
 
 const props = defineProps<{
   kind: AchievementKind
@@ -178,6 +247,7 @@ const emit = defineEmits<{
   compareAll: [candidates: readonly ComparisonCandidate[]]
   retry: []
 }>()
+const view = defineModel<AchievementView>('view', { required: true })
 const search = defineModel<string>('search', { required: true })
 const localFilters = defineModel<LocalVehicleFilters>('localFilters', { required: true })
 const sort = defineModel<SortOrder[]>('sort', { required: true })
@@ -199,60 +269,81 @@ const displayLimit = ref(PAGE_SIZE)
 const expandedRows = ref<ComposableTableKey[]>([])
 const historyStep = ref<HistoryStep>('day')
 const averageWindow = ref<HistoryAverageWindow>(null)
-const { showValueBars, extendedPalette, pinCompared } = useTablePreferences()
+
+const { showValueBars: valueBarsEnabled, extendedPalette, pinCompared } = useTablePreferences()
+const intervals = computed(() => view.value === 'intervals')
+const showValueBars = computed(() => !intervals.value && valueBarsEnabled.value)
+
 const definition = computed(() => achievements[props.kind])
-const { rows, slots, sorting } = useAchievementTableRows(props.kind, () => props.vehicles, sort, () => ({
-  ...localFilters.value, search: search.value, deltaPeriod: deltaPeriod.value, sortByDelta: sortByDelta.value,
+const {
+  rows, slots, sorting, activeMetric, intervalMetrics, previousValue,
+} = useAchievementTableRows(props.kind, () => props.vehicles, sort, () => ({
+  ...localFilters.value,
+  search: search.value,
+  deltaPeriod: deltaPeriod.value,
+  sortByDelta: sortByDelta.value,
 }))
+
+const availableNations = computed<readonly Nation[]>(() => {
+  const game = regionToGame(props.filters.regions[0])
+  return game === 'mt' ? mtNations : wotNations
+})
+
+const { width: axisWidth } = useElementSize(useTemplateRef<HTMLElement>('axis'))
 const table = useTemplateRef<HTMLElement>('table')
 const { width } = useElementSize(table)
 const compactToolbar = computed(() => width.value < 700)
+const compactPlot = computed(() => intervals.value && compactToolbar.value)
 const displayedDeltaOptions = computed(() => {
   if (!compactToolbar.value) return deltaOptions
   return deltaOptions.map(option => ({ ...option, selectedLabel: compactDeltaLabels[option.value] }))
 })
-const stackedDeltas = computed(() => width.value < 900)
+
+const stackedDeltas = computed(() => intervals.value || width.value < 900)
 const showExpand = computed(() => width.value >= EXPAND_MIN_TABLE_WIDTH)
 const showCompare = computed(() => width.value >= COMPARE_MIN_TABLE_WIDTH)
 const showMetadata = computed(() => width.value >= 700)
-const showImage = computed(() => width.value >= 560)
-const availableNations = computed<readonly Nation[]>(() => regionToGame(props.filters.regions[0]) === 'mt' ? mtNations : wotNations)
+const showImage = computed(() => !compactPlot.value && width.value >= 560)
 const metricMinWidth = computed(() => {
   if (deltaPeriod.value === 'none') return showValueBars.value ? 62 : 46
-  if (stackedDeltas.value) {
-    if (showValueBars.value) return 62
-    return width.value < 360 ? 46 : 54
-  }
-  return 110
+  if (!stackedDeltas.value) return 110
+  if (showValueBars.value) return 62
+  return width.value < 360 ? 46 : 54
 })
 
-type AchievementColumn = ComposableTableColumn<AchievementStatisticsRow, SortKey | 'compare' | 'expand'> & { metric?: Slot }
+type ColumnKey = SortKey | 'compare' | 'expand' | 'intervals'
+type AchievementColumn = ComposableTableColumn<AchievementStatisticsRow, ColumnKey> & { metric?: Slot }
+
 const columns = computed<AchievementColumn[]>(() => {
-  const columns: AchievementColumn[] = [
-    ...(showCompare.value ? [vehicleColumns.compare] : []),
-    ...(showExpand.value ? [vehicleColumns.expand] : []),
-  ]
+  const columns: AchievementColumn[] = []
+  if (showCompare.value) columns.push(vehicleColumns.compare)
+  if (showExpand.value) columns.push(vehicleColumns.expand)
+  if (showMetadata.value) columns.push(vehicleColumns.tankLevel, vehicleColumns.tankType)
 
-  if (showMetadata.value) columns.push(
-    vehicleColumns.tankLevel,
-    vehicleColumns.tankType,
-  )
+  const name: AchievementColumn = vehicleNameColumn(width.value)
+  if (width.value < 440) name.width = Math.max(100, width.value * 0.28)
+  columns.push(name)
 
-  columns.push(
-    {
-      ...vehicleNameColumn(width.value),
-      ...(width.value < 440 ? { width: Math.max(100, width.value * 0.28) } : {}),
-    },
-    ...slots.map(metric => ({
-      key: metric, metric,
+  if (intervals.value) columns.push({ key: 'intervals', interactive: true, overflow: 'visible' })
+  if (compactPlot.value) return columns
+
+  const metrics = intervals.value ? [activeMetric.value] : slots
+  const size = intervals.value ? { width: 76 } : { minWidth: metricMinWidth.value }
+  for (const metric of metrics) {
+    columns.push({
+      key: metric,
+      metric,
       label: availableSlots[metric].label,
-      minWidth: metricMinWidth.value,
-      sortable: true, interactive: true, value: (vehicle: VehicleStatisticsRow) => formatSlotValue(metric, vehicle[metric]),
-    })),
-  )
+      ...size,
+      sortable: true,
+      interactive: true,
+      value: vehicle => formatSlotValue(metric, vehicle[metric]),
+    })
+  }
 
   return columns
 })
+
 const filteredVehicles = computed(() => {
   const vehicles = rows.value
   if (!pinCompared.value) return vehicles
@@ -266,6 +357,12 @@ const filteredVehicles = computed(() => {
   return [...compared, ...remaining]
 })
 const displayedVehicles = computed(() => filteredVehicles.value.slice(0, displayLimit.value))
+
+const scale = computed(() => {
+  const minTickSpacing = compactPlot.value ? 38 : 60
+  return intervalScale(filteredVehicles.value, intervalMetrics.value, axisWidth.value, previousValue, minTickSpacing)
+})
+
 const emptyMessage = computed(() => {
   if (isErrorStatus(props.status)) return 'Не удалось загрузить планки техники'
   return props.vehicles.length ? 'Танки не найдены' : 'В выбранном регионе пока нет данных'
@@ -275,6 +372,11 @@ const valueBarStyle = useMetricValueBars(filteredVehicles, slots, (vehicle, metr
 const comparisonCandidates = computed<ComparisonCandidate[]>(() => filteredVehicles.value
   .filter(vehicle => !isCompared(vehicle))
   .map(vehicle => ({ vehicle, selection: selectionFor(vehicle) })))
+
+function tankType(value: string | null) {
+  if (!value || !isVehicleType(value)) return 'any'
+  return value
+}
 
 function selectionFor(vehicle: VehicleStatisticsRow) {
   return vehicleHistorySelection(vehicle, { levels: [], types: [], nations: [] })
@@ -297,8 +399,9 @@ function historySource(vehicle: VehicleStatisticsRow): ComparisonSource {
   }
 }
 
-function onSort(key: AchievementColumn['key'], event: MouseEvent) {
-  if (key !== 'compare' && key !== 'expand') sorting.toggle(key, event.altKey)
+function onSort(key: ColumnKey, event: MouseEvent) {
+  if (key === 'compare' || key === 'expand' || key === 'intervals') return
+  sorting.toggle(key, event.altKey)
 }
 
 function onCellClick({ rowKey, column }: ComposableTableCellEvent<VehicleStatisticsRow, AchievementColumn>) {
@@ -360,17 +463,19 @@ watch([search, localFilters, () => props.vehicles], () => displayLimit.value = P
     --options-select-height: 36px;
     --options-select-font-size: 13px;
 
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-
     .search {
-      width: 100%;
+      flex: 1 0 calc(100% - var(--toolbar-button-width) - 8px);
       height: 36px;
     }
 
+    .view {
+      --segmented-control-height: 36px;
+      --option-button-font-size: 13px;
+      --option-button-padding: 0 4px;
+      flex: 1 0 156px;
+    }
+
     .settings {
-      grid-column: 1 / -1;
-      width: 100%;
       min-width: 0;
       gap: 6px;
     }
@@ -399,6 +504,94 @@ watch([search, localFilters, () => props.vehicles], () => displayLimit.value = P
       :deep(.composable-table-line:hover) {
         background: rgba(255, 255, 255, 0.04);
       }
+    }
+  }
+
+  &.intervals {
+    --interval-accent: #c6a1ff;
+    --interval-inset: 19px;
+
+    &.mastery {
+      --interval-accent: #ffd184;
+    }
+
+    :deep(.achievement-stats > .content) {
+      overflow-y: visible;
+    }
+
+    :deep(.heading:has(> .metric-icon)),
+    .metric-value {
+      color: var(--interval-accent);
+    }
+
+    // Продлеваем сетку только вверх, чтобы она не заходила на раскрытую историю.
+    :deep(.composable-table-row + .composable-table-row.expanded),
+    :deep(.composable-table-row.expanded + .composable-table-row) {
+      --interval-grid-top: calc(-1 * var(--composable-table-expanded-gap));
+    }
+  }
+
+  .interval-heading {
+    width: 100%;
+
+    .interval-sort {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      .interval-option {
+        width: 42px;
+        color: #aab2c2;
+
+        &.selected {
+          color: var(--interval-accent);
+        }
+
+        svg {
+          width: 30px;
+          height: 30px;
+        }
+      }
+    }
+
+    .axis {
+      height: 20px;
+      position: relative;
+      margin: 6px calc(var(--interval-inset) - 1px) 0;
+      color: #aab2c2;
+      font-size: 13px;
+
+      span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  &.compact-plot {
+    --interval-inset: 16px;
+
+    .interval-heading,
+    :deep(.heading:has(> .interval-heading)) {
+      display: contents;
+    }
+
+    .interval-sort .interval-option {
+      flex: 1;
+
+      svg {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    .axis {
+      grid-column: -2 / -1;
+      grid-row: 2;
+      margin-inline: var(--interval-inset);
+      font-size: 11px;
+      color: #b4bccb;
     }
   }
 

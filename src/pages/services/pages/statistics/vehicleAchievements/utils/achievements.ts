@@ -2,6 +2,14 @@ import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
 import type { VehicleStatisticsRow } from '../../vehicles/shared/types'
 
 export type AchievementKind = 'marks' | 'mastery'
+
+export const achievementViews = ['table', 'intervals'] as const
+export type AchievementView = typeof achievementViews[number]
+export const achievementViewLabels: Record<AchievementView, string> = {
+  table: 'Таблица',
+  intervals: 'Интервалы',
+}
+
 export const achievementDeltaPeriods = ['day', 'week', 'month', 'quarter', 'half-year', 'year'] as const
 export type AchievementDeltaPeriod = typeof achievementDeltaPeriods[number]
 export type AchievementDeltaSelection = 'none' | AchievementDeltaPeriod

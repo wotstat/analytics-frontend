@@ -26,7 +26,7 @@
             {{ option.label }}
           </label>
         </div>
-        <div class="options panel-section">
+        <div v-if="!hideAppearance" class="options panel-section">
           <h3>Оформление</h3>
           <label class="option">
             <input v-model="showValueBars" type="checkbox">
@@ -65,6 +65,7 @@ import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
 import { tableStatisticsPeriods, type TableStatisticsPeriod } from './statisticsPeriods'
 import { useTablePreferences } from './useTablePreferences'
 
+defineProps<{ hideAppearance?: boolean }>()
 const period = defineModel<TableStatisticsPeriod>()
 const periodGroup = `table-period-${useId()}`
 const { showValueBars, extendedPalette, pinCompared } = useTablePreferences()
