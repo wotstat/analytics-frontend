@@ -25,7 +25,8 @@ export class ChartSpace {
       width: number,
       height: number
     },
-    public bounds: Bounds
+    public bounds: Bounds,
+    public dataBounds: Bounds
   ) { }
 
   withPixelPadding(padding: NormalizedOffset4Side, fixed: BoundsConstraint = {}): Bounds {

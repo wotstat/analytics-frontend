@@ -79,9 +79,15 @@ export function createNavigationBinding(selection: InteractionResolver, axis: In
         cursorFollower.velocity = 0
       }
 
-      const start = space.layout[coordinateKey]
-      const size = axis === 'horizontal' ? space.layout.width : space.layout.height
-      position = Math.max(start, Math.min(start + size, cursorFollower.value))
+      let start = space.layout[coordinateKey]
+      let end = start + (axis === 'horizontal' ? space.layout.width : space.layout.height)
+      const { dataBounds } = space
+      if (anchor.space === 'chart' && !dataBounds.isEmpty()) {
+        start = Math.max(start, toLayout(axis === 'horizontal' ? dataBounds.minX : dataBounds.maxY))
+        end = Math.min(end, toLayout(axis === 'horizontal' ? dataBounds.maxX : dataBounds.minY))
+      }
+
+      position = Math.max(start, Math.min(end, cursorFollower.value))
       if (position !== cursorFollower.value) {
         cursorFollower.value = position
         cursorFollower.velocity = 0

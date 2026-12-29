@@ -61,8 +61,7 @@ export class UniversalChart extends BaseChart {
   private renderBoundsPxPadding = { top: 0, right: 0, bottom: 0, left: 0 }
   private minLayoutSize = { top: 0, right: 0, bottom: 0, left: 0 }
 
-  private chartSpace = new ChartSpace({ x: 0, y: 0, width: 0, height: 0 }, new Bounds())
-  private plotBounds = new Bounds()
+  private chartSpace = new ChartSpace({ x: 0, y: 0, width: 0, height: 0 }, new Bounds(), new Bounds())
 
   private topRenderers = new Set<SlotRenderer>()
   private rightRenderers = new Set<SlotRenderer>()
@@ -369,7 +368,7 @@ export class UniversalChart extends BaseChart {
   }
 
   relayout() {
-    this.recalculateDataBounds()
+    this.chartSpace.dataBounds = this.calculateActualDataBounds()
     this.chartSpace.bounds = this.calculateRenderBounds()
     const layoutInvalidated = this.layoutCacheKey === ''
     const layoutChanged = this.layout()
@@ -401,7 +400,7 @@ export class UniversalChart extends BaseChart {
     const w = this.size.width
     const h = this.size.height
 
-    const layout = new ChartSpace({ x: 0, y: 0, width: w, height: h }, bounds)
+    const layout = new ChartSpace({ x: 0, y: 0, width: w, height: h }, bounds, this.chartSpace.dataBounds)
     let overflow = { top: 0, right: 0, bottom: 0, left: 0 }
     const process = (renderers: Set<SlotRenderer>, dir: keyof typeof overflow, minSize: number) => {
       let res = minSize
@@ -447,9 +446,19 @@ export class UniversalChart extends BaseChart {
   autoFitBounds(constraint: BoundsConstraint): Bounds {
     const hasConstraint = constraint.minX !== undefined || constraint.maxX !== undefined ||
       constraint.minY !== undefined || constraint.maxY !== undefined
-    let bounds = hasConstraint ? this.calculateActualDataBounds(constraint) : this.plotBounds.clone()
+    let bounds = hasConstraint ? this.calculateActualDataBounds(constraint) : this.chartSpace.dataBounds.clone()
 
-    if (bounds.isEmpty()) bounds = this.plotBounds.clone()
+    if (bounds.isEmpty()) bounds = this.chartSpace.dataBounds.clone()
+
+    // Expand single values only for rendering. Interaction uses the exact data extent.
+    if (bounds.minX === bounds.maxX) {
+      bounds.minX -= 1
+      bounds.maxX += 1
+    }
+    if (bounds.minY === bounds.maxY) {
+      bounds.minY -= 1
+      bounds.maxY += 1
+    }
 
     const desired = Bounds.fromMinMax(
       constraint.minX ?? (bounds.minX - this.renderBoundsDataPadding.left),
@@ -467,7 +476,7 @@ export class UniversalChart extends BaseChart {
     // Measure from this frame's desired bounds. Pixel padding is a single conversion
     // through that ChartSpace; slot sizes that depend on the padded bounds should use
     // data padding instead to avoid feeding the result back into its own scale.
-    const space = new ChartSpace(this.measureLayout(desired), desired)
+    const space = new ChartSpace(this.measureLayout(desired), desired, this.chartSpace.dataBounds)
     const fitted = space.withPixelPadding(padding, constraint)
     const domain = this.options.renderBoundsDomain
     if (domain) {
@@ -505,22 +514,7 @@ export class UniversalChart extends BaseChart {
       if (plot.isEnabled !== false && plot.getBounds) bounds.extend(plot.getBounds(constraint))
     }
 
-    if (!bounds.isEmpty()) {
-      if (bounds.minX == bounds.maxX) {
-        bounds.minX -= 1
-        bounds.maxX += 1
-      }
-
-      if (bounds.minY == bounds.maxY) {
-        bounds.minY -= 1
-        bounds.maxY += 1
-      }
-    }
     return bounds
-  }
-
-  private recalculateDataBounds() {
-    this.plotBounds = this.calculateActualDataBounds()
   }
 
   private getRootFor(path: string[]) {
