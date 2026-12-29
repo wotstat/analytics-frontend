@@ -1,7 +1,7 @@
 import { computed, watch } from 'vue'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
 import { firstQueryRegion, useSingleRegion } from '@/shared/game/domain/region/regionQueryParam'
-import { createLocalVehicleFilters, type LocalVehicleFilters } from '../../vehicles/table/filters/localFilters'
+import { useLocalVehicleFilters } from '../../vehicles/table/query/filters'
 import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
 import type { VehicleRegion } from '../../vehicles/filters/types'
 import type { SavedComparisonSource } from '../../vehicles/comparison/query/state'
@@ -10,8 +10,6 @@ import { useComparisonSources } from '../../vehicles/comparison/utils/useCompari
 import { comparisonAnnotationKeys, comparisonAnnotationState } from '../../shared/comparison/annotations'
 import { achievements, type AchievementKind } from '../utils/achievements'
 import { achievementFilters, createAchievementQueryParams } from '../utils/achievementQueryParams'
-
-const defaults = createLocalVehicleFilters()
 
 // Упаковка ID использует браузерный каталог техники; для чтения URL он не нужен.
 const serializeCompare = (sources: SavedComparisonSource[], context?: { regions: Set<VehicleRegion> }) =>
@@ -28,6 +26,7 @@ export function useAchievementQueryStorage(kind: AchievementKind) {
   const p = storage.params
   const region = useSingleRegion(p.regions)
   const filters = computed(() => achievementFilters(region.value))
+  const localFilters = useLocalVehicleFilters(storage)
   const comparison = useComparisonSources(filters, p.compare)
 
   const annotations = computed({
@@ -38,19 +37,6 @@ export function useAchievementQueryStorage(kind: AchievementKind) {
   const metrics = computed<Slot[]>({
     get: () => slots.filter(slot => p.metrics.value.has(slot)),
     set: value => { p.metrics.value = new Set(slots.filter(slot => value.includes(slot))) },
-  })
-
-  const localFilters = computed<LocalVehicleFilters>({
-    get: () => ({
-      ...defaults,
-      levels: [...p.levels.value],
-      types: [...p.types.value],
-      nations: [...p.nations.value],
-      onlyActual: p.onlyActual.value,
-    }),
-    set: value => storage.patch({
-      levels: new Set(value.levels), types: new Set(value.types), nations: new Set(value.nations), onlyActual: value.onlyActual,
-    }),
   })
 
   watch(p.deltaPeriod, period => {

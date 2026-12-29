@@ -16,8 +16,7 @@
       <VehicleListFilters
         v-model="localFilters"
         grouping="tanks"
-        :available-nations="availableNations"
-        :show-thresholds="false" />
+        :available-nations="availableNations" />
       <SegmentedControl
         v-model="view"
         :options="achievementViews"
@@ -151,7 +150,7 @@
           :kind
           :sources="[historySource(row)]"
           :filters
-          :before-day
+          :days
           compact
           v-model:step="historyStep"
           v-model:average-window="averageWindow">
@@ -227,6 +226,7 @@ import AchievementDelta from './AchievementDelta.vue'
 import AchievementInterval from './intervals/AchievementInterval.vue'
 import { intervalScale } from './utils/intervalScale'
 import { useAchievementTableRows } from './utils/useAchievementTableRows'
+import type { AchievementDays } from './utils/achievementDays'
 import { deltaOptions } from './utils/achievementDeltaOptions'
 import {
   achievementDelta, achievements, achievementViewLabels, achievementViews,
@@ -238,7 +238,7 @@ const props = defineProps<{
   vehicles: AchievementStatisticsRow[]
   status: Status
   filters: VehicleFilters
-  beforeDay: string
+  days: AchievementDays | undefined
   comparedKeys: string[]
   comparisonCount: number
 }>()

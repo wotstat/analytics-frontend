@@ -95,7 +95,7 @@
 
 <script setup lang="ts">
 import { computed, markRaw, watch } from 'vue'
-import { isErrorStatus, loading, success } from '@/db'
+import { DAY_CACHE, isErrorStatus, loading, success } from '@/db'
 import ResetIcon from '@/assets/icons/reset.svg'
 import Loader from '@/shared/ui/loaders/loader/Loader.vue'
 import ToolbarButton from '@/shared/ui/toolbarButton/ToolbarButton.vue'
@@ -124,6 +124,7 @@ import { useHistoryEventAnnotations } from '../../shared/history/annotations/eve
 import { useHistoryEventStyles } from '../../shared/history/annotations/events/useHistoryEventStyles'
 import { hasHistoryValues } from '../../vehicles/history/historyValues'
 import AchievementCompareTooltip from './AchievementCompareTooltip.vue'
+import { achievementHistoryDay, type AchievementDays } from '../utils/achievementDays'
 import { achievements, type AchievementKind } from '../utils/achievements'
 import { achievementHistoryColors, achievementLabel, achievementSeriesColor, achievementSeriesTag } from '../utils/achievementSeries'
 
@@ -133,7 +134,7 @@ const props = defineProps<{
   kind: AchievementKind
   sources: readonly ComparisonSource[]
   filters: VehicleFilters
-  beforeDay: string
+  days: AchievementDays | undefined
   compact?: boolean
 }>()
 const emit = defineEmits<{
@@ -156,7 +157,9 @@ const tooltipMetrics = computed(() => metricOptions.value.map(option => option.v
 const readySources = computed(() => props.sources.filter((source): source is ComparisonSource & { selection: VehicleSelection } =>
   source.selection !== null))
 const { states, retry } = useVehicleHistories(readySources, {
-  beforeDay: props.beforeDay, step, slot: () => definition.value.slots[0],
+  beforeDay: filters => achievementHistoryDay(props.days, filters.regions[0], step.value),
+  recentCache: DAY_CACHE,
+  step, slot: () => definition.value.slots[0],
 })
 const annotationOptions = useHistoryAnnotationSettings(annotationSettings)
 const annotationRegions = computed(() => {
@@ -252,8 +255,8 @@ function onSeriesClick({ tag, event }: { tag: string, event: ClickInteractionEve
 
 watch(lineLegend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
 watch(averageWindow, window => chart.setHistoryAverage(window), { immediate: true })
-watch([histories, definition, step, () => props.beforeDay], ([items, definition, step, beforeDay]) => {
-  chart.setHistories(items, definition.slots[0], beforeDay, step)
+watch([histories, definition, step, () => props.days?.today], ([items, definition, step, today]) => {
+  if (today) chart.setHistories(items, definition.slots[0], today, step)
 }, { immediate: true })
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })
 </script>

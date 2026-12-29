@@ -6,14 +6,11 @@ import { oneOfSerializer } from '@/shared/uiKit/queryStorage/serializers/oneOfSe
 import { battleModeQueryParam } from '@/shared/game/domain/battleModes/battleModeQueryParam'
 import { regionQueryParam } from '@/shared/game/domain/region/regionQueryParam'
 import { createVehicleFilters, type VehicleFilters } from './types'
-import { battleThresholds } from '../../shared/table/filters/battleThresholds'
-import { createLocalVehicleFilters, playerThresholds, type LocalVehicleFilters } from '../table/filters/localFilters'
 import { vehicleGroupings, type VehicleGrouping } from '../shared/vehicleGrouping'
 import { vehicleTableSettingsParams } from '../table/query/settings'
-import { vehicleListFilterParams } from '../table/query/filters'
+import { useLocalVehicleFilters, vehicleListFilterParams } from '../table/query/filters'
 
 const defaults = createVehicleFilters()
-const localDefaults = createLocalVehicleFilters()
 
 const groupingSerializer = oneOfSerializer(vehicleGroupings.map(grouping => grouping.value))
 const groupingParam = {
@@ -61,8 +58,8 @@ export const vehicleQueryParams = defineParams({
     context: tableContext,
     enabled: onlyTanks
   },
-  minBattles: oneOfParam(battleThresholds, localDefaults.minBattles, { label: 'min-battles', key: 'vehicles.minBattles', priority: 40 }),
-  minPlayers: oneOfParam(playerThresholds, localDefaults.minPlayers, { label: 'min-players', key: 'vehicles.minPlayers', priority: 30 }),
+  minBattles: vehicleListFilterParams.minBattles,
+  minPlayers: vehicleListFilterParams.minPlayers,
   ...vehicleTableSettingsParams,
 })
 
@@ -82,19 +79,7 @@ export function useVehicleQueryStorage() {
     set: value => storage.patch({ ...value, regions: new Set(value.regions), arenas: new Set(value.arenas) })
   })
 
-  const localFilters = computed<LocalVehicleFilters>({
-    get: () => ({
-      levels: [...p.levels.value],
-      nations: [...p.nations.value],
-      types: [...p.types.value],
-      onlyActual: p.onlyActual.value,
-      minBattles: p.minBattles.value,
-      minPlayers: p.minPlayers.value
-    }),
-    set: value => storage.patch({
-      ...value, levels: new Set(value.levels), nations: new Set(value.nations), types: new Set(value.types)
-    })
-  })
+  const localFilters = useLocalVehicleFilters(storage)
 
   return { filters, localFilters, search: p.search, grouping: p.grouping, period: p.period, slots: p.slots, sort: p.sort }
 }

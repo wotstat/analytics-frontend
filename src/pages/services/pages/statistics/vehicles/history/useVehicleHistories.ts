@@ -18,7 +18,8 @@ type HistoryPlan = { key: string, parts: VehicleHistoryQueries, concurrency: Con
 const rowKey = (row: HistoryValues) => JSON.stringify([row.periodStart, row.splitKey ?? null])
 
 export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySource[]>, options: {
-  beforeDay: string
+  beforeDay: string | ((filters: VehicleFilters) => string | undefined)
+  recentCache?: CachePolicy
   step: MaybeRefOrGetter<HistoryStep>
   slot: MaybeRefOrGetter<Slot>
 }) {
@@ -84,9 +85,14 @@ export function useVehicleHistories(sources: MaybeRefOrGetter<readonly HistorySo
     }
   }
 
-  const stop = watch(() => toValue(sources).map(source => {
-    const parts = vehicleHistoryQueries(source.filters, source.selection, options.beforeDay,
+  const stop = watch(() => toValue(sources).flatMap(source => {
+    const beforeDay = typeof options.beforeDay === 'string' ? options.beforeDay : options.beforeDay(source.filters)
+    if (!beforeDay) return []
+    const parts = vehicleHistoryQueries(source.filters, source.selection, beforeDay,
       toValue(options.step), source.split ?? null, toValue(options.slot))
+    if (options.recentCache) {
+      for (const part of parts) if (part.recent) part.cache = options.recentCache
+    }
     const queries = parts.map(({ base, metric, cache }) =>
       [historyQueryKey(base, cache), metric ? historyQueryKey(metric, cache) : null])
     return { tag: source.tag, parts, queries, key: JSON.stringify([queries, retries.get(source.tag) ?? 0]) }

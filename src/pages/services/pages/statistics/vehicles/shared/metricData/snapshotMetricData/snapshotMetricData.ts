@@ -5,7 +5,7 @@ import type { MetricColumnData, MetricData } from '../utils/types'
 import { weightedSnapshotColumns, weightedSnapshotHistory } from './weightedSnapshots'
 
 // Планки с датой API начинают действовать в игре через два дня.
-const historyDayOffset = 2
+export const historyDayOffset = 2
 
 export function snapshotMetricData<Key extends string>(key: string, tables: { history: string, latest: string },
   metrics: readonly { key: Key, column: string }[], updatedDayField: MetricDateField): Record<Key, MetricData> {

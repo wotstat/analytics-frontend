@@ -1,7 +1,8 @@
 import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
-import type { VehicleStatisticsRow } from '../../vehicles/shared/types'
+import type { VehicleStatistics } from '../../vehicles/shared/types'
 
 export type AchievementKind = 'marks' | 'mastery'
+export const achievementSampleDays = 30
 
 export const achievementViews = ['table', 'intervals'] as const
 export type AchievementView = typeof achievementViews[number]
@@ -13,7 +14,7 @@ export const achievementViewLabels: Record<AchievementView, string> = {
 export const achievementDeltaPeriods = ['day', 'week', 'month', 'quarter', 'half-year', 'year'] as const
 export type AchievementDeltaPeriod = typeof achievementDeltaPeriods[number]
 export type AchievementDeltaSelection = 'none' | AchievementDeltaPeriod
-export type AchievementStatisticsRow = VehicleStatisticsRow
+export type AchievementStatisticsRow = VehicleStatistics
   & Partial<Record<`${Slot}_delta_${AchievementDeltaPeriod}`, number | null>>
 
 export function achievementDelta(row: AchievementStatisticsRow, slot: Slot, period: AchievementDeltaSelection) {

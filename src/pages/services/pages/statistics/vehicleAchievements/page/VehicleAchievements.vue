@@ -7,7 +7,7 @@
     :kind
     :sources="comparison.sources.value"
     :filters
-    :before-day="beforeDay"
+    :days
     v-model:metrics="metrics"
     v-model:step="step"
     v-model:average-window="averageWindow"
@@ -22,7 +22,7 @@
     :vehicles="statistics.data"
     :status="statistics.status"
     :filters
-    :before-day="beforeDay"
+    :days
     :compared-keys="comparison.comparedKeys.value"
     :comparison-count="comparison.sources.value.length"
     v-model:view="view"
@@ -39,6 +39,9 @@
     <h5>Источник данных</h5>
     <p>Планки загружаются из публичного API игры и не зависят от боёв с модом WotStat.
       В таблице показаны последние доступные значения для выбранного региона.</p>
+    <p>Фильтры по числу боёв и игроков учитывают случайные бои в выбранном регионе за последние
+      {{ achievementSampleDays }} полных дней. В выборку входят все участники боёв, где хотя бы один игрок
+      использовал мод WotStat. Чтобы снять оба ограничения, выберите 0 в каждом фильтре.</p>
     <p>Дата на графике учитывает задержку в два дня между датой данных API и применением планок в игре.</p>
     <p>Прирост показывает изменение за день, неделю, месяц, три месяца, полгода или год.
       Месяцы и годы считаются по календарю. Если снимка за нужную дату нет, вместо прироста показан прочерк.</p>
@@ -51,7 +54,7 @@ import RegionSelector from '@/shared/game/components/selectors/region/RegionSele
 import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
 import AchievementHistory from '../history/AchievementHistory.vue'
 import AchievementTable from '../AchievementTable.vue'
-import type { AchievementKind } from '../utils/achievements'
+import { achievementSampleDays, type AchievementKind } from '../utils/achievements'
 import { useAchievementQueryStorage } from './useAchievementQueryStorage'
 import { useAchievementStatistics } from '../utils/useAchievementStatistics'
 
@@ -61,8 +64,7 @@ const {
   view, search, sort, deltaPeriod, sortByDelta,
   comparison, metrics, step, averageWindow, annotations,
 } = useAchievementQueryStorage(props.kind)
-const { statistics, retry } = useAchievementStatistics(props.kind, region)
-const beforeDay = new Date().toISOString().slice(0, 10)
+const { statistics, days, retry } = useAchievementStatistics(props.kind, region)
 
 useBackground(DarkPageBackground, { backgroundKey: 'services-vehicles' })
 </script>

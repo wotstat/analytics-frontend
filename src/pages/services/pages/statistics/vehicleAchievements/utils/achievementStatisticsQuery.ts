@@ -1,5 +1,9 @@
+import { sampleExpressions, selectExpressions } from '../../shared/battleMetrics/expressions'
 import type { VehicleRegion } from '../../vehicles/filters/types'
-import { achievementDeltaPeriods, achievements, type AchievementDeltaPeriod, type AchievementKind } from './achievements'
+import { historyDayOffset } from '../../vehicles/shared/metricData/snapshotMetricData/snapshotMetricData'
+import {
+  achievementDeltaPeriods, achievementSampleDays, achievements, type AchievementDeltaPeriod, type AchievementKind,
+} from './achievements'
 
 const deltaIntervals: Record<AchievementDeltaPeriod, string> = {
   day: '1 day',
@@ -8,6 +12,27 @@ const deltaIntervals: Record<AchievementDeltaPeriod, string> = {
   quarter: '3 month',
   'half-year': '6 month',
   year: '1 year',
+}
+
+export function achievementSampleQuery(region: VehicleRegion, beforeDay: string) {
+  return `
+    select stats.tankTag as rowKey, ${selectExpressions(sampleExpressions, true).join(', ')}
+    from PlayerBattleDailyStatistics as stats
+    prewhere stats.region = '${region}' and stats.battleMode = 'REGULAR'
+      and stats.day >= toDate('${beforeDay}') - ${achievementSampleDays}
+      and stats.day < toDate('${beforeDay}')
+    group by stats.tankTag
+    limit 50001
+  `
+}
+
+export function achievementDaysQuery(kind: AchievementKind) {
+  return `
+    select region, toDate(max(updatedAt), 'UTC') + ${historyDayOffset} as day
+    from ${achievements[kind].latestTable} final
+    where tag != ''
+    group by region
+  `
 }
 
 export function achievementStatisticsQuery(kind: AchievementKind, region: VehicleRegion) {

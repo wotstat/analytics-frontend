@@ -10,7 +10,9 @@
               :options="vehicleTypes"
               fill-range
               class="vehicle-options-row types">
-              <template #default="{ option }"><VehicleType :type="option" class="type-icon" /></template>
+              <template #default="{ option }">
+                <VehicleType :type="option" class="type-icon" />
+              </template>
             </OptionButtons>
             <div v-if="showTankFilters" class="nations">
               <button v-for="nation in availableNations"
@@ -37,20 +39,20 @@
           </div>
         </section>
 
-        <template v-if="showThresholds">
-          <TableThresholdFilter
-            :model-value="filters.minBattles"
-            :thresholds="battleThresholds"
-            :is-modal="isModal"
-            label="Боёв больше"
-            @update:model-value="filters = { ...filters, minBattles: $event }" />
-          <TableThresholdFilter
-            :model-value="filters.minPlayers"
-            :thresholds="playerThresholds"
-            :is-modal="isModal"
-            label="Игроков больше"
-            @update:model-value="filters = { ...filters, minPlayers: $event }" />
-        </template>
+        <TableThresholdFilter
+          :model-value="filters.minBattles"
+          :thresholds="battleThresholds"
+          :is-modal="isModal"
+          label="Боёв больше"
+          :help-text="showTankFilters ? battlesHelp : undefined"
+          @update:model-value="filters = { ...filters, minBattles: $event }" />
+        <TableThresholdFilter
+          :model-value="filters.minPlayers"
+          :thresholds="playerThresholds"
+          :is-modal="isModal"
+          label="Игроков больше"
+          :help-text="showTankFilters ? playersHelp : undefined"
+          @update:model-value="filters = { ...filters, minPlayers: $event }" />
       </div>
     </template>
   </TableFiltersPopover>
@@ -75,11 +77,13 @@ import {
   vehicleLevels, playerThresholds, type LocalVehicleFilters
 } from './localFilters'
 
+const battlesHelp = 'Порог отсечения по числу боёв, полезен чтоб скрыть тестовые танки.'
+const playersHelp = 'Порог отсечения по числу игроков, полезен чтоб скрыть тестовые танки.'
+
 const filters = defineModel<LocalVehicleFilters>({ required: true })
-const { grouping, availableNations, showThresholds = true } = defineProps<{
+const { grouping, availableNations } = defineProps<{
   grouping: VehicleGrouping
   availableNations: readonly NationId[]
-  showThresholds?: boolean
 }>()
 
 const showLevels = computed(() => grouping !== 'classes')
@@ -96,9 +100,8 @@ const levels = computed({
 
 const activeCount = computed(() => {
   const { levels, nations, types, onlyActual, minBattles, minPlayers } = filters.value
-  let count = 0
+  let count = Number(minBattles !== DEFAULT_MIN_BATTLES) + Number(minPlayers !== DEFAULT_MIN_PLAYERS)
 
-  if (showThresholds) count += Number(minBattles !== DEFAULT_MIN_BATTLES) + Number(minPlayers !== DEFAULT_MIN_PLAYERS)
   if (showLevels.value) count += levels.length
   if (showTypes.value) count += types.length
   if (showTankFilters.value) count += nations.length + Number(onlyActual !== DEFAULT_ONLY_ACTUAL)

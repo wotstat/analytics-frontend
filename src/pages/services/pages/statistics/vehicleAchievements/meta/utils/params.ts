@@ -21,6 +21,8 @@ export function readAchievementTableParams(kind: AchievementKind, url: URL) {
     nations: [...params.nations].filter(nation => nations.includes(nation)),
     search: params.search,
     onlyActual: params.onlyActual,
+    minBattles: params.minBattles,
+    minPlayers: params.minPlayers,
     deltaPeriod: params.deltaPeriod,
     sortByDelta: params.sortByDelta,
   }

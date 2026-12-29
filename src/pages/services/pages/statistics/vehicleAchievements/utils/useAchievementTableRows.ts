@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { createVehicleNameFilter } from '@/shared/game/components/vehicles/vehicleSearch'
 import { vehicleName } from '../../vehicles/shared/vehicleName'
-import type { VehicleSelection } from '../../vehicles/shared/vehicleGrouping'
+import type { LocalVehicleFilters } from '../../vehicles/table/filters/localFilters'
 import { useVehicleSorting, type SortOrder } from '../../vehicles/table/utils/useVehicleSorting'
 import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
 import {
@@ -9,9 +9,8 @@ import {
   type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow,
 } from './achievements'
 
-type Filters = VehicleSelection & {
+type Filters = LocalVehicleFilters & {
   search: string
-  onlyActual: boolean
   deltaPeriod: AchievementDeltaSelection
   sortByDelta: boolean
 }
@@ -61,11 +60,13 @@ export function useAchievementTableRows(
   }
 
   const rows = computed(() => {
-    const { search, levels, types, nations, onlyActual } = settings.value
+    const { search, levels, types, nations, onlyActual, minBattles, minPlayers } = settings.value
     const match = createVehicleNameFilter(search)
 
     return vehicles().filter(vehicle => {
       if (onlyActual && !vehicle.isActual) return false
+      if (minBattles > 0 && vehicle.battles <= minBattles) return false
+      if (minPlayers > 0 && vehicle.playerCount <= minPlayers) return false
       if (match(vehicleName(vehicle)) === null) return false
       if (levels.length && !levels.some(level => level === vehicle.tankLevel)) return false
       if (types.length && !types.some(type => type === vehicle.tankType)) return false

@@ -59,11 +59,7 @@ export function createAchievementQueryParams(kind: AchievementKind, serialize?: 
   return defineParams({
     regions: regionQueryParam,
     view: viewParam,
-    search: vehicleListFilterParams.search,
-    types: vehicleListFilterParams.types,
-    nations: vehicleListFilterParams.nations,
-    levels: vehicleListFilterParams.levels,
-    onlyActual: vehicleListFilterParams.onlyActual,
+    ...vehicleListFilterParams,
     deltaPeriod: deltaPeriodParam,
     sortByDelta: sortByDeltaParam,
     sort: arrayParam(achievementSort, [{ key: achievements[kind].defaultSortSlot, ascending: false }], {
