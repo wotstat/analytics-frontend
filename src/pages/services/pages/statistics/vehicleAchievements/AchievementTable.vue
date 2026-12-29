@@ -137,7 +137,6 @@ import ComposableTable from '@/shared/ui/composableTable/ComposableTable.vue'
 import type { ComposableTableCellEvent, ComposableTableColumn, ComposableTableKey } from '@/shared/ui/composableTable/types'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
 import OptionsSelect from '@/shared/ui/optionsSelect/OptionsSelect.vue'
-import type { SelectOption } from '@/shared/ui/optionsSelect/types'
 import { romanNumberProcessor } from '@/shared/utils/processors/processors'
 import type { VehicleFilters } from '../vehicles/filters/types'
 import type { VehicleStatisticsRow } from '../vehicles/shared/types'
@@ -162,6 +161,7 @@ import type { HistoryStep, HistoryAverageWindow } from '../shared/history/period
 import AchievementHistory from './history/AchievementHistory.vue'
 import AchievementDelta from './AchievementDelta.vue'
 import { useAchievementTableRows } from './utils/useAchievementTableRows'
+import { deltaOptions } from './utils/achievementDeltaOptions'
 import { achievementDelta, achievements, type AchievementKind, type AchievementDeltaSelection, type AchievementStatisticsRow } from './utils/achievements'
 
 const props = defineProps<{
@@ -184,15 +184,6 @@ const sort = defineModel<SortOrder[]>('sort', { required: true })
 const deltaPeriod = defineModel<AchievementDeltaSelection>('deltaPeriod', { required: true })
 const sortByDelta = defineModel<boolean>('sortByDelta', { required: true })
 
-const deltaOptions: SelectOption<AchievementDeltaSelection>[] = [
-  { value: 'none', label: 'Не показывать', selectedLabel: 'Без прироста' },
-  { value: 'day', label: 'За день', selectedLabel: 'Прирост за день' },
-  { value: 'week', label: 'За неделю', selectedLabel: 'Прирост за неделю' },
-  { value: 'month', label: 'За месяц', selectedLabel: 'Прирост за месяц' },
-  { value: 'quarter', label: 'За три месяца', selectedLabel: 'Прирост за три месяца' },
-  { value: 'half-year', label: 'За полгода', selectedLabel: 'Прирост за полгода' },
-  { value: 'year', label: 'За год', selectedLabel: 'Прирост за год' },
-]
 const compactDeltaLabels: Record<AchievementDeltaSelection, string> = {
   none: 'Без прироста',
   day: 'Прирост: день',

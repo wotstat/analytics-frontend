@@ -10,7 +10,7 @@ const achievementQueryParams = {
   mastery: createAchievementQueryParams('mastery'),
 }
 
-export function readAchievementMetaParams(kind: AchievementKind, url: URL) {
+export function readAchievementTableParams(kind: AchievementKind, url: URL) {
   const params = readQueryParams(achievementQueryParams[kind], url)
   const region = firstQueryRegion(params.regions)
   const nations: readonly Nation[] = regionToGame(region) === 'mt' ? mtNations : wotNations
@@ -24,6 +24,22 @@ export function readAchievementMetaParams(kind: AchievementKind, url: URL) {
     deltaPeriod: params.deltaPeriod,
     sortByDelta: params.sortByDelta,
   }
-  const metrics = achievements[kind].slots.filter(slot => params.metrics.has(slot))
-  return { ...params, region, filters, metrics }
+
+  return { region, filters, sort: params.sort }
+}
+
+export function readAchievementCompareParams(kind: AchievementKind, url: URL) {
+  const params = readQueryParams(achievementQueryParams[kind], url)
+  const sources = params.compare.filter(source => source.enabled)
+  const regions = [...new Set(sources.flatMap(source => source.filters.regions))]
+
+  return {
+    invalidComparison: !params.compare.length,
+    sources,
+    regions,
+    region: regions.join(' / ') || firstQueryRegion(params.regions),
+    metrics: achievements[kind].slots.filter(slot => params.metrics.has(slot)),
+    step: params.step,
+    averageWindow: params.averageWindow,
+  }
 }
