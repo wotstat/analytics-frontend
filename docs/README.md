@@ -18,7 +18,7 @@
 ```text
 src/
   main.ts, App.vue   — запуск приложения и общий каркас
-  routes.ts         — маршруты сайта
+  routes.ts         — маршруты сайта и настройки sitemap
   pages/            — страницы по разделам сайта; внутри — компоненты и логика раздела
     infographics/   — сессионная статистика
     services/       — сервисы
@@ -56,6 +56,7 @@ src/
 | Задача | Где смотреть |
 | --- | --- |
 | Найти страницу | [routes.ts](../src/routes.ts), затем каталог компонента страницы |
+| Настроить карту сайта | `meta.sitemap` в [routes.ts](../src/routes.ts), генераторы рядом со [страницами техники](../src/pages/services/pages/statistics/vehicleAchievements/sitemap.ts) и [виджетов](../src/pages/widgets/sitemap.ts), типы и сборка XML в [плагине](../vitePlugins/sitemap/sitemap.ts) |
 | Добавить UI | [Каталог компонентов](ui-kit.md), примеры в [pages/debug/](../src/pages/debug/) |
 | Управление графиком | [interaction/](../src/shared/uiKit/chart/universalChart/interaction/) — контроллеры ввода, зум/пан и определение колеса/тачпада |
 | Привязки и анимация линий, маркеров и тултипа | [InteractionBinding](../src/shared/uiKit/chart/universalChart/interaction/core/InteractionBinding.ts), [InteractionPresentation](../src/shared/uiKit/chart/universalChart/interaction/composable/presentation/InteractionPresentation.ts), настройки `/debug/time-series#interaction-presentation` и `/debug/chart/interaction#interaction-presentation` |

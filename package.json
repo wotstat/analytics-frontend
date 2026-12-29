@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bunx --bun vite --host",
     "test": "bun test",
-    "build": "bun run test && vue-tsc && bunx --bun vite build --mode prod && sh build-meta.sh",
+    "build": "bun run test && tsc -p tsconfig.node.json && vue-tsc && bunx --bun vite build --mode prod && sh build-meta.sh",
     "preview": "bunx --bun vite preview --host"
   },
   "dependencies": {

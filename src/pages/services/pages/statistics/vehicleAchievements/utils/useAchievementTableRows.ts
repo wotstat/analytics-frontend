@@ -15,6 +15,13 @@ type Filters = LocalVehicleFilters & {
   sortByDelta: boolean
 }
 
+export function pinAchievementTank(rows: AchievementStatisticsRow[], vehicles: AchievementStatisticsRow[], tag?: string) {
+  if (!tag) return rows
+  const pinned = vehicles.find(row => row.rowKey === tag)
+  if (!pinned) return rows
+  return [pinned, ...rows.filter(row => row.rowKey !== tag)]
+}
+
 export function useAchievementTableRows(
   kind: AchievementKind,
   vehicles: () => AchievementStatisticsRow[],

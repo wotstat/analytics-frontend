@@ -3,7 +3,7 @@ import { matchedRouteKey, useRouter, type RouteLocationNormalizedLoaded, type Ro
 import { matchMetaDefinition } from './definitions'
 import type { MetaTags } from './utils'
 
-export type PageMetaOverride = Partial<Pick<MetaTags, 'title' | 'description' | 'keywords'>>
+export type PageMetaOverride = Partial<MetaTags>
 
 type Source = {
   record?: RouteRecordNormalized
@@ -20,6 +20,61 @@ type PageMetaManager = {
 const managers: WeakMap<Router, PageMetaManager> = import.meta.hot?.data.managers ?? new WeakMap()
 if (import.meta.hot) import.meta.hot.data.managers = managers
 
+function readBaseMeta(url: URL) {
+  const definition = matchMetaDefinition(url)
+  if (typeof definition.meta !== 'function') return definition.meta
+  const context = Object.fromEntries(Object.keys(definition.contexts ?? {}).map(key => [key, undefined]))
+  return definition.meta(url, context, { url: url.href })
+}
+
+function updateCanonical(href?: string) {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!href) return link?.remove()
+
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'canonical'
+    document.head.appendChild(link)
+  }
+
+  if (link.href !== href) link.href = href
+}
+
+function updateNamedMeta(name: 'description' | 'keywords', content?: string) {
+  let tag = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+  if (content === undefined) return tag?.remove()
+
+  if (!tag) {
+    tag = document.createElement('meta')
+    tag.name = name
+    document.head.appendChild(tag)
+  }
+
+  if (tag.content !== content) tag.content = content
+}
+
+function updatePreviewTags(meta: MetaTags, url: URL) {
+  const set = (selector: string, value = '') => {
+    for (const tag of document.head.querySelectorAll<HTMLMetaElement>(selector)) {
+      if (tag.content !== value) tag.content = value
+    }
+  }
+
+  set('meta[property="og:title"], meta[name="twitter:title"]', meta.title)
+  set('meta[property="og:description"], meta[name="twitter:description"]', meta.description)
+  set('meta[property="og:url"]', meta.canonical)
+  set('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', meta.imageAlt)
+
+  const images = document.head.querySelectorAll<HTMLMetaElement>('meta[property="og:image"], meta[name="twitter:image"]')
+  for (const tag of images) {
+    const image = new URL(tag.content, url)
+    if (!image.searchParams.has('url')) continue
+
+    image.searchParams.set('url', url.pathname + url.search)
+    if (tag.content !== image.href) tag.content = image.href
+  }
+}
+
 export function setupPageMeta(router: Router, readyRoute: Readonly<Ref<RouteLocationNormalizedLoaded | null>>) {
   const revision = ref(0)
   const sources = new Set<Source>()
@@ -27,11 +82,9 @@ export function setupPageMeta(router: Router, readyRoute: Readonly<Ref<RouteLoca
   const update = () => {
     const route = readyRoute.value
     if (!route || route !== router.currentRoute.value) return
+
     const url = new URL(route.fullPath, window.location.origin)
-    const definition = matchMetaDefinition(url)
-    const context = Object.fromEntries(Object.keys(definition.contexts ?? {}).map(key => [key, undefined]))
-    const base = typeof definition.meta === 'function' ? definition.meta(url, context, { url: url.href }) : definition.meta
-    const meta: MetaTags = { ...base }
+    const meta: MetaTags = { ...readBaseMeta(url) }
 
     const active = [...sources].flatMap(source => {
       if (!source.active) return []
@@ -44,24 +97,18 @@ export function setupPageMeta(router: Router, readyRoute: Readonly<Ref<RouteLoca
     for (const { source } of active) {
       const override = source.read()
       if (override === null) return
-      for (const name of ['title', 'description', 'keywords'] as const) {
+
+      for (const name of ['title', 'description', 'keywords', 'canonical', 'imageAlt'] as const) {
         const value = override[name]
         if (value !== undefined) meta[name] = value
       }
     }
 
     if (document.title !== meta.title) document.title = meta.title
-
-    for (const name of ['description', 'keywords'] as const) {
-      let tag = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
-      if (!tag) {
-        tag = document.createElement('meta')
-        tag.name = name
-        document.head.appendChild(tag)
-      }
-      const content = meta[name] ?? ''
-      if (tag.content !== content) tag.content = content
-    }
+    updateNamedMeta('description', meta.description)
+    updateNamedMeta('keywords', meta.keywords)
+    updateCanonical(meta.canonical)
+    if (meta.canonical) updatePreviewTags(meta, url)
   }
 
   const schedule = () => {

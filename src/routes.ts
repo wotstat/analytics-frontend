@@ -19,6 +19,9 @@ import { debugRoutes } from './pages/debug/routes'
 import { setupQueryStorage } from './shared/uiKit/queryStorage/useQueryStorage'
 import { createDeferredWebHistory } from './shared/uiKit/queryStorage/utils/createDeferredWebHistory.ts'
 import { setupPageNavigation } from './shared/uiKit/pageNavigation/pageNavigation'
+import type { SitemapOptions } from '../vitePlugins/sitemap/types.ts'
+import { achievementPaths } from './pages/services/pages/statistics/vehicleAchievements/sitemap'
+import { loadWidgetPaths } from './pages/widgets/sitemap'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -28,8 +31,7 @@ declare module 'vue-router' {
     hideHeader?: boolean
     hideTankList?: boolean
     resetScroll?: boolean | 'on-enter'
-    sitemap?: boolean
-    sitemapChildren?: string[]
+    sitemap?: false | SitemapOptions
   }
 }
 
@@ -49,7 +51,7 @@ const onslaughtLeaderboard = {
   meta: { customTitle: 'Таблица Лидеров' },
 }
 
-const routes = [
+export const routes = [
   { path: '/', component: () => import('./pages/Main.vue') },
   {
     path: '/session',
@@ -61,8 +63,6 @@ const routes = [
       { path: 'results', component: Results },
       { path: 'maps', component: Maps },
       { path: 'vehicles', component: Vehicles, meta: { hideTankList: true, customTitle: 'Статистика техники' } },
-      { path: 'marks', component: Marks, meta: { hideTankList: true, customTitle: 'Отметки на стволах' } },
-      { path: 'mastery', component: Mastery, meta: { hideTankList: true, customTitle: 'Знаки классности' } },
       { path: 'players', component: Coverage },
       { path: 'chuck-norris-tournament', component: asyncPage(() => import('./pages/infographics/pages/chuck/Chuck.vue')) },
       { path: 'lootbox', component: Lootbox, meta: { hideTankList: true } },
@@ -75,8 +75,28 @@ const routes = [
     children: [
       { path: 'vehicles', component: Vehicles, meta: { customTitle: 'Статистика техники' } },
       { path: 'maps', component: ServicesMaps, meta: { customTitle: 'Статистика карт' } },
-      { path: 'mastery', component: Mastery, meta: { customTitle: 'Знаки классности' } },
-      { path: 'marks', component: Marks, meta: { customTitle: 'Отметки на стволах' } },
+      {
+        path: 'mastery',
+        component: Mastery,
+        meta: {
+          customTitle: 'Знаки классности',
+          sitemap: {
+            file: 'mastery',
+            generate: achievementPaths('mastery'),
+          },
+        },
+      },
+      {
+        path: 'marks',
+        component: Marks,
+        meta: {
+          customTitle: 'Отметки на стволах',
+          sitemap: {
+            file: 'marks',
+            generate: achievementPaths('marks'),
+          },
+        },
+      },
       {
         path: 'raccoon-recipes',
         children: [
@@ -130,23 +150,29 @@ const routes = [
     component: Install,
     meta: {
       resetScroll: 'on-enter',
-      sitemapChildren: [
-        'widgets',
-        'analytics',
-        'positions',
-        'lootbox-open-multiplier',
-        'data-provider',
-        'vegetation',
-        'spotting-points',
-        'map-viewer',
-        'modssettingsapi',
-        'modslistapi',
-        'gameface',
-      ],
+      sitemap: {
+        children: [
+          'widgets',
+          'analytics',
+          'positions',
+          'lootbox-open-multiplier',
+          'data-provider',
+          'vegetation',
+          'spotting-points',
+          'map-viewer',
+          'modssettingsapi',
+          'modslistapi',
+          'gameface',
+        ],
+      },
     },
   },
 
-  { path: '/widgets/:widget*', component: asyncPage(() => import('./pages/widgets/Index.vue')) },
+  {
+    path: '/widgets/:widget*',
+    component: asyncPage(() => import('./pages/widgets/Index.vue')),
+    meta: { sitemap: { generate: loadWidgetPaths } },
+  },
 
   {
     path: '/meta',

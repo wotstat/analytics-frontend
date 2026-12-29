@@ -45,6 +45,7 @@ export function useAchievementQueryStorage(kind: AchievementKind) {
 
   return {
     region,
+    tank: p.tank,
     view: p.view,
     search: p.search,
     sort: p.sort,

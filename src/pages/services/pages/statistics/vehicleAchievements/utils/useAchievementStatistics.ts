@@ -6,6 +6,7 @@ import { DAILY_VIEW_HISTORY_CACHE } from '../../vehicles/shared/metricData/utils
 import { VEHICLE_STATISTICS_QUERY_OPTIONS } from '../../vehicles/shared/vehicleStatisticsQuery'
 import type { AchievementKind, AchievementStatisticsRow } from './achievements'
 import { loadAchievementDays, type AchievementDays } from './achievementDays'
+import { achievementTankIndex } from './achievementLinks'
 import { achievementSampleQuery, achievementStatisticsQuery } from './achievementStatisticsQuery'
 
 type SnapshotRow = Omit<AchievementStatisticsRow, 'tankLevel' | 'tankType' | 'isActual' | 'battles' | 'playerCount'>
@@ -85,5 +86,7 @@ export function useAchievementStatistics(kind: AchievementKind, region: Ref<Vehi
     }
   })
 
-  return { statistics, days, retry: () => retry.value++ }
+  const tanks = computed(() => achievementTankIndex(result.value.rows.map(row => row.rowKey)))
+
+  return { statistics, tanks, days, retry: () => retry.value++ }
 }

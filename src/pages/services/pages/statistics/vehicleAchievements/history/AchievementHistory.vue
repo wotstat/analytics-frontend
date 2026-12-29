@@ -73,6 +73,7 @@
 
     <template #tooltip="{ ctx }">
       <TimeSeriesTooltip v-if="compact"
+        data-nosnippet
         :ctx
         :sources="tooltipLines"
         :format-value="value => formatSlotValue(ctx.hit.datum.slot, value)"
@@ -85,6 +86,7 @@
         </template>
       </TimeSeriesTooltip>
       <AchievementCompareTooltip v-else
+        data-nosnippet
         :ctx
         :sources="groupLegend.enabled.value"
         :metrics="tooltipMetrics"

@@ -33,6 +33,7 @@
       <Transition name="values">
         <span v-if="highlighted === marker.metric"
           class="values mt-font"
+          data-nosnippet
           :style="{
             '--left': -marker.x + 'px',
             '--right': scale.width - marker.x + 'px',

@@ -38,13 +38,14 @@
     </div>
 
     <ComposableTable
-      v-model:expanded-rows="expandedRows"
+      :expanded-rows
       class="achievement-stats"
       :columns
       :rows="status === success ? displayedVehicles : []"
-      :row-key="vehicle => vehicle.rowKey"
+      :row-key="tankSlug"
       :sort="sorting.sortOrders.value"
       :loading="status === loading"
+      @update:expanded-rows="setExpandedRows"
       @sort="onSort"
       @cell-click="onCellClick">
       <template #header-compare>
@@ -114,10 +115,15 @@
         <VehicleType :type="tankType(row.tankType)" class="vehicle-type" />
       </template>
       <template #cell-name="{ row }">
-        <VehicleNameCell
-          :vehicle="row"
-          :search
-          :show-image="showImage" />
+        <a
+          class="tank-link"
+          :href="achievementPath(kind, row.region, tankSlug(row))"
+          @click="onLinkClick">
+          <VehicleNameCell
+            :vehicle="row"
+            :search
+            :show-image="showImage" />
+        </a>
       </template>
       <template #cell-intervals="{ row }">
         <AchievementInterval
@@ -133,7 +139,10 @@
         <span v-if="showValueBars && column.metric && Number.isFinite(row[column.metric])"
           class="value-bar"
           :style="valueBarStyle(row, column.metric)"></span>
-        <span class="metric-content" :class="{ 'with-bar': showValueBars }">
+        <span
+          class="metric-content"
+          :class="{ 'with-bar': showValueBars }"
+          data-nosnippet>
           <span class="metric-value">{{ value ?? '—' }}</span>
           <AchievementDelta v-if="column.metric && deltaPeriod !== 'none'"
             class="metric-delta"
@@ -173,10 +182,10 @@
           :retry="() => emit('retry')" />
       </template>
       <template #footer>
-        <button v-if="status === success && displayedVehicles.length < filteredVehicles.length"
+        <button v-if="status === success && displayedVehicles.length < orderedVehicles.length"
           class="show-more text-button"
           @click="displayLimit += PAGE_SIZE">
-          Показать ещё {{ Math.min(PAGE_SIZE, filteredVehicles.length - displayLimit) }}
+          Показать ещё {{ Math.min(PAGE_SIZE, orderedVehicles.length - displayLimit) }}
         </button>
       </template>
     </ComposableTable>
@@ -225,7 +234,8 @@ import AchievementHistory from './history/AchievementHistory.vue'
 import AchievementDelta from './AchievementDelta.vue'
 import AchievementInterval from './intervals/AchievementInterval.vue'
 import { intervalScale } from './utils/intervalScale'
-import { useAchievementTableRows } from './utils/useAchievementTableRows'
+import { pinAchievementTank, useAchievementTableRows } from './utils/useAchievementTableRows'
+import { achievementPath, type AchievementTankIndex } from './utils/achievementLinks'
 import type { AchievementDays } from './utils/achievementDays'
 import { deltaOptions } from './utils/achievementDeltaOptions'
 import {
@@ -236,6 +246,7 @@ import {
 const props = defineProps<{
   kind: AchievementKind
   vehicles: AchievementStatisticsRow[]
+  tanks: AchievementTankIndex
   status: Status
   filters: VehicleFilters
   days: AchievementDays | undefined
@@ -247,6 +258,7 @@ const emit = defineEmits<{
   compareAll: [candidates: readonly ComparisonCandidate[]]
   retry: []
 }>()
+const tank = defineModel<string>('tank', { required: true })
 const view = defineModel<AchievementView>('view', { required: true })
 const search = defineModel<string>('search', { required: true })
 const localFilters = defineModel<LocalVehicleFilters>('localFilters', { required: true })
@@ -266,9 +278,13 @@ const compactDeltaLabels: Record<AchievementDeltaSelection, string> = {
 
 const PAGE_SIZE = 50
 const displayLimit = ref(PAGE_SIZE)
-const expandedRows = ref<ComposableTableKey[]>([])
 const historyStep = ref<HistoryStep>('day')
 const averageWindow = ref<HistoryAverageWindow>(null)
+
+const expandedRows = ref<ComposableTableKey[]>([])
+const pinnedSlug = ref('')
+const pinnedTag = computed(() => props.tanks.bySlug.get(pinnedSlug.value))
+let scrollPending = false
 
 const { showValueBars: valueBarsEnabled, extendedPalette, pinCompared } = useTablePreferences()
 const intervals = computed(() => view.value === 'intervals')
@@ -320,7 +336,7 @@ const columns = computed<AchievementColumn[]>(() => {
   if (showExpand.value) columns.push(vehicleColumns.expand)
   if (showMetadata.value) columns.push(vehicleColumns.tankLevel, vehicleColumns.tankType)
 
-  const name: AchievementColumn = vehicleNameColumn(width.value)
+  const name: AchievementColumn = { ...vehicleNameColumn(width.value), interactive: false }
   if (width.value < 440) name.width = Math.max(100, width.value * 0.28)
   columns.push(name)
 
@@ -356,19 +372,23 @@ const filteredVehicles = computed(() => {
   }
   return [...compared, ...remaining]
 })
-const displayedVehicles = computed(() => filteredVehicles.value.slice(0, displayLimit.value))
+
+const orderedVehicles = computed(() => pinAchievementTank(filteredVehicles.value, props.vehicles, pinnedTag.value))
+const displayedVehicles = computed(() => orderedVehicles.value.slice(0, displayLimit.value))
 
 const scale = computed(() => {
   const minTickSpacing = compactPlot.value ? 38 : 60
-  return intervalScale(filteredVehicles.value, intervalMetrics.value, axisWidth.value, previousValue, minTickSpacing)
+  return intervalScale(orderedVehicles.value, intervalMetrics.value, axisWidth.value, previousValue, minTickSpacing)
 })
 
 const emptyMessage = computed(() => {
   if (isErrorStatus(props.status)) return 'Не удалось загрузить планки техники'
   return props.vehicles.length ? 'Танки не найдены' : 'В выбранном регионе пока нет данных'
 })
-const valueBarStyle = useMetricValueBars(filteredVehicles, slots, (vehicle, metric) => vehicle[metric],
+
+const valueBarStyle = useMetricValueBars(orderedVehicles, slots, (vehicle, metric) => vehicle[metric],
   { enabled: showValueBars, extendedPalette })
+
 const comparisonCandidates = computed<ComparisonCandidate[]>(() => filteredVehicles.value
   .filter(vehicle => !isCompared(vehicle))
   .map(vehicle => ({ vehicle, selection: selectionFor(vehicle) })))
@@ -404,16 +424,47 @@ function onSort(key: ColumnKey, event: MouseEvent) {
   sorting.toggle(key, event.altKey)
 }
 
+function tankSlug(row: AchievementStatisticsRow) {
+  return props.tanks.byTag.get(row.rowKey)!
+}
+
+function onLinkClick(event: MouseEvent) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)
+    return event.stopPropagation()
+  event.preventDefault()
+}
+
+function setExpandedRows(keys: ComposableTableKey[]) {
+  if (props.status !== success) return
+  expandedRows.value = keys
+  if (!keys.includes(pinnedSlug.value)) pinnedSlug.value = ''
+  tank.value = String(keys.at(-1) ?? '')
+}
+
 function onCellClick({ rowKey, column }: ComposableTableCellEvent<VehicleStatisticsRow, AchievementColumn>) {
   if (column.key === 'compare') return
-
-  if (expandedRows.value.includes(rowKey)) {
-    expandedRows.value = expandedRows.value.filter(key => key !== rowKey)
-    return
-  }
-
-  expandedRows.value = [...expandedRows.value, rowKey]
+  const keys = expandedRows.value
+  if (keys.includes(rowKey)) return setExpandedRows(keys.filter(key => key !== rowKey))
+  setExpandedRows([...keys, rowKey])
 }
+
+// Запись последней раскрытой строки в URL не должна закреплять её при обычном клике.
+watch(tank, slug => {
+  if (slug === (expandedRows.value.at(-1) ?? '')) return
+  scrollPending = Boolean(slug)
+  pinnedSlug.value = slug
+  expandedRows.value = slug ? [slug] : []
+}, { immediate: true })
+
+watch(pinnedTag, (tag, _, onCleanup) => {
+  if (!tag || !scrollPending) return
+
+  const frame = requestAnimationFrame(() => {
+    table.value?.querySelector('.achievement-stats')?.scrollIntoView()
+    scrollPending = false
+  })
+  onCleanup(() => cancelAnimationFrame(frame))
+}, { flush: 'post' })
 
 watch(availableNations, available => {
   const nations = localFilters.value.nations.filter(nation => available.includes(nation))
@@ -495,6 +546,14 @@ watch([search, localFilters, () => props.vehicles], () => displayLimit.value = P
 
   .achievement-stats {
     --composable-table-cell-padding: 0 3px;
+    scroll-margin-top: var(--composable-table-sticky-top);
+
+    .tank-link {
+      display: block;
+      height: 100%;
+      align-content: center;
+      color: inherit;
+    }
 
     :deep(.composable-table-cell.interactive:hover) {
       background: none;

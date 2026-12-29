@@ -1,24 +1,15 @@
 import { defineMetaDefinition, everyDays } from '@/meta/utils'
-import { statisticsMetaCatalog, type StatisticsMetaCatalog } from '../../shared/meta/utils/catalog'
-import { selectionLabels } from '../../vehicles/meta/utils/selectionLabels'
-import { summarize } from '../../shared/meta/utils/text'
-import { vehicleLabel, vehicleMetaTitle } from '../../vehicles/meta/utils/tags'
-import { achievementLabel } from '../utils/achievementSeries'
-import { achievementViewLabels, type AchievementKind } from '../utils/achievements'
+import type { ContextValues } from '@/meta/context/utils/types'
+import { statisticsMetaCatalog } from '../../shared/meta/utils/catalog'
+import type { AchievementKind } from '../utils/achievements'
 import AchievementTableMetaCard from './AchievementTableMetaCard.vue'
 import AchievementCompareMetaCard from './compare/AchievementCompareMetaCard.vue'
-import { readAchievementCompareParams, readAchievementTableParams } from './utils/params'
+import { achievementTankCatalog } from './utils/catalog'
+import { achievementCopy, achievementMetaTags } from './utils/tags'
 
-const copy = {
-  marks: {
-    heading: 'Отметки на стволах',
-    description: 'Планки суммарного урона для первой, второй, третьей отметок и 100%.',
-  },
-  mastery: {
-    heading: 'Знаки классности',
-    description: 'Планки чистого опыта для III, II, I степени и знака «Мастер».',
-  },
-}
+const contexts = { statisticsMetaCatalog, achievementTankCatalog }
+const meta = (kind: AchievementKind) => (url: URL, context: ContextValues<typeof contexts>) =>
+  achievementMetaTags(kind, url, context.achievementTankCatalog, context.statisticsMetaCatalog)
 
 const cache = { htmlSeconds: 10, imageSeconds: 3600 }
 const revisionKey = () => everyDays(1)
@@ -29,7 +20,7 @@ function matches(url: URL, kind: AchievementKind) {
 }
 
 function tableDefinition(kind: AchievementKind) {
-  const { heading, description } = copy[kind]
+  const { heading, description } = achievementCopy[kind]
   return {
     id: `vehicle-${kind}`,
     name: `Техника/${heading}`,
@@ -38,31 +29,22 @@ function tableDefinition(kind: AchievementKind) {
     props: { kind, heading },
     match: (url: URL) => matches(url, kind),
     summary: description,
+    contexts,
+    meta: meta(kind),
     cache,
     revisionKey,
     examples: [
       { name: 'Интервалы · RU', url: `https://wotstat.info/services/${kind}` },
+      { name: 'ИС-7 · RU', url: `https://wotstat.info/services/${kind}?tank=is-7` },
       { name: 'Таблица · RU', url: `https://wotstat.info/services/${kind}?view=table` },
       { name: 'EU · тяжёлые танки X уровня', url: `https://wotstat.info/session/${kind}?region=EU&level=10&type=HT` },
       { name: 'По приросту за неделю', url: `https://wotstat.info/services/${kind}?delta=week&delta-sort=1` },
     ],
-    meta: (url: URL) => {
-      const { region, filters, view } = readAchievementTableParams(kind, url)
-      const details = selectionLabels(filters)
-      if (filters.search) details.push(`Поиск: «${filters.search.slice(0, 60)}»`)
-
-      const subject = [heading, region, ...details].join(' · ')
-      return {
-        title: vehicleMetaTitle(heading, region, details.join(' · ')),
-        description,
-        imageAlt: `${achievementViewLabels[view]} планок: ${subject}`,
-      }
-    },
   }
 }
 
 function compareDefinition(kind: AchievementKind) {
-  const { heading } = copy[kind]
+  const { heading } = achievementCopy[kind]
   const base = `https://wotstat.info/services/${kind}`
   const metric = kind === 'marks' ? 'marks-p95' : 'mastery-p99'
 
@@ -73,7 +55,8 @@ function compareDefinition(kind: AchievementKind) {
     component: AchievementCompareMetaCard,
     props: { kind, heading },
     match: (url: URL) => matches(url, kind) && Boolean(url.searchParams.get('compare')?.trim()),
-    contexts: { statisticsMetaCatalog },
+    contexts,
+    meta: meta(kind),
     cache,
     revisionKey,
     summary: 'Динамика выбранных планок по танкам и регионам.',
@@ -86,25 +69,6 @@ function compareDefinition(kind: AchievementKind) {
       { name: 'Двенадцать танков', url: `${base}?compare=11KSRwniuzEfXKZHn9xyWB6TGJCfBBmDYv8gNZkpidMMl` },
       { name: 'ИС-7 · RU и EU · по неделям', url: `${base}?compare=I6lztDPPLRlKi2EFqmqVPtLaZL4ZGpVq7IO&step=week` },
     ],
-    meta: (url: URL, { statisticsMetaCatalog: catalog }: { statisticsMetaCatalog?: StatisticsMetaCatalog }) => {
-      const { sources, region, metrics } = readAchievementCompareParams(kind, url)
-      const names = sources.flatMap(({ target, filters }) => {
-        if (!('tank' in target)) return []
-        const name = vehicleLabel(target.tank, filters, catalog)
-        return name ? [name] : []
-      })
-
-      let details = 'Сравнение'
-      if (names.length && names.length === sources.length) details = summarize([...new Set(names)])
-      const labels = metrics.map(achievementLabel).join(', ')
-      const metricSuffix = labels ? `: ${labels}` : ''
-
-      return {
-        title: vehicleMetaTitle(heading, details, region),
-        description: `Динамика планок по выбранным танкам${metricSuffix}.`,
-        imageAlt: `График: ${[heading, details, region].join(' · ')}`,
-      }
-    },
   }
 }
 

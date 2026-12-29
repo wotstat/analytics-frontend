@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "composite": true,
+    "noEmit": true,
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -12,9 +12,7 @@
     ],
     "types": [
       "bun"
-    ],
-    "outDir": "node_modules/.cache/build-types",
-    "tsBuildInfoFile": "node_modules/.cache/build.tsbuildinfo"
+    ]
   },
   "include": [
     "vite.config.ts",

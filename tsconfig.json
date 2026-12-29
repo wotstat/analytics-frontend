@@ -34,10 +34,5 @@
   ],
   "vueCompilerOptions": {
     "checkUnknownDirectives": true
-  },
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    }
-  ]
+  }
 }

@@ -78,9 +78,10 @@ jobs:
             --cache-control "public, max-age=300" \
             --endpoint-url=https://storage.yandexcloud.net/
 
-          aws s3 cp \
-            s3://wotstat.info/sitemap.xml s3://wotstat.info/sitemap.xml \
+          aws s3 cp ./dist/ s3://wotstat.info/ \
+            --recursive --exclude "*" --include "sitemap*.xml" \
             --content-type "text/xml; charset=utf-8" \
+            --cache-control "public, max-age=300" \
             --endpoint-url=https://storage.yandexcloud.net/
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}

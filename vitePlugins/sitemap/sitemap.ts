@@ -1,65 +1,65 @@
-import { readFile } from 'node:fs/promises'
+import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
-import ts from 'typescript'
-import type { Plugin } from 'vite'
-import { loadWidgetPaths } from './widgetPaths.ts'
+import { normalizePath, type Plugin } from 'vite'
+import { clientRoutesSource, readRoutes, type SitemapRoute } from './readRoutes.ts'
+import type { SitemapContext, SitemapOptions } from './types.ts'
 
-const unwrapExpression = (expression: ts.Expression): ts.Expression => {
-  while (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)
-    || ts.isTypeAssertionExpression(expression) || ts.isSatisfiesExpression(expression)) {
-    expression = expression.expression
-  }
-  return expression
+export type { SitemapContext, SitemapGenerator, SitemapOptions } from './types.ts'
+
+function sitemapFile(name = 'main') {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || name === 'google')
+    throw new Error(`Sitemap: invalid file name "${name}"`)
+  return `sitemap-${name}.xml`
 }
 
-const getProperty = (object: ts.Expression | undefined, name: string) => {
-  if (!object || !ts.isObjectLiteralExpression(object)) return
-  for (const property of object.properties) {
-    if (ts.isPropertyAssignment(property)
-      && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
-      && property.name.text === name) return property.initializer
-  }
+function routePath(parent: string, path: string) {
+  if (path.startsWith('/')) return path
+  return `${parent.replace(/\/$/, '')}/${path}`
 }
 
-const getSitemapChildren = (meta: ts.Expression | undefined) => {
-  const expression = getProperty(meta, 'sitemapChildren')
-  if (!expression) return []
-
-  const children = unwrapExpression(expression)
-  if (!ts.isArrayLiteralExpression(children)) throw new Error('Sitemap: sitemapChildren must be a literal array')
-
-  return children.elements.map(child => {
-    if (!ts.isStringLiteralLike(child) || !child.text || child.text.startsWith('/'))
-      throw new Error('Sitemap: sitemapChildren must contain relative path literals')
-    return child.text.replace(/\/+$/, '')
-  })
+function sitemapBase(path: string) {
+  const base = path.replace(/\/:[a-zA-Z0-9_]+[?*](?=\/|$)/g, '')
+  return base.replace(/\/+$/, '') || '/'
 }
 
-const collectPaths = (expression: ts.Expression, paths: Set<string>, parent = '') => {
-  const routes = unwrapExpression(expression)
-  if (!ts.isArrayLiteralExpression(routes)) throw new Error('Sitemap: routes and children must be literal arrays')
+async function collectPaths(routes: readonly SitemapRoute[], context: SitemapContext) {
+  const main = new Set<string>()
+  const files = new Map([[sitemapFile(), main]])
+  const pending: Promise<{ urls: Set<string>, paths: string[] }>[] = []
 
-  for (const entry of routes.elements) {
-    const route = unwrapExpression(entry)
-    if (!ts.isObjectLiteralExpression(route)) throw new Error('Sitemap: routes must be literal objects')
+  function addExtraPaths(base: string, sitemap: SitemapOptions) {
+    const file = sitemapFile(sitemap.file)
+    const urls = files.get(file) ?? new Set<string>()
+    files.set(file, urls)
 
-    const meta = getProperty(route, 'meta')
-    if (getProperty(meta, 'sitemap')?.kind === ts.SyntaxKind.FalseKeyword) continue
-
-    const path = getProperty(route, 'path')
-    if (!path || !ts.isStringLiteralLike(path)) throw new Error('Sitemap: route path must be a string literal')
-
-    const fullPath = path.text.startsWith('/') ? path.text : `${parent.replace(/\/$/, '')}/${path.text}`
-    // Optional parameters have a concrete URL with no value, e.g. /widgets/:widget* → /widgets.
-    const staticPath = fullPath.replace(/\/:[a-zA-Z0-9_]+[?*](?=\/|$)/g, '').replace(/\/+$/, '')
-    if (!/[:*()]/.test(staticPath) && !getProperty(route, 'redirect')) {
-      paths.add(staticPath || '/')
-      for (const child of getSitemapChildren(meta)) paths.add(`${staticPath}/${child}`)
+    for (const child of sitemap.children ?? []) {
+      if (!child || child.startsWith('/')) throw new Error(`Sitemap: invalid child "${child}" for ${base}`)
+      urls.add(routePath(base, child.replace(/\/+$/, '')))
     }
 
-    const children = getProperty(route, 'children')
-    if (children) collectPaths(children, paths, fullPath)
+    if (!sitemap.generate) return
+    pending.push(sitemap.generate(context, base).then(paths => ({ urls, paths })))
   }
+
+  function visit(route: SitemapRoute, parent: string) {
+    const sitemap = route.meta?.sitemap
+    if (sitemap === false) return
+
+    const path = routePath(parent, route.path)
+    const base = sitemapBase(path)
+    if (!route.redirect && !/[:*()]/.test(base)) main.add(base)
+    if (sitemap) addExtraPaths(base, sitemap)
+
+    for (const child of route.children ?? []) visit(child, path)
+  }
+
+  for (const route of routes) visit(route, '')
+
+  for (const { urls, paths } of await Promise.all(pending)) {
+    for (const path of paths) urls.add(path)
+  }
+
+  return files
 }
 
 const escapeXml = (value: string) => value
@@ -69,36 +69,50 @@ const escapeXml = (value: string) => value
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&apos;')
 
-export const sitemapPlugin = (projectRoot: string, origin: string): Plugin => ({
-  name: 'sitemap',
-  apply: 'build',
-  async buildStart() {
-    const file = resolve(projectRoot, 'src/routes.ts')
-    this.addWatchFile(file)
+function sitemapXml(origin: string, paths: Iterable<string>, root: 'urlset' | 'sitemapindex') {
+  const item = root === 'urlset' ? 'url' : 'sitemap'
+  const entries = Array.from(paths, path => {
+    const url = escapeXml(new URL(path, origin).href)
+    return `  <${item}>\n    <loc>${url}</loc>\n  </${item}>`
+  })
 
-    const ast = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
-    const declaration = ast.statements
-      .flatMap(statement => ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : [])
-      .find(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === 'routes')
-    if (!declaration?.initializer) throw new Error('Sitemap: routes array not found in src/routes.ts')
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + `<${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
+    + entries.join('\n') + `\n</${root}>\n`
+}
 
-    const paths = new Set<string>()
-    collectPaths(declaration.initializer, paths)
+export const sitemapPlugin = (projectRoot: string, origin: string): Plugin => {
+  const routesFile = normalizePath(realpathSync(resolve(projectRoot, 'src/routes.ts')))
 
-    if (paths.has('/widgets')) {
-      for (const path of await loadWidgetPaths()) paths.add(path)
-    }
+  return {
+    name: 'sitemap',
+    enforce: 'pre',
+    applyToEnvironment: environment => environment.config.consumer === 'client',
 
-    const urls = [...paths].map(path => {
-      const url = escapeXml(new URL(path, origin).href)
-      return `  <url>\n    <loc>${url}</loc>\n  </url>`
-    })
+    transform: (source, id) => {
+      if (id !== routesFile) return
+      return clientRoutesSource(routesFile, source)
+    },
 
-    const source = '<?xml version="1.0" encoding="UTF-8"?>\n'
-      + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-      + urls.join('\n') + '\n</urlset>\n'
+    async buildStart() {
+      const { config } = this.environment
+      if (config.command !== 'build') return
 
-    for (const fileName of ['sitemap.xml', 'sitemap-google.xml'])
-      this.emitFile({ type: 'asset', fileName, source })
-  },
-})
+      const { routes, dependencies } = await readRoutes(routesFile, config)
+      for (const file of dependencies) this.addWatchFile(file)
+
+      const files = await collectPaths(routes, { origin })
+      const names = [...files.keys()].sort()
+
+      for (const fileName of names) {
+        const urls = files.get(fileName)
+        if (!urls?.size) throw new Error(`Sitemap: no URLs for ${fileName}`)
+        this.emitFile({ type: 'asset', fileName, source: sitemapXml(origin, urls, 'urlset') })
+      }
+
+      const source = sitemapXml(origin, names, 'sitemapindex')
+      for (const fileName of ['sitemap.xml', 'sitemap-google.xml'])
+        this.emitFile({ type: 'asset', fileName, source })
+    },
+  }
+}

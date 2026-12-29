@@ -11,6 +11,7 @@ export type MetaFormat = keyof typeof formats
 export type MetaTags = {
   title: string
   description?: string
+  canonical?: string
   keywords?: string
   imageAlt?: string
 }

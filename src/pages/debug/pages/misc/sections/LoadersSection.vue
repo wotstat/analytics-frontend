@@ -36,7 +36,7 @@
       <span class="debug-label">PageLoader — как его показывает роутер при ленивой загрузке страницы</span>
 
       <p class="debug-hint">
-        Тот же вызов, что и в src/routes.ts: defineAsyncComponent с loadingComponent — PageLoader, delay — 200 мс,
+        Как и в src/pages/shared/asyncPage.ts, используем defineAsyncComponent с PageLoader, delay — 200 мс,
         suspensible — true. Первые 200 мс после начала загрузки ничего не показывается вообще — защита от мигания на
         быстрых чанках, — а уже потом появляется PageLoader.
       </p>

@@ -20,11 +20,13 @@
   <AchievementTable
     :kind
     :vehicles="statistics.data"
+    :tanks
     :status="statistics.status"
     :filters
     :days
     :compared-keys="comparison.comparedKeys.value"
     :comparison-count="comparison.sources.value.length"
+    v-model:tank="tank"
     v-model:view="view"
     v-model:search="search"
     v-model:local-filters="localFilters"
@@ -55,17 +57,19 @@ import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
 import AchievementHistory from '../history/AchievementHistory.vue'
 import AchievementTable from '../AchievementTable.vue'
 import { achievementSampleDays, type AchievementKind } from '../utils/achievements'
-import { useAchievementQueryStorage } from './useAchievementQueryStorage'
 import { useAchievementStatistics } from '../utils/useAchievementStatistics'
+import { useAchievementQueryStorage } from './useAchievementQueryStorage'
+import { useAchievementPageMeta } from './useAchievementPageMeta'
 
 const props = defineProps<{ kind: AchievementKind }>()
 const {
-  region, localFilters, filters,
+  region, tank, localFilters, filters,
   view, search, sort, deltaPeriod, sortByDelta,
   comparison, metrics, step, averageWindow, annotations,
 } = useAchievementQueryStorage(props.kind)
-const { statistics, days, retry } = useAchievementStatistics(props.kind, region)
+const { statistics, tanks, days, retry } = useAchievementStatistics(props.kind, region)
 
+useAchievementPageMeta(props.kind, tanks, () => statistics.value.status)
 useBackground(DarkPageBackground, { backgroundKey: 'services-vehicles' })
 </script>
 

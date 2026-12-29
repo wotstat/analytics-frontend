@@ -1,7 +1,8 @@
 import type { Slot } from '../../vehicles/metrics/catalog/vehicleMetrics'
 import type { VehicleStatistics } from '../../vehicles/shared/types'
+import { achievementLatestTables, type AchievementKind } from './achievementLinks'
 
-export type AchievementKind = 'marks' | 'mastery'
+export type { AchievementKind } from './achievementLinks'
 export const achievementSampleDays = 30
 
 export const achievementViews = ['table', 'intervals'] as const
@@ -30,13 +31,13 @@ type AchievementDefinition = {
 
 export const achievements: Record<AchievementKind, AchievementDefinition> = {
   marks: {
-    latestTable: 'MoeInfoLatest',
+    latestTable: achievementLatestTables.marks,
     historyTable: 'MoeInfo',
     slots: ['marks_p100', 'marks_p95', 'marks_p85', 'marks_p65'],
     defaultSortSlot: 'marks_p95',
   },
   mastery: {
-    latestTable: 'MasteryInfoLatest',
+    latestTable: achievementLatestTables.mastery,
     historyTable: 'MasteryInfo',
     slots: ['mastery_p99', 'mastery_p95', 'mastery_p80', 'mastery_p50'],
     defaultSortSlot: 'mastery_p99',

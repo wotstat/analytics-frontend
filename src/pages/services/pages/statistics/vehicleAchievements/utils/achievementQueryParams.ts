@@ -1,5 +1,5 @@
 import { defineParams, type QueryParam } from '@/shared/uiKit/queryStorage/queryStorageTypes'
-import { arrayParam, booleanParam, oneOfParam, setParam } from '@/shared/uiKit/queryStorage/params'
+import { arrayParam, booleanParam, oneOfParam, setParam, stringParam } from '@/shared/uiKit/queryStorage/params'
 import { firstQueryRegion, regionQueryParam } from '@/shared/game/domain/region/regionQueryParam'
 import { queryRegions } from '@/shared/game/domain/region/regions'
 import type { VehicleFilters, VehicleRegion } from '../../vehicles/filters/types'
@@ -57,6 +57,7 @@ export function createAchievementQueryParams(kind: AchievementKind, serialize?: 
   const comparisonContext = { compare: compareParam }
 
   return defineParams({
+    tank: stringParam('', { key: `${key}.tank`, priority: 170, history: 'replace', debounce: 0 }),
     regions: regionQueryParam,
     view: viewParam,
     ...vehicleListFilterParams,
