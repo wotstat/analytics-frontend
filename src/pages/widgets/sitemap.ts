@@ -1,6 +1,6 @@
 import type { SitemapGenerator } from '../../../vitePlugins/sitemap/types.ts'
 
-export const loadWidgetPaths: SitemapGenerator = async (_context, path) => {
+export const loadWidgetPaths: SitemapGenerator = async () => {
   const response = await fetch('https://widgets.wotstat.info/widget-catalog.json', {
     signal: AbortSignal.timeout(8_000),
   })
@@ -15,7 +15,7 @@ export const loadWidgetPaths: SitemapGenerator = async (_context, path) => {
     if (typeof route !== 'string' || !/^\/[a-z0-9/-]+$/.test(route))
       throw new Error('Sitemap: invalid widget catalog route')
 
-    paths.push(path + route.replace(/\/+$/, ''))
+    paths.push(route.slice(1))
   }
 
   return paths.sort()

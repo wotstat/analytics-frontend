@@ -22,23 +22,29 @@ function sitemapBase(path: string) {
   return base.replace(/\/+$/, '') || '/'
 }
 
+function addChildren(base: string, urls: Set<string>, children: readonly string[]) {
+  for (const child of children) {
+    if (!child || child.startsWith('/') || URL.canParse(child))
+      throw new Error(`Sitemap: expected a relative path for ${base}, got "${child}"`)
+
+    const path = child.startsWith('?') ? base + child : routePath(base, child)
+    urls.add(path.includes('?') ? path : path.replace(/\/+$/, ''))
+  }
+}
+
 async function collectPaths(routes: readonly SitemapRoute[], context: SitemapContext) {
   const main = new Set<string>()
   const files = new Map([[sitemapFile(), main]])
-  const pending: Promise<{ urls: Set<string>, paths: string[] }>[] = []
+  const pending: Promise<{ base: string, urls: Set<string>, children: readonly string[] }>[] = []
 
   function addExtraPaths(base: string, sitemap: SitemapOptions) {
     const file = sitemapFile(sitemap.file)
     const urls = files.get(file) ?? new Set<string>()
     files.set(file, urls)
 
-    for (const child of sitemap.children ?? []) {
-      if (!child || child.startsWith('/')) throw new Error(`Sitemap: invalid child "${child}" for ${base}`)
-      urls.add(routePath(base, child.replace(/\/+$/, '')))
-    }
-
+    if (sitemap.children) addChildren(base, urls, sitemap.children)
     if (!sitemap.generate) return
-    pending.push(sitemap.generate(context, base).then(paths => ({ urls, paths })))
+    pending.push(sitemap.generate(context).then(children => ({ base, urls, children })))
   }
 
   function visit(route: SitemapRoute, parent: string) {
@@ -55,9 +61,7 @@ async function collectPaths(routes: readonly SitemapRoute[], context: SitemapCon
 
   for (const route of routes) visit(route, '')
 
-  for (const { urls, paths } of await Promise.all(pending)) {
-    for (const path of paths) urls.add(path)
-  }
+  for (const { base, urls, children } of await Promise.all(pending)) addChildren(base, urls, children)
 
   return files
 }

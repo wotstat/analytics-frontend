@@ -29,7 +29,7 @@ function tankGroups(context: SitemapContext) {
   return snapshot
 }
 
-export const achievementPaths = (kind: AchievementKind): SitemapGenerator => async (context, path) => {
+export const achievementPaths = (kind: AchievementKind): SitemapGenerator => async context => {
   const paths: string[] = []
   for (const { kind: groupKind, region, tags } of await tankGroups(context)) {
     if (groupKind !== kind || !regions.some(live => live === region)) continue
@@ -37,7 +37,7 @@ export const achievementPaths = (kind: AchievementKind): SitemapGenerator => asy
     const { bySlug } = achievementTankIndex(tags)
     if (bySlug.size !== tags.length) throw new Error(`Sitemap: duplicate tank URLs for ${kind} in ${region}`)
 
-    for (const slug of bySlug.keys()) paths.push(path + achievementQueryString(region, slug))
+    for (const slug of bySlug.keys()) paths.push(achievementQueryString(region, slug))
   }
 
   if (!paths.length) throw new Error(`Sitemap: no tank URLs for ${kind}`)
