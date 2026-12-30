@@ -17,21 +17,14 @@ export const achievementTankGroupsQuery = Object.entries(achievementLatestTables
   group by region
 `).join(' union all ')
 
-function slugPart(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-}
-
 export function achievementTankIndex(tags: string[]) {
-  const groups = Map.groupBy(tags, tag => slugPart(tag.replace(/^[^:]+:[a-z]+\d+_/i, '')))
   const byTag = new Map<string, string>()
   const bySlug = new Map<string, string>()
 
-  for (const [name, group] of groups) {
-    for (const tag of group) {
-      const slug = group.length === 1 && name ? name : slugPart(tag)
-      byTag.set(tag, slug)
-      bySlug.set(slug, tag)
-    }
+  for (const tag of tags) {
+    const slug = tag.slice(tag.indexOf(':') + 1)
+    byTag.set(tag, slug)
+    bySlug.set(slug, tag)
   }
 
   return { byTag, bySlug }

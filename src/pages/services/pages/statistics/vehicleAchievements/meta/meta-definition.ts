@@ -40,7 +40,7 @@ function overviewDefinition(kind: AchievementKind) {
     revisionKey,
     examples: [
       { name: 'Интервалы · RU', url: `https://wotstat.info/services/${kind}` },
-      { name: 'ИС-7 · RU', url: `https://wotstat.info/services/${kind}?tank=is-7` },
+      { name: 'ИС-7 · RU', url: `https://wotstat.info/services/${kind}?tank=R45_IS-7` },
       { name: 'Таблица · RU', url: `https://wotstat.info/services/${kind}?view=table` },
       { name: 'EU · тяжёлые танки X уровня', url: `https://wotstat.info/session/${kind}?region=EU&level=10&type=HT` },
       { name: 'По приросту за неделю', url: `https://wotstat.info/services/${kind}?delta=week&delta-sort=1` },
