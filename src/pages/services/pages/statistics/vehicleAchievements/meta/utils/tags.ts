@@ -72,11 +72,10 @@ export function achievementMetaTags(
   tanks?: AchievementTankLookup,
   catalog?: StatisticsMetaCatalog,
 ): MetaTags {
-  const { region, tank, filters, view } = readAchievementTableParams(kind, url)
-  const tag = tank && tanks?.(kind, region)?.bySlug.get(tank)
-  const name = tag && catalog?.vehicleNames.get(tag)?.trim()
+  const { region, tank, tankTag, filters, view } = readAchievementTableParams(kind, url, tanks)
+  const name = tankTag && catalog?.vehicleNames.get(tankTag)?.trim()
 
-  const path = achievementPath(kind, region, tag ? tank : undefined)
+  const path = achievementPath(kind, region, tankTag ? tank : undefined)
   const canonical = new URL(path, 'https://wotstat.info').href
   const personal = tankTags(kind, name, region)
 
@@ -87,7 +86,7 @@ export function achievementMetaTags(
   if (filters.search) details.push(`Поиск: «${filters.search.slice(0, 60)}»`)
 
   const { heading, description } = achievementCopy[kind]
-  const subject = [heading, region, name, ...details].filter(Boolean).join(' · ')
+  const subject = [heading, region, ...details].filter(Boolean).join(' · ')
   const edition = gameLabel(region)
 
   return {
@@ -95,6 +94,8 @@ export function achievementMetaTags(
     description: `${description} Актуальные данные и история изменений для игры ${edition}.`,
     ...personal,
     canonical,
-    imageAlt: `${achievementViewLabels[view]} планок: ${subject}`,
+    imageAlt: tankTag
+      ? `График: ${[heading, name, region].filter(Boolean).join(' · ')}`
+      : `${achievementViewLabels[view]} планок: ${subject}`,
   }
 }

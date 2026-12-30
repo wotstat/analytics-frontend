@@ -66,7 +66,7 @@ import { vehicleName } from '../../vehicles/shared/vehicleName'
 import { formatMetaSlotValue } from '../../vehicles/meta/utils/format'
 import { useStatisticsMetaReady } from '../../shared/meta/utils/useStatisticsMetaReady'
 import { useAchievementStatistics } from '../utils/useAchievementStatistics'
-import { pinAchievementTank, useAchievementTableRows } from '../utils/useAchievementTableRows'
+import { useAchievementTableRows } from '../utils/useAchievementTableRows'
 import { achievementDelta, type AchievementKind } from '../utils/achievements'
 import { deltaOptions } from '../utils/achievementDeltaOptions'
 import { intervalScale } from '../utils/intervalScale'
@@ -78,17 +78,14 @@ import { vFitText } from './utils/fitText'
 import { readAchievementTableParams } from './utils/params'
 
 const props = defineProps<{ context: RenderContext, kind: AchievementKind, heading: string }>()
-const { region, tank, filters, sort, view } = readAchievementTableParams(props.kind, new URL(props.context.url))
-const { statistics, tanks } = useAchievementStatistics(props.kind, ref(region))
+const { region, filters, sort, view } = readAchievementTableParams(props.kind, new URL(props.context.url))
+const { statistics } = useAchievementStatistics(props.kind, ref(region))
 const {
   rows, slots, activeMetric, intervalMetrics, previousValue,
 } = useAchievementTableRows(props.kind, () => statistics.value.data, ref(sort), () => filters)
 
 const intervals = view === 'intervals'
-const previewRows = computed(() => {
-  const tag = tank && tanks.value.bySlug.get(tank)
-  return pinAchievementTank(rows.value, statistics.value.data, tag).slice(0, 4)
-})
+const previewRows = computed(() => rows.value.slice(0, 4))
 const scale = computed(() => intervalScale(previewRows.value, intervalMetrics.value, 584, previousValue))
 
 const columns = slots.filter(slot => slot !== 'marks_p100')

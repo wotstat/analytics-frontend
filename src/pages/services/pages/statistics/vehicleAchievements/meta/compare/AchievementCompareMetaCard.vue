@@ -65,8 +65,13 @@ import { readAchievementCompareParams } from '../utils/params'
 import AchievementChart from './chart/AchievementChart.vue'
 import type { AchievementLine } from './chart/AchievementChart'
 
-const props = defineProps<{ context: RenderContext, kind: AchievementKind, heading: string }>()
-const params = readAchievementCompareParams(props.kind, new URL(props.context.url))
+const props = defineProps<{
+  context: RenderContext
+  kind: AchievementKind
+  heading: string
+  tankTag?: string
+}>()
+const params = readAchievementCompareParams(props.kind, new URL(props.context.url), props.tankTag)
 const { sources, regions, region, step, averageWindow } = params
 
 const count = sources.length

@@ -2,9 +2,10 @@ import { defineMetaDefinition, everyDays } from '@/meta/utils'
 import type { ContextValues } from '@/meta/context/utils/types'
 import { statisticsMetaCatalog } from '../../shared/meta/utils/catalog'
 import type { AchievementKind } from '../utils/achievements'
-import AchievementTableMetaCard from './AchievementTableMetaCard.vue'
+import AchievementMetaCard from './AchievementMetaCard.vue'
 import AchievementCompareMetaCard from './compare/AchievementCompareMetaCard.vue'
 import { achievementTankCatalog } from './utils/catalog'
+import { readAchievementTableParams } from './utils/params'
 import { achievementCopy, achievementMetaTags } from './utils/tags'
 
 const contexts = { statisticsMetaCatalog, achievementTankCatalog }
@@ -19,14 +20,17 @@ function matches(url: URL, kind: AchievementKind) {
   return path === `/services/${kind}` || path === `/session/${kind}`
 }
 
-function tableDefinition(kind: AchievementKind) {
+function overviewDefinition(kind: AchievementKind) {
   const { heading, description } = achievementCopy[kind]
   return {
     id: `vehicle-${kind}`,
     name: `Техника/${heading}`,
     priority: 10,
-    component: AchievementTableMetaCard,
-    props: { kind, heading },
+    component: AchievementMetaCard,
+    props: (url: URL, context: ContextValues<typeof contexts>) => {
+      const { tankTag } = readAchievementTableParams(kind, url, context.achievementTankCatalog)
+      return { kind, heading, tankTag: tankTag ?? null }
+    },
     match: (url: URL) => matches(url, kind),
     summary: description,
     contexts,
@@ -72,7 +76,7 @@ function compareDefinition(kind: AchievementKind) {
   }
 }
 
-export const marksMeta = defineMetaDefinition(tableDefinition('marks'))
-export const masteryMeta = defineMetaDefinition(tableDefinition('mastery'))
+export const marksMeta = defineMetaDefinition(overviewDefinition('marks'))
+export const masteryMeta = defineMetaDefinition(overviewDefinition('mastery'))
 export const marksCompareMeta = defineMetaDefinition(compareDefinition('marks'))
 export const masteryCompareMeta = defineMetaDefinition(compareDefinition('mastery'))
