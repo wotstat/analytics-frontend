@@ -5,10 +5,9 @@ import TextTooltip from './TextTooltip.vue'
 export const vTooltip = useTooltip(TextTooltip, {
   arrowSize: 7,
   offset: 7,
-  valueAdapter: (value: TextTooltipValue) => ({
-    contentProps: {
-      text: typeof value === 'string' ? value : value.text
-    },
-    tooltipProps: typeof value === 'string' ? undefined : value
-  })
+  valueAdapter: (value: TextTooltipValue) => {
+    if (typeof value === 'string') return { contentProps: { text: value } }
+    const { title, text, ...tooltipProps } = value
+    return { contentProps: { title, text }, tooltipProps }
+  }
 })

@@ -22,8 +22,11 @@ export type TooltipBindingProps = DefineTooltipProps & {
   delay?: number
 }
 
-export type TextTooltipValue = string | TooltipBindingProps & {
+export type TextTooltipProps = {
+  title?: string
   text: string
 }
+
+export type TextTooltipValue = string | TooltipBindingProps & TextTooltipProps
 
 export type TooltipModifier = 'instant' | 'interactive' | 'fixed' | 'absolute' | PlacementWithModifiers

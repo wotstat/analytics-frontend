@@ -3,7 +3,7 @@
     <span v-for="(reward, index) in items"
       :key="index"
       class="reward"
-      v-resource-tooltip:recipeReward="reward">
+      v-tooltip:recipeReward="resourceTooltip(reward)">
       <GameResource v-if="reward.hasIcon"
         class="icon"
         :kind="reward.kind"
@@ -30,7 +30,7 @@
 import { computed } from 'vue'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
-import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
+import { resourceTooltip } from '../../resources/utils/resourceTooltip'
 import type { RaidResource } from '../../utils/recipesQuery'
 
 const props = defineProps<{

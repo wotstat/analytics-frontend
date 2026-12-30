@@ -1,6 +1,6 @@
 <template>
   <DebugSection title="Значение: строка или объект" id="value-shape"
-    description="Строка — это сахар для { text }. Объект добавляет параметры поповера, delay, отдельный target и disabled. Меняй параметры и смотри, как переезжает карточка; «открыть программно» держит тултип открытым, чтобы крутить контролы, не убирая указатель."
+    description="Строка равнозначна { text }. Добавь title, чтобы показать заголовок над подписью, или очисти его для обычной подсказки. Нажми «Открыть программно», чтобы менять параметры при открытом тултипе."
     source="src/shared/uiKit/tooltip/types.ts">
 
     <div class="debug-row">
@@ -10,6 +10,11 @@
           <option value="string">строка</option>
           <option value="object">объект</option>
         </select>
+      </label>
+
+      <label v-if="mode === 'object'" class="debug-control">
+        <span class="debug-label">title</span>
+        <input type="text" v-model="title">
       </label>
 
       <label class="debug-control">
@@ -65,7 +70,7 @@
 
     <div class="debug-stage center short">
       <div class="debug-row">
-        <button class="debug-btn" ref="trigger" v-text-tooltip="value">цель с директивой</button>
+        <button class="debug-btn" ref="trigger" v-tooltip="value">цель с директивой</button>
         <div class="anchor" ref="anchor">якорь для target</div>
       </div>
     </div>
@@ -94,7 +99,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import DebugSection from '@/pages/debug/shared/DebugSection.vue'
-import { vTextTooltip } from '@/shared/ui/tooltip/textTooltip'
 import type { TextTooltipValue } from '@/shared/uiKit/tooltip/types'
 import { PlacementWithModifiers } from '@/shared/uiKit/popover/utils'
 import PlacementSelect from '@/pages/debug/shared/PlacementSelect.vue'
@@ -102,7 +106,8 @@ import { cardClasses, type CardClass } from '../shared/cardClasses'
 import { closeByPointer, openByPointer } from '../shared/pointerSimulation'
 
 const mode = ref<'string' | 'object'>('object')
-const text = ref('Подсказка из значения-объекта')
+const title = ref('Средний урон за бой')
+const text = ref('Учитываются и бои без урона')
 const placement = ref<PlacementWithModifiers | null>('top')
 const delay = ref(300)
 const offset = ref(7)
@@ -118,6 +123,7 @@ const value = computed<TextTooltipValue>(() => {
   if (mode.value === 'string') return text.value
 
   return {
+    title: title.value || undefined,
     text: text.value,
     placement: placement.value ?? undefined,
     delay: delay.value,

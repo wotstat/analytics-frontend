@@ -5,15 +5,17 @@
       ['--bar-color']: getColor(props.color).main,
       ['--bar-color-highlighted']: getColor(props.color).highlight,
     }">
-      <FloatingTooltip :ctx="tooltipCtx" :hideDelay="0" v-slot="{ ctx }"
-        :class="'mini-bar-tooltip'" v-if="props.tooltip !== false">
-        <div class="tooltip" :class="{
-          ['has-label']: props.tooltip?.label,
-          ['has-title']: props.tooltip?.title,
-        }">
-          <h4 v-if="props.tooltip?.title">{{ props.tooltip.title(ctx) }} </h4>
-          <p v-if="props.tooltip?.label">{{ props.tooltip.label(ctx) }}</p>
-          <p v-if="!props.tooltip?.title && !props.tooltip?.label">{{ ctx.hit.datum }}</p>
+      <FloatingTooltip v-if="props.tooltip !== false"
+        :ctx="tooltipCtx"
+        :hide-delay="0"
+        class="mini-bar-tooltip"
+        v-slot="{ ctx }">
+        <TextTooltip v-if="props.tooltip?.title && props.tooltip.label"
+          :title="props.tooltip.title(ctx)"
+          :text="props.tooltip.label(ctx)" />
+        <div v-else class="tooltip">
+          <h4 v-if="props.tooltip?.title">{{ props.tooltip.title(ctx) }}</h4>
+          <p v-else>{{ props.tooltip?.label?.(ctx) ?? ctx.hit.datum }}</p>
         </div>
       </FloatingTooltip>
       <UniversalChartComponent :chart="chart" />
@@ -44,6 +46,7 @@ import { InteractionController } from '@/shared/uiKit/chart/universalChart/inter
 import { ChartTooltip, TooltipCtx } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/chartTooltip/ChartTooltip.ts'
 import { BarItemHit } from '@/shared/uiKit/chart/universalChart/plot/bar/BarInteractionSource.ts'
 import FloatingTooltip from '@/shared/ui/chart/tooltip/FloatingTooltip.vue'
+import TextTooltip from '@/shared/uiKit/tooltip/textTooltip/TextTooltip.vue'
 import { Highlight } from '@/shared/uiKit/chart/universalChart/interaction/composable/components/highlight/Highlight.ts'
 import { ChartShadowFilter } from '@/shared/uiKit/chart/universalChart/defs/ChartShadowFilter.ts'
 import { ChartAxis } from '@/shared/uiKit/chart/universalChart/plot/axis/ChartAxis.ts'
@@ -195,12 +198,6 @@ watchEffect(() => {
 <style lang="scss" scoped>
 .tooltip {
   padding: 5px 5px;
-
-  &.has-label {
-    h4 {
-      margin-bottom: 4px;
-    }
-  }
 
   h4 {
     margin: 0;

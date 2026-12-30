@@ -93,11 +93,11 @@
             class="tile"
             :class="{ selected: tileSelected(tile, resource) || tileSelected(tile, resource, true) }"
             type="button"
-            v-resource-tooltip:recipeFilterResource="{
+            v-tooltip:recipeFilterResource="resourceTooltip({
               label: resource.label,
               description: resource.description,
               disabled: !section.grouped && !resource.description,
-            }"
+            })"
             @click="toggleTile(tile, resource, $event.altKey)">
             <GameResource
               :tag="resource.tag"
@@ -135,7 +135,7 @@ import {
   type FilterResource, type FilterResourceTile, type RecipeFilterOptions,
 } from './recipeFilterOptions'
 import GameResource from '../resources/GameResource.vue'
-import { vResourceTooltip } from '../resources/tooltip/resourceTooltip'
+import { resourceTooltip } from '../resources/utils/resourceTooltip'
 import IngredientPlus from '../utils/ingredient-plus.svg'
 import SelectionCheck from './selection-check.png'
 

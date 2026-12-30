@@ -262,6 +262,7 @@ function loadMoreRecipes(event: MouseEvent) {
   .text-tooltip {
     box-sizing: border-box;
     max-width: min(320px, calc(100vw - 22px));
+    overflow-wrap: anywhere;
     color: var(--raccoon-text);
     line-height: 1.35;
   }

@@ -20,7 +20,7 @@
       <div v-if="showIngredients" class="ingredients">
         <template v-for="(ingredient, slot) in ingredients" :key="slot">
           <IngredientPlus v-if="slot > 0" class="ingredient-plus" />
-          <div class="ingredient" v-resource-tooltip:recipeDetailIngredient="ingredient">
+          <div class="ingredient" v-tooltip:recipeDetailIngredient="resourceTooltip(ingredient)">
             <GameResource
               class="picture"
               :tag="ingredient.tag"
@@ -161,7 +161,7 @@ import DeltaIcon from '@/pages/services/pages/statistics/maps/metrics/delta.svg'
 import RecipeSegmentedControl from '../../utils/RecipeSegmentedControl.vue'
 import GameResource from '../../resources/GameResource.vue'
 import { formatRecipeResource } from '../../resources/resourceCatalog'
-import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
+import { resourceTooltip } from '../../resources/utils/resourceTooltip'
 import IngredientPlus from '../../utils/ingredient-plus.svg'
 import type { RaidRecipe } from '../../utils/recipesQuery'
 import RecipeFavoriteButton from '../favorites/RecipeFavoriteButton.vue'

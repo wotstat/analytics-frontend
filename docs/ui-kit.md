@@ -16,7 +16,7 @@
 | Сегментированный переключатель | [SegmentedControl](../src/shared/uiKit/selection/SegmentedControl.vue) | `/services/marks`, `/services/mastery` |
 | Группа кнопок с одиночным или множественным выбором | [OptionButtons](../src/shared/uiKit/selection/OptionButtons.vue), [selectOptionWithModifiers](../src/shared/uiKit/selection/selectOptionWithModifiers.ts) | Фильтры сервисов, сезоны Натиска |
 | Выпадающий список и стрелки раскрытия | [dropdown/](../src/shared/uiKit/dropdown/) | `/debug/misc`, `/debug/dropdown-arrow` |
-| Текстовая подсказка | Глобальная `v-tooltip`, проектная директива [vTextTooltip](../src/shared/ui/tooltip/textTooltip.ts) | `/debug/tooltip` |
+| Текстовая подсказка с заголовком или без него | Глобальная `v-tooltip`, проектная директива [vTextTooltip](../src/shared/ui/tooltip/textTooltip.ts) | `/debug/tooltip#value-shape` |
 | Подсказка с Vue-компонентом | [useTooltip](../src/shared/uiKit/tooltip/useTooltip.ts) | `/debug/tooltip` |
 | Всплывающая панель | [PanelPopover](../src/shared/ui/popover/PanelPopover.vue), [ResponsivePanelPopover](../src/shared/ui/popover/ResponsivePanelPopover.vue) — модальное окно на узком экране; базовые варианты — [popover/](../src/shared/uiKit/popover/) | `/debug/panel-popover`, `/debug/popover` |
 | Контекстное меню | [contextMenu/](../src/shared/uiKit/contextMenu/): `simpleContextMenu`, `createContextMenu` | `/debug/context-menu` |

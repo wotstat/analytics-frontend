@@ -12,7 +12,7 @@
               <span v-for="(reward, index) in column.rewards"
                 :key="index"
                 class="reward"
-                v-resource-tooltip:seriesReward="{ ...reward, disabled: false }">
+                v-tooltip:seriesReward="resourceTooltip({ ...reward, disabled: false })">
                 <GameResource
                   :tag="reward.tag"
                   :kind="reward.kind"
@@ -85,7 +85,7 @@ import GameResource from '../../resources/GameResource.vue'
 import {
   compareResourceOrder, formatRecipeResource, getResource, getResourceCategory, resourceFilterId,
 } from '../../resources/resourceCatalog'
-import { vResourceTooltip } from '../../resources/tooltip/resourceTooltip'
+import { resourceTooltip } from '../../resources/utils/resourceTooltip'
 import { useRecipeLocation } from '../../utils/recipeUrl'
 import type { RaidResource } from '../../utils/recipesQuery'
 import { durationRange } from '../utils/catalog'

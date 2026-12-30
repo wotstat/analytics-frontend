@@ -2,10 +2,9 @@
   <div class="winrate-chart">
     <FloatingTooltip :ctx="tooltipCtx" class="winrate-chart-tooltip"
       v-slot="{ ctx }">
-      <div class="tooltip-content">
-        <h4>Винрейт: {{ ctx.hit.category }}%</h4>
-        <p>Боёв: {{ formatPercent(ctx.hit.value) }}</p>
-      </div>
+      <TextTooltip
+        :title="`Винрейт: ${ctx.hit.category}%`"
+        :text="`Боёв: ${formatPercent(ctx.hit.value)}`" />
     </FloatingTooltip>
 
     <UniversalChartComponent :chart="chart" />
@@ -14,6 +13,7 @@
 
 <script setup lang="ts">
 import FloatingTooltip from '@/shared/ui/chart/tooltip/FloatingTooltip.vue'
+import TextTooltip from '@/shared/uiKit/tooltip/textTooltip/TextTooltip.vue'
 import UniversalChartComponent from '@/shared/uiKit/chart/universalChart/UniversalChart.vue'
 import type { HoverSynchronizer } from '@/shared/uiKit/chart/universalChart/interaction/composable/sync/HoverSynchronizer'
 import { markRaw, watchEffect } from 'vue'
@@ -47,26 +47,6 @@ function formatPercent(value: number) {
 </style>
 
 <style lang="scss" scoped>
-.tooltip-content {
-  padding: 6px 8px;
-
-  h4,
-  p {
-    margin: 0;
-    color: white;
-    line-height: 1;
-  }
-
-  h4 {
-    margin-bottom: 5px;
-    font-size: 13px;
-  }
-
-  p {
-    font-size: 12px;
-  }
-}
-
 .winrate-chart {
   position: relative;
   aspect-ratio: 1;

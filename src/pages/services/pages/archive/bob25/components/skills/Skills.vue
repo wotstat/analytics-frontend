@@ -11,9 +11,7 @@
           <p class="time mt-font">{{ activeSkill.timeLabel }}м</p>
         </template>
         <template #tooltip>
-          <p class="tooltip-time">
-            {{ getHHMM(activeSkill.start) }} – {{ getHHMM(activeSkill.start + 3600) }}
-          </p>
+          <p>{{ skillTime(activeSkill.start) }}</p>
         </template>
       </Tooltip>
     </div>
@@ -27,17 +25,12 @@
     </div>
 
     <div class="all">
-      <div class="item" v-for="skill in todayHistory">
-        <Tooltip :offset="0" :delay="0">
-          <template #default>
-            <img :src="getImage(skill.skill)" :alt="skill.skill">
-            <p class="time mt-font">{{ ((60 + skill.timeLabel) / 60 - 1).toFixed(1) }}ч</p>
-          </template>
-          <template #tooltip>
-            <p class="tooltip-content">{{ getNameDescription(skill.skill)[0] }} <span class="tooltip-time">{{
-              getHHMM(skill.start) }} – {{ getHHMM(skill.start + 3600) }}</span></p>
-          </template>
-        </Tooltip>
+      <div v-for="skill in todayHistory"
+        :key="skill.start"
+        class="item"
+        v-tooltip.instant="{ title: getNameDescription(skill.skill)[0], text: skillTime(skill.start) }">
+        <img :src="getImage(skill.skill)" :alt="skill.skill">
+        <p class="time mt-font">{{ ((60 + skill.timeLabel) / 60 - 1).toFixed(1) }}ч</p>
       </div>
       <!-- <h5 :key="skill.skill">{{ getNameDescription(skill.skill)[0] }}</h5> -->
     </div>
@@ -118,6 +111,10 @@ const todayHistory = computed(() => {
 function getHHMM(time: number) {
   const date = new Date(time * 1000)
   return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
+}
+
+function skillTime(start: number) {
+  return `${getHHMM(start)} – ${getHHMM(start + 3600)}`
 }
 </script>
 
@@ -224,26 +221,6 @@ function getHHMM(time: number) {
         color: rgb(255, 234, 206);
         filter: drop-shadow(0 0 1px rgb(255, 132, 0)) drop-shadow(0 0 1px black) drop-shadow(0 0 2px black);
       }
-    }
-  }
-
-  .tooltip-content {
-    line-height: 1;
-    position: relative;
-    padding-bottom: 9px;
-    min-width: 70px;
-    text-align: center;
-
-    .tooltip-time {
-      font-size: 10px;
-      font-weight: bold;
-      color: rgb(255, 234, 206);
-      position: absolute;
-      white-space: nowrap;
-      right: 0;
-      bottom: -5.5px;
-      line-height: 1;
-      filter: drop-shadow(0 0 1px rgba(255, 132, 0, 0.281));
     }
   }
 }
