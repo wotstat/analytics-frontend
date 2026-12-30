@@ -1,8 +1,11 @@
+import type { TextTooltipProps } from '@/shared/uiKit/tooltip/types'
+
 export type ComposableTableKey = string | number
 
 export type ComposableTableColumn<Row, Key extends ComposableTableKey = ComposableTableKey> = {
   key: Key
   label?: string
+  headingTooltip?: TextTooltipProps
   width?: number | string
   minWidth?: number
   align?: 'left' | 'center' | 'right'

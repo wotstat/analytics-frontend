@@ -41,6 +41,7 @@
       :expanded-rows
       class="achievement-stats"
       :columns
+      :heading-tooltip-group="achievementTooltipGroup"
       :rows="status === success ? displayedVehicles : []"
       :row-key="tankSlug"
       :sort="sorting.sortOrders.value"
@@ -56,6 +57,7 @@
           :lines-per-candidate="definition.slots.length"
           :disabled="status !== success"
           tooltip="Добавить все танки к сравнению"
+          :tooltip-group="achievementTooltipGroup"
           @compare="emit('compareAll', $event)" />
       </template>
       <template #header-expand><span></span></template>
@@ -73,7 +75,8 @@
               :key="metric"
               class="interval-option"
               :class="{ selected: metric === activeMetric }"
-              :label="availableSlots[metric].label"
+              :tooltip="achievementTooltip(metric)"
+              :tooltip-group="achievementTooltipGroup"
               :position="sort.findIndex(order => order.key === metric) + 1"
               :ascending="sort.find(order => order.key === metric)?.ascending"
               sortable
@@ -234,6 +237,7 @@ import AchievementHistory from './history/AchievementHistory.vue'
 import AchievementDelta from './AchievementDelta.vue'
 import AchievementInterval from './intervals/AchievementInterval.vue'
 import { intervalScale } from './utils/intervalScale'
+import { achievementTooltip, achievementTooltipGroup } from './utils/achievementSeries'
 import { pinAchievementTank, useAchievementTableRows } from './utils/useAchievementTableRows'
 import { achievementPath, type AchievementTankIndex } from './utils/achievementLinks'
 import type { AchievementDays } from './utils/achievementDays'
@@ -350,6 +354,7 @@ const columns = computed<AchievementColumn[]>(() => {
       key: metric,
       metric,
       label: availableSlots[metric].label,
+      headingTooltip: achievementTooltip(metric),
       ...size,
       sortable: true,
       interactive: true,

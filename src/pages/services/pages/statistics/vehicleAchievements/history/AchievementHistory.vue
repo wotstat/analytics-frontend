@@ -16,7 +16,11 @@
     </template>
 
     <template #toolbar>
-      <ToolbarOptions v-if="!compact" v-model="metrics" :options="metricOptions" multiple />
+      <ToolbarOptions v-if="!compact"
+        v-model="metrics"
+        :options="metricOptions"
+        :tooltip-group="achievementTooltipGroup"
+        multiple />
       <HistoryToolbarOptions
         v-model:step="step"
         v-model:average-window="averageWindow"
@@ -128,7 +132,10 @@ import { hasHistoryValues } from '../../vehicles/history/historyValues'
 import AchievementCompareTooltip from './AchievementCompareTooltip.vue'
 import { achievementHistoryDay, type AchievementDays } from '../utils/achievementDays'
 import { achievements, type AchievementKind } from '../utils/achievements'
-import { achievementHistoryColors, achievementLabel, achievementSeriesColor, achievementSeriesTag } from '../utils/achievementSeries'
+import {
+  achievementHistoryColors, achievementLabel, achievementSeriesColor, achievementSeriesTag,
+  achievementTooltip, achievementTooltipGroup,
+} from '../utils/achievementSeries'
 
 useHistoryEventStyles()
 
@@ -152,7 +159,7 @@ const annotationSettings = defineModel<HistoryAnnotationState>('annotations', { 
 const definition = computed(() => achievements[props.kind])
 const metricOptions = computed(() => {
   const slots = [...definition.value.slots].reverse()
-  return slots.map(slot => ({ value: slot, label: achievementLabel(slot) }))
+  return slots.map(slot => ({ value: slot, label: achievementLabel(slot), tooltip: achievementTooltip(slot) }))
 })
 const tooltipMetrics = computed(() => metricOptions.value.map(option => option.value).filter(slot => metrics.value.includes(slot)))
 

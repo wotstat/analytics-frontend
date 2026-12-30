@@ -1,9 +1,15 @@
 <template>
   <ToolbarGroup v-if="options.length" class="toolbar-options">
-    <button v-for="option in options" :key="option.value" type="button" class="toolbar-option"
-      :class="{ active: isSelected(option.value) }" :disabled="disabled || option.disabled"
-      v-tooltip:toolbarOption.top-float="{ text: option.tooltip ?? '', disabled: !option.tooltip }"
-      @click="select(option.value)">{{ option.label }}</button>
+    <button v-for="option in options"
+      :key="option.value"
+      type="button"
+      class="toolbar-option"
+      :class="{ active: isSelected(option.value) }"
+      :disabled="disabled || option.disabled"
+      v-tooltip:[tooltipGroup].top-float="option.tooltip || { text: '', disabled: true }"
+      @click="select(option.value)">
+      {{ option.label }}
+    </button>
   </ToolbarGroup>
 </template>
 
@@ -11,12 +17,13 @@
 import ToolbarGroup from '../layout/ToolbarGroup.vue'
 import type { ToolbarOption } from './toolbarOptions'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   options: readonly ToolbarOption<TValue>[]
+  tooltipGroup?: string
   clearable?: TClearable & boolean
   multiple?: TMultiple & boolean
   disabled?: boolean
-}>()
+}>(), { tooltipGroup: 'toolbarOption' })
 
 type ModelValue = TMultiple extends true ? TValue[] : TClearable extends true ? TValue | null : TValue
 const model = defineModel<ModelValue>({ required: true })

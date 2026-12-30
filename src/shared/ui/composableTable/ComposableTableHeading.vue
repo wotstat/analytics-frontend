@@ -4,10 +4,11 @@
     :type="sortable ? 'button' : undefined"
     class="heading" :class="classes"
     @click="$emit('click', $event)"
-    v-tooltip.instant="{
-      text: label,
+    v-tooltip:[tooltipGroup].instant="{
+      title: tooltip?.title,
+      text: tooltip?.text ?? label,
       class: tooltipClass,
-      disabled: !label,
+      disabled: !tooltip && !label,
       placement: ['top-float', 'bottom-float'],
       positioning: tooltipPositioning
     }">
@@ -22,11 +23,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PopoverPositioning } from '@/shared/uiKit/popover/utils'
+import type { TextTooltipProps } from '@/shared/uiKit/tooltip/types'
 import SortArrowUp from './assets/sort-arrow-up.svg'
 import SortArrowDown from './assets/sort-arrow-down.svg'
 
 const props = withDefaults(defineProps<{
   label?: string
+  tooltip?: TextTooltipProps
+  tooltipGroup?: string
   tooltipClass?: string
   tooltipPositioning?: PopoverPositioning
   sortable?: boolean

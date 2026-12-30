@@ -2,7 +2,7 @@
   <CompareButton v-if="totalLines <= MAX_LINES"
     class="compare-all"
     :disabled="unavailable"
-    v-tooltip="{ text: tooltip ?? '', disabled: !tooltip }"
+    v-tooltip:[tooltipGroup]="{ text: tooltip ?? '', disabled: !tooltip }"
     @click="compareAll" />
 
   <Teleport to="body">
@@ -45,6 +45,7 @@ const props = withDefaults(defineProps<{
   linesPerCandidate?: number
   disabled?: boolean
   tooltip?: string
+  tooltipGroup?: string
   filters: object
 }>(), { linesPerCandidate: 1 })
 const emit = defineEmits<{ compare: [candidates: readonly Candidate[]] }>()

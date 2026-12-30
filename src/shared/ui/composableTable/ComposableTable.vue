@@ -12,6 +12,8 @@
         <ComposableTableHeading v-for="column in columns"
           :key="column.key"
           :label="column.label"
+          :tooltip="column.headingTooltip"
+          :tooltip-group="headingTooltipGroup"
           :sortable="column.sortable"
           :tooltip-class="headingTooltipClass"
           :tooltip-positioning="pinned ? 'fixed' : 'absolute'"
@@ -87,6 +89,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   skeletonRows?: number
   headingTooltipClass?: string
+  headingTooltipGroup?: string
   expandOnRowClick?: boolean
   cellClass?: (row: Row, column: Column) => string | undefined
 }>(), { sort: () => [], skeletonRows: 5, expandOnRowClick: false })
