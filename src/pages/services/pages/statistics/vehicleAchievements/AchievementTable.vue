@@ -38,7 +38,7 @@
     </div>
 
     <ComposableTable
-      :expanded-rows
+      :expanded-rows="visibleExpandedRows"
       class="achievement-stats"
       :columns
       :heading-tooltip-group="achievementTooltipGroup"
@@ -286,6 +286,7 @@ const historyStep = ref<HistoryStep>('day')
 const averageWindow = ref<HistoryAverageWindow>(null)
 
 const expandedRows = ref<ComposableTableKey[]>([])
+const hasComparison = computed(() => props.comparisonCount > 0)
 const pinnedSlug = ref('')
 const pinnedTag = computed(() => props.tanks.bySlug.get(pinnedSlug.value))
 let scrollPending = false
@@ -381,6 +382,13 @@ const filteredVehicles = computed(() => {
 const orderedVehicles = computed(() => pinAchievementTank(filteredVehicles.value, props.vehicles, pinnedTag.value))
 const displayedVehicles = computed(() => orderedVehicles.value.slice(0, displayLimit.value))
 
+// ComposableTable сбрасывает раскрытие отсутствующих строк, а танк из ссылки может быть на следующей странице.
+const visibleExpandedRows = computed(() => {
+  if (!hasComparison.value || !expandedRows.value.length) return expandedRows.value
+  const visible = new Set<ComposableTableKey>(displayedVehicles.value.map(tankSlug))
+  return expandedRows.value.filter(key => visible.has(key))
+})
+
 const scale = computed(() => {
   const minTickSpacing = compactPlot.value ? 38 : 60
   return intervalScale(orderedVehicles.value, intervalMetrics.value, axisWidth.value, previousValue, minTickSpacing)
@@ -454,11 +462,13 @@ function onCellClick({ rowKey, column }: ComposableTableCellEvent<VehicleStatist
 }
 
 // Запись последней раскрытой строки в URL не должна закреплять её при обычном клике.
-watch(tank, slug => {
-  if (slug === (expandedRows.value.at(-1) ?? '')) return
-  scrollPending = Boolean(slug)
-  pinnedSlug.value = slug
-  expandedRows.value = slug ? [slug] : []
+watch([tank, hasComparison], ([slug, comparing]) => {
+  const fromLink = slug !== (expandedRows.value.at(-1) ?? '')
+  if (fromLink) expandedRows.value = slug ? [slug] : []
+  if (!fromLink && !comparing) return
+
+  pinnedSlug.value = comparing ? '' : slug
+  scrollPending = Boolean(pinnedSlug.value)
 }, { immediate: true })
 
 watch(pinnedTag, (tag, _, onCleanup) => {
