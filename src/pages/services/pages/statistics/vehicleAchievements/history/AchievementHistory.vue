@@ -35,7 +35,7 @@
     <template v-if="!hasValues" #state>
       <template v-if="!sources.length">
         <b class="empty-heading">Сравните планки танков на одном графике</b>
-        <span>Нажмите «+» в таблице или в раскрытом графике. Каждый танк добавится со всеми четырьмя показателями.</span>
+        <span>Нажмите «+» в таблице или в раскрытом графике. Планки можно выбрать над графиком.</span>
       </template>
       <template v-else>
         <Loader v-if="pending" class="loader" />
@@ -262,10 +262,17 @@ function onSeriesClick({ tag, event }: { tag: string, event: ClickInteractionEve
   groupLegend.setEnabled(targets, false)
 }
 
+function compactHistoryStart(today: string) {
+  const date = new Date(`${today}T00:00:00Z`)
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 6, 1) / 1000
+}
+
 watch(lineLegend.enabledTags, tags => chart.setEnabledSeries(tags), { immediate: true })
 watch(averageWindow, window => chart.setHistoryAverage(window), { immediate: true })
 watch([histories, definition, step, () => props.days?.today], ([items, definition, step, today]) => {
-  if (today) chart.setHistories(items, definition.slots[0], today, step)
+  if (!today) return
+  const initialMinX = props.compact ? compactHistoryStart(today) : undefined
+  chart.setHistories(items, definition.slots[0], today, step, initialMinX)
 }, { immediate: true })
 watch(annotations, value => chart.setHistoryAnnotations(value), { immediate: true })
 </script>

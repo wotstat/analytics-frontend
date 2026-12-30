@@ -92,10 +92,8 @@ function tankWord(number: number) {
   return 'танков'
 }
 
-// По умолчанию у одного танка показываем три отметки. Явный выбор 100% сохраняем.
 const { slots, defaultSortSlot } = achievements[props.kind]
-const allMetrics = params.metrics.length === slots.length
-const metrics = params.metrics.filter(slot => !allMetrics || slot !== 'marks_p100')
+const metrics = props.tankTag ? slots.filter(slot => slot !== 'marks_p100') : params.metrics
 const primary = metrics.find(slot => slot === defaultSortSlot) ?? metrics[0] ?? defaultSortSlot
 
 const metricTitle = (() => {

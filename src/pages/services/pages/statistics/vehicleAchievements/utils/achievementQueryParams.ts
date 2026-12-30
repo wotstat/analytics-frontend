@@ -47,7 +47,7 @@ type SerializeCompare = QueryParam<SavedComparisonSource[], { regions: Set<Vehic
 
 export function createAchievementQueryParams(kind: AchievementKind, serialize?: SerializeCompare) {
   const key = `achievements.${kind}`
-  const slots = achievements[kind].slots
+  const { slots, defaultSortSlot } = achievements[kind]
   const achievementSort = sortOrderSerializer({
     serialize: slot => slotSerializer.serialize(slot).slice(kind.length + 1),
     deserialize: raw => slotSerializer.deserialize(`${kind}-${raw}`),
@@ -63,11 +63,11 @@ export function createAchievementQueryParams(kind: AchievementKind, serialize?: 
     ...vehicleListFilterParams,
     deltaPeriod: deltaPeriodParam,
     sortByDelta: sortByDeltaParam,
-    sort: arrayParam(achievementSort, [{ key: achievements[kind].defaultSortSlot, ascending: false }], {
+    sort: arrayParam(achievementSort, [{ key: defaultSortSlot, ascending: false }], {
       key: `${key}.sort`, priority: 10,
       validate: ({ key }) => key === 'name' || key === 'tankLevel' || key === 'tankType' || slots.includes(key),
     }),
-    metrics: setParam(slotSerializer, slots, {
+    metrics: setParam(slotSerializer, [defaultSortSlot], {
       label: 'metric', key: `${key}.metrics`, priority: -1, validate: slot => slots.includes(slot),
       context: comparisonContext, enabled: hasComparison,
     }),

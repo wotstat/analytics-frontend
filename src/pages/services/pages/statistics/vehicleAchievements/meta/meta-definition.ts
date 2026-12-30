@@ -1,7 +1,8 @@
 import { defineMetaDefinition, everyDays } from '@/meta/utils'
 import type { ContextValues } from '@/meta/context/utils/types'
 import { statisticsMetaCatalog } from '../../shared/meta/utils/catalog'
-import type { AchievementKind } from '../utils/achievements'
+import { slotSerializer } from '../../vehicles/metrics/utils/slotSerializer'
+import { achievements, type AchievementKind } from '../utils/achievements'
 import AchievementMetaCard from './AchievementMetaCard.vue'
 import AchievementCompareMetaCard from './compare/AchievementCompareMetaCard.vue'
 import { achievementTankCatalog } from './utils/catalog'
@@ -50,7 +51,7 @@ function overviewDefinition(kind: AchievementKind) {
 function compareDefinition(kind: AchievementKind) {
   const { heading } = achievementCopy[kind]
   const base = `https://wotstat.info/services/${kind}`
-  const metric = kind === 'marks' ? 'marks-p95' : 'mastery-p99'
+  const metrics = achievements[kind].slots.map(slotSerializer.serialize).join(',')
 
   return {
     id: `vehicle-${kind}-compare`,
@@ -65,8 +66,8 @@ function compareDefinition(kind: AchievementKind) {
     revisionKey,
     summary: 'Динамика выбранных планок по танкам и регионам.',
     examples: [
-      { name: 'ИС-7 · все планки', url: `${base}?compare=HpeZ` },
-      { name: 'Два танка · одна планка', url: `${base}?compare=4u2COGR&metric=${metric}` },
+      { name: 'ИС-7 · все планки', url: `${base}?compare=HpeZ&metric=${metrics}` },
+      { name: 'Два танка · одна планка', url: `${base}?compare=4u2COGR` },
       { name: 'Три танка', url: `${base}?compare=1LNldlOSbb` },
       { name: 'Четыре танка', url: `${base}?compare=MvatySHYU7XP` },
       { name: 'Шесть танков', url: `${base}?compare=1jUeJcLff4JkMnoxE8` },

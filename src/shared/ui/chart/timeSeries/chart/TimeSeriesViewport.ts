@@ -4,6 +4,7 @@ import { DAY } from '../utils/timeSeriesTime'
 
 type ViewportOptions = {
   range: TimeSeriesRange
+  initialMinX?: number
   minWindow?: number
   resetKey?: unknown
 }
@@ -16,7 +17,7 @@ export class TimeSeriesViewport {
 
   constructor(private readonly chart: Pick<TimeSeriesChart, 'setZoomLimits' | 'setRenderBounds'>) { }
 
-  update({ range, minWindow = 0, resetKey }: ViewportOptions) {
+  update({ range, initialMinX, minWindow = 0, resetKey }: ViewportOptions) {
     const reset = this.range?.minX !== range.minX || this.range.maxX !== range.maxX || this.resetKey !== resetKey
     if (!reset && this.minWindow === minWindow) return
 
@@ -29,7 +30,7 @@ export class TimeSeriesViewport {
       maxDeltaX: range.maxX - range.minX,
       elastic: true,
     })
-    if (reset) this.showAll()
+    if (reset) this.showFrom(initialMinX)
   }
 
   clear() {
@@ -38,7 +39,14 @@ export class TimeSeriesViewport {
   }
 
   showAll() {
-    if (this.range) this.chart.setRenderBounds({ ...this.range, minY: null, maxY: null })
+    this.showFrom()
+  }
+
+  private showFrom(start?: number) {
+    if (!this.range) return
+    const { minX, maxX } = this.range
+    const from = Math.max(minX, Math.min(start ?? minX, maxX - this.minWindow))
+    this.chart.setRenderBounds({ minX: from, maxX, minY: null, maxY: null })
   }
 }
 

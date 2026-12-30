@@ -39,7 +39,7 @@ export class VehicleHistoryChart extends TimeSeriesChart<VehicleHistoryPoint> {
     this.updateSeries()
   }
 
-  setHistories(series: VehicleHistorySeries[], slot: Slot, today: string, step: HistoryStep) {
+  setHistories(series: VehicleHistorySeries[], slot: Slot, today: string, step: HistoryStep, initialMinX?: number) {
     if (this.labelSlot !== slot) {
       const definition = availableSlots[slot]
       this.setValueFormat({
@@ -79,6 +79,7 @@ export class VehicleHistoryChart extends TimeSeriesChart<VehicleHistoryPoint> {
         minX: Math.min(...starts, historyDayStart(battleHistoryAxisFromDay)),
         maxX: until,
       },
+      initialMinX,
       minWindow: minimumTimeSeriesWindow(step),
       resetKey: step,
     })
