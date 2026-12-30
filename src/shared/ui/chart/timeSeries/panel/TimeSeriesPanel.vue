@@ -201,6 +201,9 @@ watch(() => props.chart, (chart, _, onCleanup) => {
     --time-series-gap: 10px;
     --time-series-height: clamp(250px, 45vw, 320px);
 
+    // В Safari тулбар дёргается при раскрытии строки, если панель отрисовывается без отдельного слоя.
+    transform: translateZ(0);
+
     .panel-header {
       padding-bottom: 3px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);

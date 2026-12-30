@@ -193,13 +193,18 @@ const trail = computed(() => {
 <style scoped lang="scss">
 .interval {
   --inset: calc(var(--interval-inset) - 3px);
+  // При чётной высоте сдвиг на -50% приходится на целое число пикселей.
+  --badge-height: round(nearest, var(--icon-size) * 0.6, 2px);
 
   display: block;
   position: relative;
   height: 100%;
-  min-height: calc(var(--icon-size) * 0.6 + 30px);
+  min-height: calc(var(--badge-height) + 30px);
   margin: 0 var(--inset);
   color: #aab2c2;
+
+  // В одном слое Safari не сдвигает маркеры при наведении и раскрытии строки.
+  transform: translateZ(0);
 }
 
 .grid-line {
@@ -231,7 +236,7 @@ const trail = computed(() => {
     position: absolute;
     left: var(--x);
     transform: translate(-50%, -50%);
-    height: calc(var(--icon-size) * 0.6);
+    height: var(--badge-height);
 
     svg {
       position: absolute;
@@ -250,7 +255,7 @@ const trail = computed(() => {
   .values {
     position: absolute;
     left: var(--x);
-    bottom: calc(var(--icon-size) * 0.3 + 3px);
+    bottom: calc(var(--badge-height) / 2 + 3px);
     display: flex;
     gap: 8px;
     transform: translateX(clamp(var(--left) - var(--inset), -50%, var(--right) + var(--inset) - 100%));
@@ -305,7 +310,7 @@ const trail = computed(() => {
 
 .interval.compact {
   .values {
-    bottom: calc(var(--icon-size) * 0.3 + 1px);
+    bottom: calc(var(--badge-height) / 2 + 1px);
   }
 
   // Группа занимает место шкалы, не перекрывая соседние строки.
