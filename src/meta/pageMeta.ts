@@ -60,9 +60,10 @@ function updatePreviewTags(meta: MetaTags, url: URL) {
     }
   }
 
+  const page = url.pathname + url.search
   set('meta[property="og:title"], meta[name="twitter:title"]', meta.title)
   set('meta[property="og:description"], meta[name="twitter:description"]', meta.description)
-  set('meta[property="og:url"]', meta.canonical)
+  set('meta[property="og:url"]', new URL(page, meta.canonical).href)
   set('meta[property="og:image:alt"], meta[name="twitter:image:alt"]', meta.imageAlt)
 
   const images = document.head.querySelectorAll<HTMLMetaElement>('meta[property="og:image"], meta[name="twitter:image"]')
@@ -70,7 +71,7 @@ function updatePreviewTags(meta: MetaTags, url: URL) {
     const image = new URL(tag.content, url)
     if (!image.searchParams.has('url')) continue
 
-    image.searchParams.set('url', url.pathname + url.search)
+    image.searchParams.set('url', page)
     if (tag.content !== image.href) tag.content = image.href
   }
 }
