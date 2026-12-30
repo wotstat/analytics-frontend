@@ -1,10 +1,11 @@
 import { computed, onActivated, unref, type MaybeRef, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isErrorStatus, loading, queryComputed } from '@/db'
+import { usePageMeta } from '@/meta/pageMeta'
 import type { QueryRegion } from '@/shared/game/domain/region/regions'
 import { stringParam } from '@/shared/uiKit/queryStorage/params'
 import { useQueryStorage } from '@/shared/uiKit/queryStorage/useQueryStorage'
-import { readRecipeId, recipeQueryKey } from '../../utils/recipeUrl'
+import { readRecipeId, recipeCanonical, recipeQueryKey, recipeUrl } from '../../utils/recipeUrl'
 import {
   expandRaidRecipeGroups, recipeGroupsQuery, recipesQueryOptions, type RaidRecipe, type RaidRecipeGroup,
 } from '../../utils/recipesQuery'
@@ -43,19 +44,11 @@ export function useRecipeRoute() {
   return { recipeId, catalogLocation, catalogUrl, closeRecipe }
 }
 
-function recipeLocation(recipeId: string, region: QueryRegion) {
-  return {
-    path: '/services/raccoon-recipes',
-    query: { [recipeQueryKey]: recipeId, region: region === 'RU' ? undefined : region },
-  }
-}
-
 export function useRecipeDetails(
   recipeId: Ref<string | undefined>,
   region: MaybeRef<QueryRegion>,
   listedOutcomes?: Ref<readonly RaidRecipe[] | undefined>,
 ) {
-  const router = useRouter()
   const linkedRecipe = queryComputed<RaidRecipeGroup>(() => {
     const id = recipeId.value
     if (id === undefined || listedOutcomes?.value) return null
@@ -64,12 +57,10 @@ export function useRecipeDetails(
 
   const shareUrl = computed(() => {
     const id = recipeId.value
-    if (!id) return ''
-    const { href } = router.resolve(recipeLocation(id, unref(region)))
-    return new URL(href, window.location.origin).href
+    return id ? recipeUrl(id, unref(region), window.location.origin) : undefined
   })
 
-  return computed(() => {
+  const details = computed(() => {
     const id = recipeId.value
     const currentRegion = unref(region)
     const listed = listedOutcomes?.value
@@ -84,7 +75,14 @@ export function useRecipeDetails(
       loading: !listed && status === loading,
       failed: !listed && isErrorStatus(status),
       region: currentRegion,
-      shareUrl: shareUrl.value,
+      shareUrl: shareUrl.value?.href ?? '',
     }
   })
+
+  usePageMeta(() => {
+    if (!shareUrl.value || !details.value.outcomes.length) return {}
+    return { canonical: recipeCanonical(shareUrl.value) }
+  })
+
+  return details
 }
