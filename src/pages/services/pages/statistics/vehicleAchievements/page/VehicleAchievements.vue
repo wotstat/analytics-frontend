@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { setFeatureVisit } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 import { useBackground } from '@/shared/uiKit/pageBackground/useBackground'
 import RegionSelector from '@/shared/game/components/selectors/region/RegionSelector.vue'
 import DarkPageBackground from '@/shared/ui/components/DarkPageBackground.vue'
@@ -62,6 +63,8 @@ import { useAchievementQueryStorage } from './useAchievementQueryStorage'
 import { useAchievementPageMeta } from './useAchievementPageMeta'
 
 const props = defineProps<{ kind: AchievementKind }>()
+setFeatureVisit(props.kind)
+
 const {
   region, tank, localFilters, filters,
   view, search, sort, deltaPeriod, sortByDelta,

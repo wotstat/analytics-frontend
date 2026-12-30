@@ -62,7 +62,7 @@
           to="/services"
           class="services"
           :class="{ 'router-link-active': servicesActive }"
-          v-new-feature-badge="'services'">
+          v-new-feature-badge="servicesFeatures">
           Сервисы
         </RouterLink>
         <router-link to="/widgets" class="widgets">Виджеты</router-link>
@@ -88,7 +88,7 @@
               to="/services"
               class="services"
               :class="{ 'router-link-active': servicesActive }"
-              v-new-feature-badge="'services'">
+              v-new-feature-badge="servicesFeatures">
               Сервисы
             </RouterLink>
             <router-link to="/widgets" class="widgets">Виджеты</router-link>
@@ -218,6 +218,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 
 const route = useRoute()
+const servicesFeatures = ['services', 'marks', 'mastery'] as const
 const servicesActive = computed(() => route.path === '/services' || route.path.startsWith('/services/'))
 const onslaughtActive = computed(() => route.matched.some(record => record.path === '/onslaught'))
 

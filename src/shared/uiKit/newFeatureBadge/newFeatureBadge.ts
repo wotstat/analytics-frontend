@@ -1,64 +1,88 @@
-import { useLocalStorage } from '@vueuse/core'
-import { computed, Ref, watch } from 'vue'
-import { Directive } from 'vue'
+import { objectEntries, useLocalStorage } from '@vueuse/core'
+import { computed, watchEffect, type Directive, type DirectiveBinding } from 'vue'
 
-
-const features = [
-  'map-mods',
-  'mt-36-1',
-  'onslaught',
-  'services'
-] as const
-
-export type Features = typeof features[number]
-
-const visitedFeatures = useLocalStorage('visited-features', new Map<string, boolean>())
-const isFirstVisit = localStorage.getItem('new-feature-already-visit') === null
-if (isFirstVisit) {
-  localStorage.setItem('new-feature-already-visit', 'true')
-  for (const feature of features) setFeatureVisit(feature)
+const featureVersions = {
+  'map-mods': 1,
+  'mt-36-1': 1,
+  onslaught: 1,
+  services: 1,
+  marks: 1,
+  mastery: 1,
 }
 
-export function setFeatureVisit(feature: Features, visited: boolean = true): void {
-  if (visitedFeatures.value.get(feature) === visited) return
-  visitedFeatures.value.set(feature, visited)
+export type Feature = keyof typeof featureVersions
+export type BadgeFeatures = Feature | readonly Feature[]
+
+// При первом визите текущие версии уже знакомы. В сохранённый список новые ключи не подмешиваются.
+const visitedVersions = useLocalStorage('visited-features', new Map(objectEntries(featureVersions)))
+
+function isNew(feature: Feature) {
+  return Number(visitedVersions.value.get(feature) ?? 0) < featureVersions[feature]
 }
 
-export function featureState(feature: Features): Ref<boolean> {
-  return computed(() => {
-    const visited = visitedFeatures.value.get(feature)
-    return visited !== undefined ? visited : false
-  })
+function hasNewFeature(features: BadgeFeatures) {
+  return typeof features === 'string' ? isNew(features) : features.some(isNew)
 }
 
-export function clearAllFeatureVisits(): void {
-  visitedFeatures.value.clear()
+export function featureState(features: BadgeFeatures) {
+  return computed(() => !hasNewFeature(features))
+}
+
+export function setFeatureVisit(feature: Feature, visited = true) {
+  if (!visited) {
+    visitedVersions.value.delete(feature)
+    return
+  }
+  if (isNew(feature)) visitedVersions.value.set(feature, featureVersions[feature])
+}
+
+export function clearAllFeatureVisits() {
+  visitedVersions.value.clear()
 }
 
 if (!window.wotstat) window.wotstat = {}
 window.wotstat.resetFeatureVisits = clearAllFeatureVisits
 
-export const vNewFeatureBadge: Directive<HTMLElement, Features> = {
-  mounted(el, binding) {
-    watch(featureState(binding.value), (newValue) => {
-      if (newValue) el.classList.remove('new-feature-badge')
-      else el.classList.add('new-feature-badge')
-    }, { immediate: true })
+const cleanups = new WeakMap<HTMLElement, () => void>()
 
-    if (binding.modifiers.hover) {
-      el.addEventListener('mouseover', () => {
-        console.log('hover', binding.value)
-        setFeatureVisit(binding.value)
-      })
-    }
+function removeBadge(el: HTMLElement) {
+  cleanups.get(el)?.()
+  cleanups.delete(el)
+  el.classList.remove('new-feature-badge')
+}
 
-    if (binding.modifiers.click) {
-      el.addEventListener('click', () => setFeatureVisit(binding.value))
-    }
-  },
-  updated(el, binding) {
-    if (featureState(binding.value).value) el.classList.remove('new-feature-badge')
-    else el.classList.add('new-feature-badge')
+function bindBadge(el: HTMLElement, { value, modifiers }: DirectiveBinding<BadgeFeatures | undefined>) {
+  if (!value) return
 
+  const stop = watchEffect(() => {
+    el.classList.toggle('new-feature-badge', hasNewFeature(value))
+  })
+
+  const visit = () => {
+    if (typeof value === 'string') setFeatureVisit(value)
   }
+
+  if (modifiers.hover) el.addEventListener('mouseover', visit)
+  if (modifiers.click) el.addEventListener('click', visit)
+
+  cleanups.set(el, () => {
+    stop()
+    el.removeEventListener('mouseover', visit)
+    el.removeEventListener('click', visit)
+  })
+}
+
+export const vNewFeatureBadge: Directive<HTMLElement, BadgeFeatures | undefined> = {
+  mounted: bindBadge,
+  updated: (el, binding) => {
+    if (binding.value !== binding.oldValue) {
+      removeBadge(el)
+      bindBadge(el, binding)
+      return
+    }
+
+    // RouterLink может перезаписать класс при смене активного маршрута.
+    if (binding.value) el.classList.toggle('new-feature-badge', hasNewFeature(binding.value))
+  },
+  unmounted: removeBadge,
 }

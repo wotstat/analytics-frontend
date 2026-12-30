@@ -10,7 +10,11 @@
         <div class="disclosure" :class="{ open: !section.title || isSectionOpen(section.id, mobile) }">
           <div class="disclosure-body">
             <div class="links" :class="{ nested: section.title }">
-              <RouterLink v-for="link in section.links" :key="link.to" :to="link.to" @click.exact="menuOpen = false">
+              <RouterLink v-for="link in section.links"
+                :key="link.to"
+                :to="link.to"
+                v-new-feature-badge="link.newFeature"
+                @click.exact="menuOpen = false">
                 {{ link.label }}
               </RouterLink>
             </div>
@@ -57,20 +61,21 @@ import { createReusableTemplate } from '@vueuse/core'
 import { reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import DropdownArrow from '@/shared/uiKit/dropdown/DropdownArrow.vue'
+import { vNewFeatureBadge, type BadgeFeatures } from '@/shared/uiKit/newFeatureBadge/newFeatureBadge'
 import SidebarLayout from './SidebarLayout.vue'
 
-type SectionLink = { to: string, label: string }
+type SectionLink = { to: string, label: string, newFeature?: BadgeFeatures }
 type Section = {
   id: string
   title?: string
   defaultCollapsed?: boolean
-  links: SectionLink[]
+  links: readonly SectionLink[]
 }
 
 const props = defineProps<{
   title: string
   titleClass?: string
-  sections: Section[]
+  sections: readonly Section[]
 }>()
 
 const [DefineMenu, SectionMenu] = createReusableTemplate<{ mobile?: boolean }>({
@@ -192,6 +197,17 @@ function toggleSection(id: string, mobile: boolean) {
 
     .router-link-exact-active {
       background-color: #ffffff14;
+    }
+
+    .new-feature-badge::after {
+      content: '';
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-left: 6px;
+      border-radius: 50%;
+      background-color: var(--blue-color);
+      vertical-align: middle;
     }
   }
 }

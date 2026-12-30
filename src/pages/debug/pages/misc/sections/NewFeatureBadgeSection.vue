@@ -1,12 +1,11 @@
 <template>
   <DebugSection title="newFeatureBadge" id="new-feature-badge"
     source="src/shared/uiKit/newFeatureBadge/newFeatureBadge.ts"
-    description="Директива v-new-feature-badge переключает класс по состоянию в localStorage; отметить просмотренным можно вызовом setFeatureVisit или модификаторами .hover/.click.">
+    description="Директива v-new-feature-badge показывает NEW, пока у хотя бы одной из указанных фич есть непросмотренное обновление.">
 
     <p class="debug-note">
-      Директива не рисует бейдж сама — только вешает или снимает CSS-класс new-feature-badge на элементе, саму плашку
-      «NEW» рисует CSS потребителя (см. Header.vue). Здесь стиль плашки продублирован локально, иначе показывать
-      нечего.
+      Директива добавляет класс <code>new-feature-badge</code>. Оформление задаёт компонент, например Header.vue.
+      Для одного ключа модификаторы <code>.hover</code> и <code>.click</code> отмечают просмотр при наведении и клике.
     </p>
 
     <p class="debug-note">
@@ -35,15 +34,15 @@
     </p>
 
     <p class="debug-note">
-      Состояние живёт в localStorage под ключом visited-features (Map, сериализуется через useLocalStorage из VueUse)
-      — это не состояние компонента, а модульный синглтон поверх localStorage, поэтому оно переживает перезагрузку
-      вкладки без какого-либо кода на этой странице.
+      В шапке «Сервисы» используют <code>v-new-feature-badge="['services', 'marks', 'mastery']"</code>.
+      Вход в раздел отмечает только <code>services</code>. Бейдж останется, пока пользователь не откроет
+      и «Отметки», и «Мастера». Каждый ключ отмечается отдельно через <code>setFeatureVisit</code>.
     </p>
 
     <p class="debug-note">
-      Отдельно: при самом первом визите на сайт (по ключу new-feature-already-visit) все известные фичи молча
-      помечаются просмотренными сразу — чтобы новый пользователь не увидел стену старых плашек «NEW». На этой странице
-      это уже случилось раньше, поэтому пронаблюдать сам момент бутстрапа тут нельзя.
+      При первом визите на сайт в <code>localStorage</code> под ключом <code>visited-features</code>
+      сохраняются текущие версии всех фич. Чтобы показать бейдж вернувшимся пользователям, добавьте новый ключ
+      в <code>featureVersions</code> или увеличьте версию существующего.
     </p>
   </DebugSection>
 </template>
