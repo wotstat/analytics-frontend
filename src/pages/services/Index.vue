@@ -20,13 +20,18 @@ const route = useRoute()
 const sections = [
   {
     id: 'main',
-    title: 'Енот Матрас',
-    defaultCollapsed: false,
     links: [
       // { to: '/services/vehicles', label: 'Статистика техники' },
       // { to: '/services/maps', label: 'Статистика карт' },
-      // { to: '/services/marks', label: 'Отметки' },
-      // { to: '/services/mastery', label: 'Мастера' },
+      { to: '/services/marks', label: 'Отметки', newFeature: 'marks' },
+      { to: '/services/mastery', label: 'Мастера', newFeature: 'mastery' },
+    ],
+  },
+  {
+    id: 'raccoon-recipes',
+    title: 'Енот Матрас',
+    defaultCollapsed: false,
+    links: [
       { to: '/services/raccoon-recipes', label: 'Рецепты Матраса' },
       { to: '/services/raccoon-recipes/series', label: 'Закрываем серии' },
       { to: '/services/raccoon-recipes/search', label: 'Ищем награды' },
@@ -50,7 +55,7 @@ const sections = [
       { to: '/services/bb25', label: 'Битва блогеров 2025' },
     ],
   },
-]
+] as const
 
 setFeatureVisit('services')
 </script>
