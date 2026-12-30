@@ -222,10 +222,12 @@ class QueryStorageCoordinator {
       bindings: new Set()
     }
 
-    try {
-      const saved = sessionStorage.getItem(storagePrefix + key)
-      if (saved !== null) entry.value.value = decode(definition, JSON.parse(saved).value)
-    } catch { /* При недоступном sessionStorage остаётся память вкладки. */ }
+    if (definition.persist !== false) {
+      try {
+        const saved = sessionStorage.getItem(storagePrefix + key)
+        if (saved !== null) entry.value.value = decode(definition, JSON.parse(saved).value)
+      } catch { /* При недоступном sessionStorage остаётся память вкладки. */ }
+    }
 
     this.scope.run(() => {
       watch(entry.value, () => this.changed(entry), { deep: true, flush: 'sync' })
@@ -283,7 +285,7 @@ class QueryStorageCoordinator {
     this.reading = true
 
     try {
-      if (Object.hasOwn(this.incoming, label) || this.authoritative) {
+      if (Object.hasOwn(this.incoming, label) || this.authoritative || binding.definition.persist === false) {
         entry.value.value = decode(binding.definition, this.incoming[label], this.incoming)
       }
 
@@ -300,7 +302,7 @@ class QueryStorageCoordinator {
     const restore = (dependency: QueryParam) => {
       for (const parent of Object.values(dependency.context ?? {})) restore(parent)
       const label = dependency.label!
-      if (Object.hasOwn(this.incoming, label)) return
+      if (Object.hasOwn(this.incoming, label) || dependency.persist === false) return
 
       const entry = this.getEntry(dependency.key ?? label, dependency)
       query[label] = queryValue(entry, query, entry.value.value, dependency)
@@ -311,6 +313,7 @@ class QueryStorageCoordinator {
   }
 
   private persist(entry: Entry) {
+    if (entry.definition.persist === false) return
     try {
       sessionStorage.setItem(storagePrefix + entry.key, JSON.stringify({ value: queryValue(entry) }))
     } catch { /* Хранилище браузера может быть отключено или переполнено. */ }

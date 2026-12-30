@@ -57,7 +57,7 @@ export function createAchievementQueryParams(kind: AchievementKind, serialize?: 
   const comparisonContext = { compare: compareParam }
 
   return defineParams({
-    tank: stringParam('', { key: `${key}.tank`, priority: 170, history: 'replace', debounce: 0 }),
+    tank: stringParam('', { key: `${key}.tank`, persist: false, priority: 170, history: 'replace', debounce: 0 }),
     regions: regionQueryParam,
     view: viewParam,
     ...vehicleListFilterParams,

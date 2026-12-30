@@ -36,6 +36,7 @@ export function assertContext(definition: QueryParam, labels: Set<string>) {
 
 export function sameValueDefinition(a: QueryParam, b: QueryParam): boolean {
   if (a === b) return true
+  if ((a.persist ?? true) !== (b.persist ?? true)) return false
   if (a.type !== b.type || a.serialize !== b.serialize || a.deserialize !== b.deserialize) return false
   // Контекст и enabled относятся к привязке в URL, а не к общему значению.
   return encode(a, defaultValue(a)) === encode(b, defaultValue(b))
