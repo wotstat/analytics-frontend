@@ -38,19 +38,6 @@ declare module 'vue-router' {
 const loadRaccoonRecipes = () => import('./pages/services/pages/raccoonRecipes/raccoonRecipes')
 const loadOnslaught = () => import('./pages/services/pages/onslaught/onslaught')
 
-const onslaughtGeneral = {
-  component: asyncPage(() => loadOnslaught().then(module => module.General)),
-  meta: { customTitle: 'Общая статистика Натиска' },
-}
-const onslaughtPersonal = {
-  component: asyncPage(() => loadOnslaught().then(module => module.Personal)),
-  meta: { customTitle: 'Персональная статистика Натиска' },
-}
-const onslaughtLeaderboard = {
-  component: asyncPage(() => loadOnslaught().then(module => module.Leaderboard)),
-  meta: { customTitle: 'Таблица Лидеров' },
-}
-
 export const routes = [
   { path: '/', component: () => import('./pages/Main.vue') },
   {
@@ -109,9 +96,9 @@ export const routes = [
         path: 'onslaught',
         component: asyncPage(() => loadOnslaught().then(module => module.Layout)),
         children: [
-          { path: '', alias: 'general', ...onslaughtGeneral },
-          { path: 'personal', ...onslaughtPersonal },
-          { path: 'leaderboard', ...onslaughtLeaderboard },
+          { path: '', alias: 'general', component: asyncPage(() => loadOnslaught().then(module => module.General)), meta: { customTitle: 'Общая статистика Натиска' } },
+          { path: 'personal', component: asyncPage(() => loadOnslaught().then(module => module.Personal)), meta: { customTitle: 'Персональная статистика Натиска' } },
+          { path: 'leaderboard', component: asyncPage(() => loadOnslaught().then(module => module.Leaderboard)), meta: { customTitle: 'Таблица Лидеров' } },
         ]
       },
       { path: 'compare-versions', component: CompareVersions, meta: { customTitle: 'Сравнение версий игры' } },
@@ -122,16 +109,9 @@ export const routes = [
       },
     ]
   },
-  {
-    path: '/onslaught',
-    component: asyncPage(() => loadOnslaught().then(module => module.StandaloneLayout)),
-    meta: { sitemap: false },
-    children: [
-      { path: '', alias: 'general', ...onslaughtGeneral },
-      { path: 'personal', ...onslaughtPersonal },
-      { path: 'leaderboard', ...onslaughtLeaderboard },
-    ]
-  },
+  { path: '/onslaught', alias: '/onslaught/general', redirect: '/services/onslaught' },
+  { path: '/onslaught/personal', redirect: '/services/onslaught/personal' },
+  { path: '/onslaught/leaderboard', redirect: '/services/onslaught/leaderboard' },
   {
     path: '/replays',
     component: asyncPage(() => import('./pages/replays/Index.vue')),

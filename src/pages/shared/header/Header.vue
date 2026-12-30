@@ -70,7 +70,7 @@
         <!-- <router-link to="/bb25" class="replays bob25">ББ2025</router-link> -->
         <!-- <router-link to="/mt-36-1" class="replays bob25" v-new-feature-badge="'mt-36-1'">Разворот 1.36.1</router-link> -->
         <!-- <router-link to="/replays" class="replays">Реплеи</router-link> -->
-        <RouterLink
+        <RouterLink v-if="false"
           to="/onslaught"
           class="replays bob25"
           :class="{ 'router-link-active': onslaughtActive }"
@@ -95,7 +95,7 @@
             <router-link to="/install" class="install" v-new-feature-badge="'map-mods'">Скачать</router-link>
             <!-- <router-link to="/bb25" class="replays">ББ2025</router-link> -->
             <!-- <router-link to="/mt-36-1" class="replays">Разворот 1.36.1</router-link> -->
-            <RouterLink
+            <RouterLink v-if="false"
               to="/onslaught"
               class="replays"
               :class="{ 'router-link-active': onslaughtActive }"
