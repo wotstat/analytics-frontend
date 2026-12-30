@@ -42,9 +42,8 @@ async function collectPaths(routes: readonly SitemapRoute[], context: SitemapCon
     const urls = files.get(file) ?? new Set<string>()
     files.set(file, urls)
 
-    if (sitemap.children) addChildren(base, urls, sitemap.children)
-    if (!sitemap.generate) return
-    pending.push(sitemap.generate(context).then(children => ({ base, urls, children })))
+    if (typeof sitemap.children !== 'function') return addChildren(base, urls, sitemap.children)
+    pending.push(sitemap.children(context).then(children => ({ base, urls, children })))
   }
 
   function visit(route: SitemapRoute, parent: string) {

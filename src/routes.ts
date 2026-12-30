@@ -82,7 +82,7 @@ export const routes = [
           customTitle: 'Знаки классности',
           sitemap: {
             file: 'mastery',
-            generate: achievementPaths('mastery'),
+            children: achievementPaths('mastery'),
           },
         },
       },
@@ -93,7 +93,7 @@ export const routes = [
           customTitle: 'Отметки на стволах',
           sitemap: {
             file: 'marks',
-            generate: achievementPaths('marks'),
+            children: achievementPaths('marks'),
           },
         },
       },
@@ -171,7 +171,7 @@ export const routes = [
   {
     path: '/widgets/:widget*',
     component: asyncPage(() => import('./pages/widgets/Index.vue')),
-    meta: { sitemap: { generate: loadWidgetPaths } },
+    meta: { sitemap: { children: loadWidgetPaths } },
   },
 
   {
